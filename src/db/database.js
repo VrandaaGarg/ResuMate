@@ -1,22 +1,21 @@
-import {
-  doc,
-  setDoc,
-  getDoc,
-  updateDoc,
-  serverTimestamp,
-  arrayUnion,
-  arrayRemove,
-} from "firebase/firestore";
-import { db } from "../firebase";
-import { getAuth } from "firebase/auth";
+import { auth, loadFirestore } from "../firebase";
 
-const auth = getAuth();
+// Firestore downloads on first use. The account is fixed before that wait, and nothing runs
+// if someone else signed in meanwhile, so data never lands in (or comes from) another account.
+const firestoreFor = async (user) => {
+  const firestore = await loadFirestore();
+  if (auth.currentUser?.uid !== user.uid) {
+    throw new Error("You switched accounts while this was running. Please try again.");
+  }
+  return firestore;
+};
 
 // expectedUid: the account a slow operation (like AI parsing) started for. If the user switched
 // accounts meanwhile, nothing is written, so one person's résumé never lands in another's account.
 export const createResume = async (resumeData, { expectedUid } = {}) => {
   const user = auth.currentUser;
   if (!user) return;
+  const { db, doc, setDoc, getDoc, serverTimestamp } = await firestoreFor(user);
   if (expectedUid && user.uid !== expectedUid) {
     throw new Error("You switched accounts while this was running. Please try again.");
   }
@@ -84,6 +83,7 @@ export const createResume = async (resumeData, { expectedUid } = {}) => {
 export const updateResume = async (updatedFields) => {
   const user = auth.currentUser;
   if (!user) return;
+  const { db, doc, updateDoc, serverTimestamp } = await firestoreFor(user);
 
   const resumeRef = doc(db, "users", user.uid, "resume", "data");
   await updateDoc(resumeRef, {
@@ -95,6 +95,7 @@ export const updateResume = async (updatedFields) => {
 export const getResumeData = async () => {
   const user = auth.currentUser;
   if (!user) return null;
+  const { db, doc, getDoc } = await firestoreFor(user);
 
   const resumeRef = doc(db, "users", user.uid, "resume", "data");
   const snapshot = await getDoc(resumeRef);
@@ -104,6 +105,7 @@ export const getResumeData = async () => {
 export const editClassicSettings = async (settings) => {
   const user = auth.currentUser;
   if (!user) return;
+  const { db, doc, setDoc, serverTimestamp } = await firestoreFor(user);
 
   const ref = doc(db, "users", user.uid, "classicSettings", "data");
   await setDoc(ref, { ...settings, updatedOn: serverTimestamp() });
@@ -112,6 +114,7 @@ export const editClassicSettings = async (settings) => {
 export const getClassicSettings = async () => {
   const user = auth.currentUser;
   if (!user) return null;
+  const { db, doc, getDoc } = await firestoreFor(user);
 
   const ref = doc(db, "users", user.uid, "classicSettings", "data");
   const snapshot = await getDoc(ref);
@@ -121,6 +124,7 @@ export const getClassicSettings = async () => {
 export const editSidebarSettings = async (settings) => {
   const user = auth.currentUser;
   if (!user) return;
+  const { db, doc, setDoc, serverTimestamp } = await firestoreFor(user);
 
   const ref = doc(db, "users", user.uid, "sidebarSettings", "data");
   await setDoc(ref, { ...settings, updatedOn: serverTimestamp() });
@@ -129,6 +133,7 @@ export const editSidebarSettings = async (settings) => {
 export const getSidebarSettings = async () => {
   const user = auth.currentUser;
   if (!user) return null;
+  const { db, doc, getDoc } = await firestoreFor(user);
 
   const ref = doc(db, "users", user.uid, "sidebarSettings", "data");
   const snapshot = await getDoc(ref);
@@ -138,6 +143,7 @@ export const getSidebarSettings = async () => {
 export const editStandardSettings = async (settings) => {
   const user = auth.currentUser;
   if (!user) return;
+  const { db, doc, setDoc, serverTimestamp } = await firestoreFor(user);
 
   const ref = doc(db, "users", user.uid, "standardSettings", "data");
   await setDoc(ref, { ...settings, updatedOn: serverTimestamp() });
@@ -146,6 +152,7 @@ export const editStandardSettings = async (settings) => {
 export const getStandardSettings = async () => {
   const user = auth.currentUser;
   if (!user) return null;
+  const { db, doc, getDoc } = await firestoreFor(user);
 
   const ref = doc(db, "users", user.uid, "standardSettings", "data");
   const snapshot = await getDoc(ref);
@@ -160,6 +167,7 @@ export const saveUploadedFile = async (fileData) => {
   if (!user || user.uid !== fileData.userId) {
     throw new Error("You were signed out during the upload. Please sign in and upload again.");
   }
+  const { db, doc, setDoc, arrayUnion } = await firestoreFor(user);
 
   const entry = {
     id: fileData.fileId,
@@ -179,6 +187,7 @@ export const saveUploadedFile = async (fileData) => {
 export const getUserUploadedResumes = async () => {
   const user = auth.currentUser;
   if (!user) return [];
+  const { db, doc, getDoc } = await firestoreFor(user);
 
   try {
     const userRef = doc(db, "users", user.uid);
@@ -199,6 +208,7 @@ export const getUserUploadedResumes = async () => {
 export const deleteUploadedResume = async (resumeId) => {
   const user = auth.currentUser;
   if (!user) return;
+  const { db, doc, getDoc, updateDoc, arrayRemove } = await firestoreFor(user);
 
   try {
     // Get current user data
@@ -230,6 +240,7 @@ export const deleteUploadedResume = async (resumeId) => {
 export const updateUserProfileImage = async (imgUrl) => {
   const user = auth.currentUser;
   if (!user) return;
+  const { db, doc, setDoc, getDoc, serverTimestamp } = await firestoreFor(user);
 
   try {
     const userRef = doc(db, "users", user.uid);
@@ -254,6 +265,7 @@ export const updateUserProfileImage = async (imgUrl) => {
 export const getSavedPhotoUrls = async () => {
   const user = auth.currentUser;
   if (!user) return null;
+  const { db, doc, getDoc } = await firestoreFor(user);
   const [profile, resume] = await Promise.all([
     getDoc(doc(db, "users", user.uid)),
     getDoc(doc(db, "users", user.uid, "resume", "data")),
@@ -265,6 +277,7 @@ export const getSavedPhotoUrls = async () => {
 export const getUserProfile = async () => {
   const user = auth.currentUser;
   if (!user) return null;
+  const { db, doc, getDoc } = await firestoreFor(user);
 
   try {
     const userRef = doc(db, "users", user.uid);

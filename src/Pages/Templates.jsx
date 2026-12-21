@@ -11,7 +11,7 @@ export default function Templates() {
     {
       id: 1,
       name: "Sidebar Template",
-      image: "/sidebar.jpg",
+      image: "https://res.cloudinary.com/dyetf2h9n/image/upload/f_auto,q_auto,c_limit,w_800/v1757157828/sidebar_hduvee.jpg",
       description: "A clean and modern template for a professional look.",
       badge: "Popular",
       badgeColor: "bg-gradient-to-r from-sky-500 to-cyan-400",
@@ -19,7 +19,7 @@ export default function Templates() {
     {
       id: 2,
       name: "Classic Template",
-      image: "/classic.jpg",
+      image: "https://res.cloudinary.com/dyetf2h9n/image/upload/f_auto,q_auto,c_limit,w_800/v1757157768/classic_fjq31b.jpg",
       description: "A classic design that is timeless and effective.",
       badge: "Timeless",
       badgeColor: "bg-gradient-to-r from-green-500 to-emerald-400",
@@ -27,7 +27,7 @@ export default function Templates() {
     {
       id: 3,
       name: "Standard Template",
-      image: "/standard.jpg",
+      image: "https://res.cloudinary.com/dyetf2h9n/image/upload/f_auto,q_auto,c_limit,w_800/v1757157832/standard_vjm4w9.jpg",
       description: "A Standard layout that stands out from the crowd.",
       badge: "Standard",
       badgeColor: "bg-gradient-to-r from-blue-500 to-pink-400",

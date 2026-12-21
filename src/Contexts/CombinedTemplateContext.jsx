@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { getClassicSettings } from "../db/database";
+import { useAuth } from "./AuthContext";
 
 const CombinedTemplateContext = createContext();
 
@@ -24,18 +25,27 @@ export const CombinedTemplateProvider = ({ children }) => {
     return local ? JSON.parse(local) : {};
   });
 
-  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const uid = user?.uid ?? null;
+  // Read before the effects below write the current settings back to localStorage.
+  const [hadLocalClassic] = useState(() => localStorage.getItem("ClassicTemplateSetting") !== null);
 
+  // Cloud settings only fill in a browser with none saved, so they load in the background.
   useEffect(() => {
-    const fetchSettings = async () => {
-      const cloudData = await getClassicSettings();
-      if (!localStorage.getItem("ClassicTemplateSetting") && cloudData) {
-        setClassicSettings(cloudData);
-      }
-      setLoading(false);
+    if (!uid || hadLocalClassic) return;
+    let cancelled = false;
+    getClassicSettings()
+      .then((cloudData) => {
+        // Never overwrite settings the user changed while this was loading.
+        if (!cancelled && cloudData) {
+          setClassicSettings((prev) => (Object.keys(prev).length ? prev : cloudData));
+        }
+      })
+      .catch((err) => console.error("Failed to fetch template settings:", err.message));
+    return () => {
+      cancelled = true;
     };
-    fetchSettings();
-  }, []);
+  }, [uid, hadLocalClassic]);
 
   useEffect(() => {
     localStorage.setItem("ClassicTemplateSetting", JSON.stringify(classicSettings));
@@ -66,7 +76,7 @@ export const CombinedTemplateProvider = ({ children }) => {
 
   return (
     <CombinedTemplateContext.Provider value={value}>
-      {!loading && children}
+      {children}
     </CombinedTemplateContext.Provider>
   );
 };

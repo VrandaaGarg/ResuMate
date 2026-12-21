@@ -1,37 +1,47 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { getResumeData } from "../db/database";
-import { getAuth, onAuthStateChanged } from "firebase/auth";
+import { useAuth } from "./AuthContext";
 
 const ResumeDataContext = createContext();
 
 export const ResumeDataProvider = ({ children }) => {
-  const [resume, setResume] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const uid = user?.uid ?? null;
+  const [state, setState] = useState({ uid, resume: null, loaded: false });
+
+  // Any account change, including sign-out, starts from an empty résumé, so no page sees stale data.
+  if (state.uid !== uid) {
+    setState({ uid, resume: null, loaded: false });
+  }
 
   useEffect(() => {
-    const auth = getAuth();
+    if (!uid) return;
+    let cancelled = false;
+    getResumeData()
+      .then((data) => data || null)
+      .catch((err) => {
+        console.error("Failed to fetch resume:", err.message);
+        return null;
+      })
+      .then((resume) => {
+        if (!cancelled) setState((s) => (s.uid === uid ? { uid, resume, loaded: true } : s));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [uid]);
 
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        try {
-          const data = await getResumeData();
-          setResume(data || null);
-        } catch (err) {
-          console.error("Failed to fetch resume:", err.message);
-          setResume(null);
-        }
-      } else {
-        setResume(null);
-      }
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
+  const setResume = useCallback((next) => {
+    setState((s) => ({ ...s, resume: typeof next === "function" ? next(s.resume) : next }));
   }, []);
 
+  const current = state.uid === uid;
+  // Pages render right away; only signed-in pages wait for the résumé (see DashboardLayout).
+  const loading = Boolean(uid) && !(current && state.loaded);
+
   return (
-    <ResumeDataContext.Provider value={{ resume, setResume, loading }}>
-      {!loading && children}
+    <ResumeDataContext.Provider value={{ resume: current ? state.resume : null, setResume, loading }}>
+      {children}
     </ResumeDataContext.Provider>
   );
 };

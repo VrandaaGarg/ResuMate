@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Outlet } from "react-router-dom";
+import PageLoader from "../Components/Loaders/PageLoader";
+import { useResumeData } from "../Contexts/ResumeDataContext";
 import Navbar from "../Components/Navbar";
 import Sidebar from "../Components/Sidebar";
 import Footer from "../Components/Footer";
@@ -7,6 +9,7 @@ import { motion } from "framer-motion";
 
 const DashboardLayout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const { loading: resumeLoading } = useResumeData();
 
   return (
     <div className="min-h-screen bg-background text-primary flex flex-col">
@@ -37,7 +40,13 @@ const DashboardLayout = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
           >
-            <Outlet />
+            {resumeLoading ? (
+              <PageLoader fullScreen={false} />
+            ) : (
+              <Suspense fallback={<PageLoader fullScreen={false} />}>
+                <Outlet />
+              </Suspense>
+            )}
           </motion.main>
           <Footer />
         </div>

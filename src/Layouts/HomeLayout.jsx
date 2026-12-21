@@ -1,5 +1,7 @@
 // src/Layouts/HomeLayout.jsx
+import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
+import PageLoader from "../Components/Loaders/PageLoader";
 import Navbar from "../Components/Navbar";
 import Footer from "../Components/Footer";
 import { motion } from "framer-motion";
@@ -15,7 +17,9 @@ const HomeLayout = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
       >
-        <Outlet />
+        <Suspense fallback={<PageLoader fullScreen={false} />}>
+          <Outlet />
+        </Suspense>
       </motion.main>
 
       <Footer />

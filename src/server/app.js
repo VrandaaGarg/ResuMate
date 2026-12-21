@@ -1,6 +1,7 @@
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import express from "express";
+import compression from "compression";
 import { rateLimit } from "./middleware/rateLimit.js";
 import apiRouter from "./routes/index.js";
 
@@ -28,6 +29,7 @@ export function createApp({ serveFrontend = process.env.NODE_ENV === "production
   // Number of proxies in front of the app: 1 for Coolify (Traefik), 2 when Cloudflare proxies too.
   app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS ?? 1));
   app.use(securityHeaders);
+  app.use(compression());
 
   app.get("/health", noStore, (_req, res) => res.json({ ok: true }));
 

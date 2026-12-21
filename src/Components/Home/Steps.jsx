@@ -1,4 +1,42 @@
+import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
+
+const VIDEO_BASE = "https://res.cloudinary.com/dyetf2h9n/video/upload";
+const videoUrl = (path) => `${VIDEO_BASE}/fl_progressive,q_auto,f_auto,w_960/${path}.mp4`;
+const posterUrl = (path) => `${VIDEO_BASE}/so_0,f_auto,q_auto,w_960/${path}.jpg`;
+
+// Downloads and plays only while on screen, so the page doesn't fetch every video up front.
+const LazyVideo = ({ path, title, className }) => {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) video.play().catch(() => {});
+        else video.pause();
+      },
+      { rootMargin: "200px 0px" }
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <video
+      ref={ref}
+      src={videoUrl(path)}
+      poster={posterUrl(path)}
+      preload="none"
+      loop
+      muted
+      playsInline
+      className={className}
+      title={title}
+    />
+  );
+};
 
 const steps = [
   {
@@ -7,8 +45,7 @@ const steps = [
     videoTitle: "Upload or Create Your Resume",
     description:
       "Begin by uploading your current resume in PDF or DOCX format. If you don't have one, our intuitive builder will guide you through creating a new resume from scratch, ensuring you cover all essential sections.",
-    videoUrl:
-      "https://res.cloudinary.com/dyetf2h9n/video/upload/fl_progressive,q_auto,f_auto/v1753257462/step1_wpszpo.mp4",
+    videoPath: "v1753257462/step1_wpszpo",
   },
   {
     id: 2,
@@ -16,8 +53,7 @@ const steps = [
     videoTitle: "Edit and Refine Your Resume",
     description:
       "Our real-time editor allows you to perfect every detail. Update your contact information, professional summary, work experience, and skills. Use our formatting tools to ensure your resume is clean and readable.",
-    videoUrl:
-      "https://res.cloudinary.com/dyetf2h9n/video/upload/fl_progressive,q_auto,f_auto/v1753257466/step2_ylozmt.mp4",
+    videoPath: "v1753257466/step2_ylozmt",
   },
   {
     id: 3,
@@ -25,8 +61,7 @@ const steps = [
     videoTitle: "Choose a Professional Template",
     description:
       "Make a lasting impression by selecting from our library of professionally designed templates. Whether you prefer a modern, classic, or standard layout, we have a style that fits your career goals.",
-    videoUrl:
-      "https://res.cloudinary.com/dyetf2h9n/video/upload/fl_progressive,q_auto,f_auto/v1753257466/step3_jjgx49.mp4",
+    videoPath: "v1753257466/step3_jjgx49",
   },
   {
     id: 4,
@@ -34,8 +69,7 @@ const steps = [
     videoTitle: "Organize and Customize Your Resume",
     description:
       "Tailor your resume to the job you're applying for. Drag and drop sections to reorder them, customize colors and fonts, and ensure the most important information is front and center.",
-    videoUrl:
-      "https://res.cloudinary.com/dyetf2h9n/video/upload/fl_progressive,q_auto,f_auto/v1753257462/step4_rbvyin.mp4",
+    videoPath: "v1753257462/step4_rbvyin",
   },
   {
     id: 5,
@@ -43,8 +77,7 @@ const steps = [
     videoTitle: "Download and Share Your Resume",
     description:
       "With one click, download your resume as a high-quality, ATS-friendly PDF. Your resume is now ready to be sent to recruiters and uploaded to job application portals.",
-    videoUrl:
-      "https://res.cloudinary.com/dyetf2h9n/video/upload/fl_progressive,q_auto,f_auto/v1753268547/step5_swnkij.mp4",
+    videoPath: "v1753268547/step5_swnkij",
   },
 ];
 
@@ -94,15 +127,10 @@ const Steps = () => {
               >
                 <div className="bg-white p-1 rounded-2xl shadow-lg border-[1px] border-gray-100 group-hover:shadow-xl transition-all duration-300">
                   <div className="relative h-full aspect-video bg-gray-100 rounded-xl overflow-hidden">
-                    <video
-                      src={step.videoUrl}
-                      autoPlay
-                      preload="auto"
-                      loop
-                      muted
-                      playsInline
-                      className="w-full h-full object-cover"
+                    <LazyVideo
+                      path={step.videoPath}
                       title={step.videoTitle}
+                      className="w-full h-full object-cover"
                     />
                     {/* Video overlay for better visual */}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent pointer-events-none" />

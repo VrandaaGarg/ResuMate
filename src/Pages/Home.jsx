@@ -23,7 +23,7 @@ import Marquee from "../Components/Home/Marquee";
 import { FaRocket, FaUpload } from "react-icons/fa";
 import StatsSection from "../Components/Home/StatsSection";
 
-import { getAuth } from "firebase/auth";
+import { auth } from "../firebase";
 import Steps from "../Components/Home/Steps";
 import Testimonials from "../Components/Home/Testimonials";
 import TemplateCarousel from "../Components/Home/TemplateCarousel";
@@ -95,7 +95,6 @@ const icons = [
 
 const Home = () => {
   const navigate = useNavigate();
-  const auth = getAuth();
 
   const handleCreateClick = () => {
     const user = auth.currentUser;
@@ -269,8 +268,9 @@ const Home = () => {
                 initial={{ scale: 0.9 }}
                 animate={{ scale: 1 }}
                 transition={{ duration: 0.6, delay: 0.3, ease: "easeOut" }}
-                src="https://res.cloudinary.com/dyetf2h9n/image/upload/v1757157781/homepage_ykv6zv.png"
+                src="https://res.cloudinary.com/dyetf2h9n/image/upload/f_auto,q_auto,c_limit,w_1920/v1757157781/homepage_ykv6zv.png"
                 alt="ResuMate Dashboard"
+                fetchPriority="high"
                 className="h-full w-max object-contain"
               />
               <div className="absolute -inset-6 bg-gradient-to-r from-sky-200/20 to-sky-200/20 rounded-3xl blur-3xl -z-10" />

@@ -1,6 +1,7 @@
 // src/Pages/ResetPassword.jsx
 import React, { useState, useEffect } from "react";
-import { confirmPasswordReset, getAuth } from "firebase/auth";
+import { confirmPasswordReset } from "firebase/auth";
+import { auth } from "../firebase";
 import { FiMail, FiLock, FiEye, FiEyeOff } from "react-icons/fi";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -25,7 +26,6 @@ export default function ResetPassword() {
   const handleReset = async (e) => {
     e.preventDefault();
     setLoading(true);
-    const auth = getAuth();
 
     try {
       await confirmPasswordReset(auth, oobCode, newPassword);

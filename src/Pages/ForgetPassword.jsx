@@ -3,7 +3,8 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FiMail } from "react-icons/fi";
 import { useNavigate, Link } from "react-router-dom";
-import { sendPasswordResetEmail, getAuth } from "firebase/auth";
+import { sendPasswordResetEmail } from "firebase/auth";
+import { auth } from "../firebase";
 import showSuccessToast from "../Components/showSuccessToast";
 import showErrorToast from "../Components/showErrorToast";
 
@@ -15,7 +16,6 @@ export default function ForgotPassword() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    const auth = getAuth();
     try {
       await sendPasswordResetEmail(auth, email);
       showSuccessToast("Reset email sent! Check your inbox.");
