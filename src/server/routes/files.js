@@ -44,7 +44,7 @@ router.post(
 
 router.post(
   "/avatar-upload",
-  route("Could not start the upload", (_body, req) => createAvatarUpload(req.userId))
+  route("Could not start the upload", (body, req) => createAvatarUpload(req.userId, body?.slot))
 );
 
 router.post(

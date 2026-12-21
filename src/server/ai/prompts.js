@@ -91,13 +91,18 @@ Rules:
 
 Fields:
 - name: the candidate's full name.
+- professionalTitle: the headline or professional title if explicitly stated.
 - description: the professional summary or objective as written, or "" if there is none.
 - contact: email; phone as written, including the country code if shown; location as "City, State/Country"; linkedin, github and websiteURL as full https URLs. If only a username is shown, such as "in/jane-doe" or "github: janedoe", build the canonical profile URL. websiteURL is a personal portfolio or website, never LinkedIn or GitHub.
 - skills: groups of related skills. Keep the resume's own categories when it has them (for example "Languages", "Frameworks", "Tools"). Otherwise group them into categories such as Languages, Frontend, Backend, Databases, Cloud & DevOps, Tools and Soft Skills. List each skill once with its standard spelling.
 - experience: one entry per role, including internships and freelance work. technologies: comma-separated tools used in that role, taken from the entry. years: the date range as written, for example "Jun 2023 - Present". description: an HTML list "<ul><li>...</li></ul>" with one <li> per bullet, keeping every metric.
 - projects: one entry per project. description: an HTML list "<ul><li>...</li></ul>" covering what the project does, the technologies used and its results. github: the repository URL; demo: the live URL; "" when a link is absent.
 - education: the highest or most recent degree. college: the institution; degree; specialization: the major or branch; location; startYear and endYear as four-digit years ("" if not shown; endYear may be "Present"); cgpa: GPA, CGPA or percentage as written, for example "8.7/10". school: the secondary school if listed; tenth and twelfth: the Class 10 and Class 12 scores as written, if listed.
-- achievements: awards, hackathons, certifications, publications, scholarships and leadership roles. title; description in one plain sentence; year as four digits and month as the full month name when shown, otherwise "".
+- achievements: awards, hackathons, publications, scholarships and leadership roles. title; description in one plain sentence; year as four digits and month as the full month name when shown, otherwise "".
+- certifications: certifications and courses, each with name, issuer and year. Do not repeat them in achievements.
+- languages: spoken or written human languages with proficiency as stated. Keep programming languages in skills.
+- references: named professional references with role and contact details. Never infer them from an employer's name.
+- interests and activities: interests and extracurricular activities, respectively, each as plain text with one entry per line.
 
 Use plain text everywhere except the description lists in experience and projects, which may only use <ul>, <li> and <strong> tags.
 
@@ -159,7 +164,7 @@ export const ATS_SCHEMA = schema("ats_analysis", {
 });
 
 export const PARSE_SCHEMA = schema("parsed_resume", {
-  ...textFields("name", "description"),
+  ...textFields("name", "professionalTitle", "description", "interests", "activities"),
   contact: object(textFields("email", "phone", "location", "linkedin", "github", "websiteURL")),
   skills: { type: "array", items: object({ domain: string, languages: strings }) },
   experience: {
@@ -171,4 +176,7 @@ export const PARSE_SCHEMA = schema("parsed_resume", {
     textFields("college", "degree", "specialization", "location", "startYear", "endYear", "cgpa", "school", "tenth", "twelfth")
   ),
   achievements: { type: "array", items: object(textFields("title", "description", "year", "month")) },
+  certifications: { type: "array", items: object(textFields("name", "issuer", "year")) },
+  languages: { type: "array", items: object(textFields("name", "proficiency")) },
+  references: { type: "array", items: object(textFields("name", "role", "contact")) },
 });

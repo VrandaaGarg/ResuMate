@@ -1,0 +1,42 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+  .rm-brand {
+    --rm-brand-mark: 30px;
+    --rm-brand-text: 19px;
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--rm-brand-mark) * 0.3);
+    flex-shrink: 0;
+    color: #132326;
+    font-family: "Lato", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1;
+    user-select: none;
+  }
+  .rm-brand--sm {
+    --rm-brand-mark: 24px;
+    --rm-brand-text: 16px;
+  }
+  .rm-brand--lg {
+    --rm-brand-mark: 36px;
+    --rm-brand-text: 22px;
+  }
+
+  .rm-brand__mark {
+    display: block;
+    width: var(--rm-brand-mark);
+    height: var(--rm-brand-mark);
+    max-width: none;
+    flex-shrink: 0;
+  }
+
+  .rm-brand__word {
+    font-size: var(--rm-brand-text);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+  }
+  .rm-brand__accent {
+    color: #0f766e;
+  }
+}

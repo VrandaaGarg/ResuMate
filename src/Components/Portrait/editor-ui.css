@@ -1,0 +1,371 @@
+/*
+ * Scoped UI for the template gallery, editor shell and its controls (not the résumé document).
+ * Tokens follow the workspace palette: deep ink, warm hairlines on paper, teal with mint accents.
+ * Lives in the components layer so Tailwind utilities can still override per element.
+ */
+@layer components {
+  .ed-root {
+    --ed-ink: #132326;
+    --ed-muted: #57666a;
+    --ed-line: #e7e3db;
+    --ed-line-strong: #d3cdc1;
+    --ed-wash: #f8f6f1;
+    --ed-tint: #f3f1ec;
+    --ed-teal: #0f766e;
+    --ed-teal-soft: #e5f2ed;
+    --ed-ease: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .ed-focus:focus-visible,
+  .ed-focus-within:focus-within {
+    outline: 2px solid var(--ed-teal, #0f766e);
+    outline-offset: 2px;
+  }
+
+  /* Micro label: small caps rhythm used for meta and group headings. */
+  .ed-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ed-muted, #57666a);
+  }
+
+  /* Segmented control */
+  .ed-seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--ed-line);
+    border-radius: 8px;
+    background: var(--ed-wash);
+  }
+  .ed-seg-opt {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 4px 6px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--ed-muted);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    transition: color 150ms var(--ed-ease), background-color 150ms var(--ed-ease), border-color 150ms var(--ed-ease);
+  }
+  .ed-seg-opt:hover:not(:disabled) { color: var(--ed-ink); }
+  .ed-seg-opt[aria-checked="true"] {
+    border-color: var(--ed-line);
+    background: #fff;
+    color: var(--ed-teal);
+  }
+  .ed-seg-opt:disabled { opacity: 0.5; cursor: not-allowed; }
+  .ed-seg-opt--stacked { flex-direction: column; gap: 3px; min-height: 48px; font-size: 12px; }
+
+  /* Range: teal fill up to --ed-pct, hairline track, white thumb with teal ring. */
+  .ed-range {
+    --ed-pct: 50%;
+    width: 100%;
+    height: 18px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .ed-range:disabled { cursor: not-allowed; opacity: 0.5; }
+  .ed-range::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--ed-teal) var(--ed-pct), var(--ed-line) var(--ed-pct));
+  }
+  .ed-range::-moz-range-track { height: 4px; border-radius: 999px; background: var(--ed-line); }
+  .ed-range::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--ed-teal); }
+  .ed-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-top: -6px;
+    border: 2px solid var(--ed-teal);
+    border-radius: 999px;
+    background: #fff;
+    transition: transform 150ms var(--ed-ease);
+  }
+  .ed-range::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--ed-teal);
+    border-radius: 999px;
+    background: #fff;
+  }
+  .ed-range:active::-webkit-slider-thumb { transform: scale(1.12); }
+  .ed-range:focus-visible { outline: none; }
+  .ed-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.25); }
+  .ed-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.25); }
+
+  .ed-value {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--ed-wash);
+    color: var(--ed-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Colour swatch */
+  .ed-swatch {
+    position: relative;
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px rgba(19, 35, 38, 0.12);
+    transition: box-shadow 150ms var(--ed-ease), transform 150ms var(--ed-ease);
+  }
+  .ed-swatch[aria-checked="true"],
+  .ed-swatch[data-active="true"] {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--ed-ink);
+  }
+  .ed-swatch:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Selectable list row (photo source) */
+  .ed-choice {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border: 1px solid var(--ed-line);
+    border-radius: 8px;
+    background: #fff;
+    text-align: left;
+    transition: border-color 150ms var(--ed-ease), background-color 150ms var(--ed-ease);
+  }
+  .ed-choice:hover:not(:disabled) { border-color: var(--ed-line-strong); }
+  .ed-choice[aria-checked="true"] { border-color: var(--ed-teal); background: var(--ed-teal-soft); }
+  .ed-choice:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .ed-radio {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    border: 1.5px solid var(--ed-line-strong);
+    border-radius: 999px;
+    background: #fff;
+    transition: border-color 150ms var(--ed-ease), box-shadow 150ms var(--ed-ease);
+  }
+  [aria-checked="true"] > .ed-radio {
+    border-color: var(--ed-teal);
+    box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 8px var(--ed-teal);
+  }
+
+  /* Neutral chip */
+  .ed-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border: 1px solid var(--ed-line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ed-muted);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+
+  /* Tabs */
+  .ed-tab {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 44px;
+    padding-inline: 6px;
+    color: var(--ed-muted);
+    font-size: 14px;
+    font-weight: 500;
+    transition: color 150ms var(--ed-ease);
+  }
+  .ed-tab:hover { color: var(--ed-ink); }
+  .ed-tab[aria-selected="true"] { color: var(--ed-ink); font-weight: 700; }
+  .ed-tab::after {
+    content: "";
+    position: absolute;
+    inset-inline: 14px;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: var(--ed-teal);
+    transform: scaleX(0);
+    transition: transform 180ms var(--ed-ease);
+  }
+  .ed-tab[aria-selected="true"]::after { transform: scaleX(1); }
+  .ed-tab:focus-visible { outline: 2px solid var(--ed-teal); outline-offset: -4px; border-radius: 6px; }
+
+  /* Gallery card */
+  .ed-card-frame {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    border: 1px solid var(--ed-line);
+    border-radius: 12px;
+    background: var(--ed-tint);
+    transition: border-color 180ms var(--ed-ease), background-color 180ms var(--ed-ease);
+  }
+  .ed-card-sheet {
+    overflow: hidden;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(19, 35, 38, 0.08);
+    transition: transform 180ms var(--ed-ease);
+  }
+  .ed-card-cta {
+    z-index: 2;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 180ms var(--ed-ease), transform 180ms var(--ed-ease);
+  }
+  /* Hover/keyboard focus land on the overlay button; the card reacts as a whole. */
+  .ed-card:hover .ed-card-frame,
+  .ed-card:has(.ed-card-hit:focus-visible) .ed-card-frame { border-color: var(--ed-line-strong); background: #edf4f0; }
+  .ed-card:hover .ed-card-sheet,
+  .ed-card:has(.ed-card-hit:focus-visible) .ed-card-sheet { transform: translateY(-2px); }
+  .ed-card:hover .ed-card-cta,
+  .ed-card:has(.ed-card-hit:focus-visible) .ed-card-cta { opacity: 1; transform: none; }
+  @media (hover: none) {
+    .ed-card-cta { display: none; }
+  }
+
+  /*
+   * Editor workspace. Sized by its own width (the main column can be ~740px beside the sidebar),
+   * so preview + inspector sit side by side whenever there is room, regardless of viewport.
+   */
+  .ed-editor { container: ed-editor / inline-size; }
+  .ed-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .ed-preview {
+    min-width: 0;
+    padding: 20px 12px 28px;
+    background: #f2f0ea;
+  }
+  .ed-inspector { min-width: 0; border-top: 1px solid var(--ed-line); }
+  @media (min-width: 640px) {
+    .ed-preview { padding: 28px 24px 36px; }
+  }
+  @container ed-editor (min-width: 700px) {
+    .ed-grid { grid-template-columns: minmax(0, 1fr) 300px; }
+    .ed-preview {
+      padding: 28px 20px 36px;
+      border-right: 1px solid var(--ed-line);
+      border-bottom-left-radius: 13px;
+    }
+    /* 56px mobile topbar + 16px breathing room below lg */
+    .ed-inspector {
+      position: sticky;
+      top: 72px;
+      display: flex;
+      max-height: calc(100dvh - 88px);
+      flex-direction: column;
+      align-self: start;
+      border-top: 0;
+    }
+    .ed-inspector-body { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
+  }
+  @container ed-editor (min-width: 960px) {
+    .ed-grid { grid-template-columns: minmax(0, 1fr) 340px; }
+    .ed-preview { padding: 36px 32px 44px; }
+  }
+  @media (min-width: 1024px) {
+    @container ed-editor (min-width: 700px) {
+      .ed-inspector { top: 24px; max-height: calc(100dvh - 48px); }
+    }
+  }
+
+  /* Template menu: short fade + drop, no layout shift. */
+  .ed-menu { animation: ed-menu-in 140ms var(--ed-ease, ease-out); }
+  @keyframes ed-menu-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* Native dialog */
+  .ed-dialog[open] { animation: ed-dialog-in 180ms var(--ed-ease, ease-out); }
+  .ed-dialog::backdrop { background: rgba(9, 30, 32, 0.4); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  .ed-dialog { overflow-wrap: anywhere; }
+
+  /*
+   * Footer sizes against its own width, so narrow viewports and text zoom both fall back to a
+   * full-width stack (primary on top) instead of overflowing.
+   */
+  .ed-dialog-footer { container: ed-dialog-footer / inline-size; }
+  .ed-dialog-actions {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+  .ed-dialog-actions .ws-btn {
+    width: 100%;
+    height: auto;
+    min-height: 40px;
+    padding-block: 8px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  @container ed-dialog-footer (min-width: 25rem) {
+    .ed-dialog-actions {
+      flex-direction: row;
+      align-items: center;
+    }
+    .ed-dialog-actions .ws-btn {
+      width: auto;
+      min-height: 36px;
+      white-space: nowrap;
+    }
+    .ed-dialog-actions .ed-dialog-dismiss { margin-inline-end: auto; }
+  }
+
+  @keyframes ed-dialog-in {
+    from { opacity: 0; transform: translateY(6px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ed-seg-opt,
+    .ed-range::-webkit-slider-thumb,
+    .ed-swatch,
+    .ed-choice,
+    .ed-radio,
+    .ed-tab,
+    .ed-tab::after,
+    .ed-card-frame,
+    .ed-card-sheet,
+    .ed-card-cta {
+      transition: none;
+    }
+    .ed-card:hover .ed-card-sheet,
+    .ed-card:has(.ed-card-hit:focus-visible) .ed-card-sheet { transform: none; }
+    .ed-dialog[open],
+    .ed-menu { animation: none; }
+  }
+}
+
+/*
+ * Screen-only page counter, re-inked for contrast on the grey desk (≈6.4:1). Unlayered on purpose:
+ * PagedResume.css is unlayered, so a layered rule could never win. Scoped to the editor preview,
+ * so print (which clones only the sheets) and the A4 document CSS are untouched.
+ */
+.ed-preview .paged-resume__label { color: #4a5a5e; }
+.ed-preview .paged-resume__label b { color: #132326; }

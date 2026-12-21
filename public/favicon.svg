@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title>ResuMate</title>
+  <path fill="#0f766e" d="M7 0H23L32 9V25A7 7 0 0 1 25 32H7A7 7 0 0 1 0 25V7A7 7 0 0 1 7 0Z"/>
+  <path fill="#8fdcca" d="M23 0L32 9H26A3 3 0 0 1 23 6Z"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M8.6 24.4V7.6H17.2C20.8 7.6 23.2 9.8 23.2 12.9C23.2 15.3 21.7 17.1 19.4 17.8L25 26.2L14.7 18.2H13.4V24.4ZM13.4 11.5V14.5H16.9C18 14.5 18.7 13.9 18.7 13S18 11.5 16.9 11.5Z"/>
+  <path fill="none" stroke="#0f766e" stroke-width="0.7" stroke-linecap="round" d="M20 20.8L23.3 24.4"/>
+  <circle fill="#0f766e" cx="19.6" cy="20.35" r="0.8"/>
+</svg>

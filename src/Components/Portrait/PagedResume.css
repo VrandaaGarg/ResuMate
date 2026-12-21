@@ -1,0 +1,287 @@
+/*
+ * Paged A4 sheets. Each sheet clips one 794x1122 column of a multi-column flow, so the browser's
+ * own fragmentation decides every break on screen and in print. Geometry mirrors PagedResume.jsx.
+ */
+
+.paged-resume {
+  --pr-scale: 1;
+  --pr-w: 794px;
+  --pr-h: 1122px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  width: 100%;
+}
+
+.paged-resume__page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Proof-sheet style counter: "Page 01 ──── of 03". Screen only. */
+.paged-resume__label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(var(--pr-w) * var(--pr-scale));
+  padding-inline: 2px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.paged-resume__label b {
+  color: #334155;
+  font-weight: 600;
+}
+
+.paged-resume__rule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, #cbd5e1, rgb(203 213 225 / 0.25));
+}
+
+.paged-resume__frame {
+  position: relative;
+  width: calc(var(--pr-w) * var(--pr-scale));
+  height: calc((var(--pr-h) + 1px) * var(--pr-scale));
+  overflow: clip;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(15 23 42 / 0.05),
+    0 1px 2px rgb(15 23 42 / 0.06),
+    0 12px 28px -12px rgb(15 23 42 / 0.28);
+}
+
+.paged-resume__sheet {
+  position: relative;
+  width: var(--pr-w);
+  height: calc(var(--pr-h) + 1px);
+  overflow: clip;
+  background: #fff;
+  transform: scale(var(--pr-scale));
+  transform-origin: 0 0;
+}
+
+.paged-resume__rail {
+  position: absolute;
+  bottom: 0;
+}
+
+/* One column per page; overflow columns continue to the right and are revealed by translateX. */
+.paged-resume__flow {
+  position: relative;
+  width: var(--pr-w);
+  height: var(--pr-h);
+  column-count: 1;
+  column-gap: 0;
+  column-fill: auto;
+}
+
+/*
+ * Continuation gutters equal the template's outer page margin (--pd-margin, from PortraitDocument.css) and
+ * repeat at every break; the first sheet pulls the page back up so its header keeps its own spacing.
+ */
+.paged-resume .pd-root {
+  --pr-gutter: calc(var(--pd-margin, 24) * 1px);
+  width: var(--pr-w);
+  max-width: none;
+  margin: 0;
+  padding-block: var(--pr-gutter);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Prestige columns already repeat their 24px top padding, so the gutter supplies only the rest of the inset. */
+.paged-resume .pd-root[data-template="prestige"] {
+  --pr-gutter: calc((var(--pd-margin) + var(--pd-inset) - 24) * 1px);
+}
+
+.paged-resume .pd-page {
+  min-height: 0;
+  margin-top: calc(var(--pr-gutter) * -1);
+}
+
+/*
+ * Block-end padding must fit in the fragment where a box ends, so Chromium pushes content (or the whole
+ * column grid) onward to make room, or emits a padding-only last sheet. The sheet gutter replaces it.
+ */
+.paged-resume .pd-root :is(.pd-page, .pd-side, .pd-main, .pd-col) {
+  padding-bottom: 0;
+}
+
+/*
+ * Prestige closes its columns with a rule; cloned padding keeps that gap on every fragment yet stays breakable.
+ * It mirrors the cloned 24px top padding so continuation sheets get the same inset top and bottom.
+ */
+.paged-resume .pd-root .pd-tpl-prestige .pd-col {
+  padding-bottom: calc(24 * var(--u, 1px));
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/*
+ * Tide: the bottom wave is painted by PagedResume as a backdrop on the last sheet only, so it always meets the
+ * sheet edge and can never form a sheet of its own. Every sheet reserves the same bottom inset for it, so breaks
+ * never depend on the page count. On a single sheet the page fills the space above the wave, pinning the
+ * contact footer just above it; longer résumés simply end with the footer in flow.
+ */
+.paged-resume {
+  --pr-wave: 86px;
+}
+
+.paged-resume .pd-root[data-template="tide"] {
+  padding-bottom: calc(var(--pr-wave) + 18px);
+}
+
+.paged-resume .pd-page.pd-tpl-tide {
+  min-height: calc(var(--pr-h) - var(--pr-wave) - 20px);
+}
+
+.paged-resume .pd-tpl-tide :is(.pd-wave--bottom, .pd-foot--bare) {
+  display: none;
+}
+
+.paged-resume__backdrop {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--pr-wave);
+  pointer-events: none;
+}
+
+.paged-resume__backdrop .pd-wave {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.paged-resume__backdrop .pd-wave__front {
+  fill: var(--accent);
+}
+
+.paged-resume__backdrop .pd-wave__back {
+  fill: var(--soft);
+}
+
+/* The page colour is painted by a full-sheet rail instead, so region edges never blend with it. */
+.paged-resume[data-pr-bare] .pd-page {
+  background-color: transparent;
+}
+
+/* Break policy */
+/*
+ * List and grid skill groups may split between sheets; each skill stays whole (li avoids breaks) and the
+ * domain heading keeps to its first item through break-after: avoid below.
+ */
+.paged-resume :is(.pd-skills--list, .pd-skills--grid) .pd-skills__group {
+  break-inside: auto;
+}
+
+.paged-resume .pd-entry[data-pr-flow] {
+  break-inside: auto;
+}
+
+.paged-resume .pd-sec[data-pr-keep],
+.paged-resume
+  :is(
+    .pd-band,
+    .pd-head,
+    .pd-side__head,
+    .pd-main__head,
+    .pd-identity,
+    .pd-photo,
+    .pd-entry__row,
+    .pd-contact__item,
+    .pd-pairs li,
+    .pd-table__row,
+    .pd-skills__group,
+    .pd-refs__item,
+    .pd-rich li
+  ) {
+  break-inside: avoid;
+}
+
+.paged-resume :is(.pd-h, .pd-entry__row, .pd-entry__when-below, .pd-skills__domain, .pd-refs__name) {
+  break-after: avoid;
+}
+
+/*
+ * break-after on a last child propagates to its ancestors, which would forbid the clean break between
+ * sections and push whole sections (or the column grid) to the next sheet.
+ */
+.paged-resume .pd-page :is(.pd-h, .pd-entry__row, .pd-entry__when-below, .pd-skills__domain, .pd-refs__name):last-child {
+  break-after: auto;
+}
+
+.paged-resume .pd-page :is(p, li) {
+  orphans: 2;
+  widows: 2;
+}
+
+@media screen {
+  .paged-resume .pd-page a:focus-visible {
+    border-radius: 2px;
+    outline: 2px solid #0284c7;
+    outline-offset: 2px;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .paged-resume__page {
+    animation: paged-resume-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+
+@keyframes paged-resume-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media print {
+  html:has(.paged-resume),
+  body:has(.paged-resume) {
+    margin: 0;
+    padding: 0;
+  }
+
+  .paged-resume {
+    display: block;
+    width: 210mm;
+  }
+
+  .paged-resume__label {
+    display: none;
+  }
+
+  .paged-resume__page {
+    display: block;
+    break-after: page;
+    break-inside: avoid;
+    animation: none;
+  }
+
+  .paged-resume__page:last-child {
+    break-after: auto;
+  }
+
+  .paged-resume__frame,
+  .paged-resume__sheet {
+    width: 210mm;
+    height: 296.8mm;
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+  }
+}

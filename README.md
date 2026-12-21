@@ -42,11 +42,10 @@ We've been busy cooking up some awesome new features to make your job hunt even 
 
 ## 🖼️ Templates Included
 
-- **Classic Template:** Traditional and formal, suitable for all industries.
-- **Sidebar Template:** Stylish left-sidebar layout with color accent, perfect for modern resumes.
-- **Standard Template:** Clean and minimal for broad, professional applications.
+- **Text first:** Classic, Sidebar, Standard, Editorial, Slate, Linen, Facet and Folio.
+- **Portrait first:** Azure, Executive, Evergreen, Prestige, Essential, Amber, Tide and Prism.
 
-Switch between templates anytime with instant live preview!
+All 16 layouts support optional portraits, independent design settings and a live A4 preview. See the [template guide](docs/resume-templates.md) for customization and PDF export.
 
 ---
 

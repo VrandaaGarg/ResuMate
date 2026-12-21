@@ -1,98 +1,214 @@
-// src/Pages/ResetPassword.jsx
-import React, { useState, useEffect } from "react";
-import { confirmPasswordReset } from "firebase/auth";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { confirmPasswordReset, verifyPasswordResetCode } from "firebase/auth";
+import { HiCheckCircle, HiLink } from "react-icons/hi2";
 import { auth } from "../firebase";
-import { FiMail, FiLock, FiEye, FiEyeOff } from "react-icons/fi";
-import { useSearchParams, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
+import PenDocument from "../Components/Loaders/PenDocument";
+import { AuthLayout, AuthStatus } from "../Components/Auth/AuthLayout";
+import { FormAlert, PasswordField, PasswordTips, SubmitButton } from "../Components/Auth/AuthFields";
+import {
+  authErrorCode,
+  friendlyAuthError,
+  validateNewPassword,
+  WEAK_PASSWORD_CODES,
+} from "../Components/Auth/authUtils";
 
-import showSuccessToast from "../Components/showSuccessToast";
-import showErrorToast from "../Components/showErrorToast";
+const LINK_ERRORS = new Set(["auth/expired-action-code", "auth/invalid-action-code"]);
 
+// Keyed by the code, so a new link opened in this tab starts from a clean form and re-verifies.
 export default function ResetPassword() {
-  const [newPassword, setNewPassword] = useState("");
-  const [oobCode, setOobCode] = useState("");
-  const [loading, setLoading] = useState(false);
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-  const [showPassword, setShowPassword] = useState(false);
+  const oobCode = searchParams.get("oobCode") || "";
+  return <ResetPasswordFlow key={oobCode} oobCode={oobCode} />;
+}
+
+function ResetPasswordFlow({ oobCode }) {
+  // missing | checking | invalid | ready | done
+  const [stage, setStage] = useState(oobCode ? "checking" : "missing");
+  const [linkError, setLinkError] = useState("");
+  const [accountEmail, setAccountEmail] = useState("");
+  const [form, setForm] = useState({ password: "", confirm: "" });
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const passwordRef = useRef(null);
+  const confirmRef = useRef(null);
 
   useEffect(() => {
-    const code = searchParams.get("oobCode");
-    if (code) setOobCode(code);
-    else showErrorToast("Invalid or expired reset link.");
-  }, [searchParams]);
+    if (!oobCode) return;
+    let cancelled = false;
+    verifyPasswordResetCode(auth, oobCode)
+      .then((email) => {
+        if (cancelled) return;
+        setAccountEmail(email);
+        setStage("ready");
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        // Only a rejected code ends the flow; on network trouble the form still gets a chance.
+        if (LINK_ERRORS.has(authErrorCode(err))) {
+          setLinkError(friendlyAuthError(err));
+          setStage("invalid");
+        } else {
+          setStage("ready");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [oobCode]);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: "" }));
+  };
 
   const handleReset = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    if (loading) return;
 
+    const nextErrors = validateNewPassword(form.password, form.confirm);
+    setErrors(nextErrors);
+    setFormError("");
+    if (nextErrors.password) return passwordRef.current?.focus();
+    if (nextErrors.confirm) return confirmRef.current?.focus();
+
+    setLoading(true);
     try {
-      await confirmPasswordReset(auth, oobCode, newPassword);
-      showSuccessToast("Password reset successful!");
-      navigate("/login");
+      await confirmPasswordReset(auth, oobCode, form.password);
+      setStage("done");
     } catch (err) {
-      showErrorToast(err.message || "Failed to reset password.");
+      const code = authErrorCode(err);
+      if (LINK_ERRORS.has(code)) {
+        setLinkError(friendlyAuthError(err));
+        setStage("invalid");
+      } else if (WEAK_PASSWORD_CODES.has(code)) {
+        setErrors({ password: friendlyAuthError(err) });
+        passwordRef.current?.focus();
+      } else {
+        setFormError(friendlyAuthError(err, "We couldn’t update your password. Please try again."));
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  const inputStyle =
-    "w-full px-4 py-2 pl-10 border rounded focus:outline-none focus:ring-2 focus:ring-sky-600 bg-white text-sm text-gray-800";
+  if (stage === "missing" || stage === "invalid") {
+    return (
+      <AuthLayout>
+        <AuthStatus
+          tone="error"
+          icon={HiLink}
+          title={stage === "missing" ? "This link is incomplete" : "This link no longer works"}
+          actions={
+            <>
+              <Link to="/forgot-password" className="au-btn au-btn--primary au-btn--block">
+                Request a new link
+              </Link>
+              <Link to="/login" className="au-btn au-btn--block">
+                Back to sign in
+              </Link>
+            </>
+          }
+        >
+          <p>
+            {stage === "missing"
+              ? "The reset code is missing. Open the link straight from your email, or request a new one."
+              : `${linkError} Reset links work once and expire after a while.`}
+          </p>
+        </AuthStatus>
+      </AuthLayout>
+    );
+  }
+
+  if (stage === "done") {
+    return (
+      <AuthLayout>
+        <AuthStatus
+          icon={HiCheckCircle}
+          title="Password updated"
+          actions={
+            <Link
+              to="/login"
+              state={accountEmail ? { email: accountEmail } : undefined}
+              className="au-btn au-btn--primary au-btn--block"
+            >
+              Sign in
+            </Link>
+          }
+        >
+          <p>Your new password is set. Sign in to get back to your résumé.</p>
+        </AuthStatus>
+      </AuthLayout>
+    );
+  }
+
+  if (stage === "checking") {
+    return (
+      <AuthLayout>
+        <div className="au-checking" role="status" aria-live="polite">
+          <PenDocument />
+          <span>Checking your reset link…</span>
+        </div>
+      </AuthLayout>
+    );
+  }
 
   return (
-    <motion.div
-      className="py-12 md:py-20 flex items-center justify-center bg-background px-4"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+    <AuthLayout
+      title="Choose a new password"
+      subtitle={
+        accountEmail ? (
+          <>
+            For <strong className="au-email">{accountEmail}</strong>
+          </>
+        ) : (
+          "Pick something you haven’t used here before."
+        )
+      }
     >
-      <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-xl">
-        <h2 className="text-3xl font-bold text-center text-primary mb-1">
-          Reset Password
-        </h2>
-        <p className="text-sm text-center text-gray-500 mb-6">
-          Enter your new password below to reset your account.
-        </p>
-
-        <form onSubmit={handleReset} className="space-y-5">
-          <div>
-            <label
-              htmlFor="newPassword"
-              className="block text-sm font-medium text-gray-700 mb-1"
-            >
-              New Password
-            </label>
-            <div className="relative">
-              <FiLock className="absolute top-3 left-3 text-gray-500" />
-              <input
-                id="newPassword"
-                type={showPassword ? "text" : "password"}
-                required
-                placeholder="••••••••"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className={inputStyle}
-              />
-              <button
-                type="button"
-                className="absolute top-3 right-3 text-gray-500"
-                onClick={() => setShowPassword((prev) => !prev)}
-              >
-                {showPassword ? <FiEyeOff /> : <FiEye />}
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2 bg-sky-700 text-white font-medium rounded hover:bg-sky-800 transition"
-          >
-            {loading ? "Resetting..." : "Reset Password"}
-          </button>
-        </form>
-      </div>
-    </motion.div>
+      <form className="au-form" onSubmit={handleReset} noValidate aria-busy={loading || undefined}>
+        <FormAlert>{formError}</FormAlert>
+        {accountEmail && (
+          // Lets password managers save the new password against the right account.
+          <input
+            type="email"
+            name="username"
+            autoComplete="username"
+            value={accountEmail}
+            readOnly
+            tabIndex={-1}
+            aria-hidden="true"
+            className="au-sr"
+          />
+        )}
+        <PasswordField
+          ref={passwordRef}
+          id="reset-password"
+          name="password"
+          label="New password"
+          autoComplete="new-password"
+          value={form.password}
+          onChange={handleChange}
+          error={errors.password}
+          describedById="reset-password-rules"
+          required
+        />
+        <PasswordTips id="reset-password-rules" value={form.password} />
+        <PasswordField
+          ref={confirmRef}
+          id="reset-confirm"
+          name="confirm"
+          label="Confirm new password"
+          autoComplete="new-password"
+          value={form.confirm}
+          onChange={handleChange}
+          error={errors.confirm}
+          required
+        />
+        <SubmitButton loading={loading} loadingLabel="Updating…">Update password</SubmitButton>
+      </form>
+    </AuthLayout>
   );
 }

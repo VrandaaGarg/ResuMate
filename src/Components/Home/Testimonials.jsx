@@ -1,6 +1,6 @@
 import React from "react";
-import { motion } from "framer-motion";
-import { FiStar } from "react-icons/fi";
+import { motion as Motion } from "framer-motion";
+import { HiStar } from "react-icons/hi2";
 
 const testimonials = [
   {
@@ -49,7 +49,7 @@ function Testimonials() {
   return (
     <div className="font-sans flex flex-col items-center py-16 pt-24 px-6 sm:px-6 lg:px-8 text-gray-900 bg-white">
       {/* Header */}
-      <motion.div
+      <Motion.div
         initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8 }}
@@ -65,13 +65,13 @@ function Testimonials() {
           jobs using ResuMate's AI-powered resume builder and optimization
           tools.
         </p>
-      </motion.div>
+      </Motion.div>
 
       {/* Testimonials Grid */}
       <div className="grid grid-cols-1 md:grid-cols-7 gap-4 w-full max-w-6xl mx-auto">
         {/* First Row */}
         {/* First testimonial - takes 2 columns */}
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0 }}
@@ -82,7 +82,7 @@ function Testimonials() {
             {/* Rating Stars */}
             <div className="flex items-center mb-6">
               {[...Array(testimonials[0].rating)].map((_, index) => (
-                <FiStar
+                <HiStar
                   key={index}
                   className="w-5 h-5 text-yellow-400 fill-current mr-1"
                 />
@@ -108,10 +108,10 @@ function Testimonials() {
               </p>
             </div>
           </div>
-        </motion.div>
+        </Motion.div>
 
         {/* Second testimonial - takes 1 column */}
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
@@ -122,7 +122,7 @@ function Testimonials() {
             {/* Rating Stars */}
             <div className="flex items-center mb-4">
               {[...Array(testimonials[1].rating)].map((_, index) => (
-                <FiStar
+                <HiStar
                   key={index}
                   className="w-5 h-5 text-yellow-400 fill-current mr-1"
                 />
@@ -148,11 +148,11 @@ function Testimonials() {
               </p>
             </div>
           </div>
-        </motion.div>
+        </Motion.div>
 
         {/* Second Row */}
         {/* Third testimonial - takes 1 column */}
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}
@@ -163,7 +163,7 @@ function Testimonials() {
             {/* Rating Stars */}
             <div className="flex items-center mb-4">
               {[...Array(testimonials[2].rating)].map((_, index) => (
-                <FiStar
+                <HiStar
                   key={index}
                   className="w-5 h-5 text-yellow-400 fill-current mr-1"
                 />
@@ -189,10 +189,10 @@ function Testimonials() {
               </p>
             </div>
           </div>
-        </motion.div>
+        </Motion.div>
 
         {/* Fourth testimonial - takes 1 column */}
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.3 }}
@@ -203,7 +203,7 @@ function Testimonials() {
             {/* Rating Stars */}
             <div className="flex items-center mb-4">
               {[...Array(testimonials[3].rating)].map((_, index) => (
-                <FiStar
+                <HiStar
                   key={index}
                   className="w-5 h-5 text-yellow-400 fill-current mr-1"
                 />
@@ -229,7 +229,7 @@ function Testimonials() {
               </p>
             </div>
           </div>
-        </motion.div>
+        </Motion.div>
       </div>
     </div>
   );

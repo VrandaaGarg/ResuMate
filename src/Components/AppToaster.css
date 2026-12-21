@@ -1,0 +1,132 @@
+/* Shared toast card in the warm paper/teal palette. The toaster mounts outside .workspace, so tokens are local. */
+.rt-toast {
+  --rt-ink: #132326;
+  --rt-ink-soft: #3a474a;
+  --rt-paper: #fffefb;
+  --rt-line: #e7e3db;
+  --rt-hover: #f1efeb;
+  --rt-sunk: #f5f3ee;
+  --rt-teal: #0f766e;
+  --rt-mint: #e8f5f1;
+  --rt-mint-line: #c4e6dd;
+  --rt-red: #b42318;
+  --rt-rose: #fdf1f0;
+  --rt-rose-line: #f4d4cf;
+  --rt-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --rt-wash: transparent;
+
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  box-sizing: border-box;
+  inline-size: max-content;
+  min-inline-size: min(260px, calc(100vw - 32px));
+  max-inline-size: min(380px, calc(100vw - 32px));
+  padding: 8px;
+  border: 1px solid var(--rt-line);
+  border-radius: 12px;
+  background:
+    radial-gradient(64px 44px at 22px 50%, var(--rt-wash), transparent 72%),
+    var(--rt-paper);
+  box-shadow:
+    0 1px 2px rgba(22, 57, 51, 0.05),
+    0 14px 32px -18px rgba(22, 57, 51, 0.34);
+  color: var(--rt-ink);
+  font: 400 14px/20px "Lato", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: 0.005em;
+  -webkit-font-smoothing: antialiased;
+  animation: rt-in 240ms var(--rt-ease) both;
+}
+.rt-toast[data-state="closed"] { animation: rt-out 180ms ease-in both; }
+
+.rt-toast[data-tone="success"] { --rt-wash: rgba(232, 245, 241, 0.75); }
+.rt-toast[data-tone="error"] { --rt-wash: rgba(253, 241, 240, 0.85); }
+
+.rt-toast__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 8px;
+  background: var(--rt-sunk);
+  box-shadow: inset 0 0 0 1px var(--rt-line);
+  color: var(--rt-ink);
+  font-size: 15px;
+  line-height: 1;
+}
+/* hi2 solid circles fill ~81% of their box: 20px renders the same ~16px disc as before. */
+.rt-toast__icon > svg { inline-size: 20px; block-size: 20px; }
+.rt-toast[data-tone="success"] .rt-toast__icon {
+  background: var(--rt-mint);
+  box-shadow: inset 0 0 0 1px var(--rt-mint-line);
+  color: var(--rt-teal);
+}
+.rt-toast[data-tone="error"] .rt-toast__icon {
+  background: var(--rt-rose);
+  box-shadow: inset 0 0 0 1px var(--rt-rose-line);
+  color: var(--rt-red);
+}
+/* The pen loader draws its own sheet, so it replaces the tile instead of sitting inside it. */
+.rt-toast[data-tone="loading"] .rt-toast__icon { background: none; box-shadow: none; }
+.rt-toast__icon > .rm-doc { inline-size: 30px; block-size: 30px; margin: -1px; }
+
+.rt-toast__msg {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding-block: 4px;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  hyphens: auto;
+}
+.rt-toast[data-tone="loading"] .rt-toast__msg { padding-inline-end: 6px; }
+
+.rt-toast__close {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--rt-ink-soft);
+  cursor: pointer;
+  transition: background-color 140ms var(--rt-ease), color 140ms var(--rt-ease);
+}
+/* Larger hit area without growing the card. */
+.rt-toast__close::before { content: ""; position: absolute; inset: -6px; }
+.rt-toast__close svg { inline-size: 14px; block-size: 14px; }
+.rt-toast__close:hover { background: var(--rt-hover); color: var(--rt-ink); }
+.rt-toast__close:active { background: var(--rt-line); }
+.rt-toast__close:focus-visible {
+  outline: 2px solid var(--rt-teal);
+  outline-offset: 1px;
+  background: var(--rt-hover);
+  color: var(--rt-ink);
+}
+
+@keyframes rt-in {
+  from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rt-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(8px, 0, 0) scale(0.98); }
+}
+@keyframes rt-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rt-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-toast { animation: rt-fade-in 120ms linear both; }
+  .rt-toast[data-state="closed"] { animation: rt-fade-out 120ms linear both; }
+  .rt-toast__close { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .rt-toast { border-color: CanvasText; }
+  .rt-toast__close:focus-visible { outline-color: Highlight; }
+}

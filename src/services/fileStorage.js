@@ -1,4 +1,5 @@
 import { auth } from "../firebase";
+import { getSavedPhotoUrls, updateUserProfileImage } from "../db/database";
 import { ApiError, postJson } from "../utils/api.js";
 
 const MAX_RESUME_BYTES = 10 * 1024 * 1024;
@@ -125,37 +126,57 @@ export function validateImageFile(file) {
   if (!IMAGE_TYPES.includes(file.type)) {
     errors.push("File type not supported. Please upload JPEG, PNG, or WebP images.");
   }
+  if (!file.size) errors.push("Choose a non-empty image.");
   if (file.size > MAX_IMAGE_BYTES) {
     errors.push("File size too large. Please upload images smaller than 5MB.");
   }
   return { isValid: errors.length === 0, errors };
 }
 
-/**
- * Uploads the user's profile photo, replacing the previous one. Returns its public URL.
- * @param {File} file
- */
-export async function uploadProfileImage(file) {
+function checkAccount(expectedUid) {
+  if (!expectedUid || auth.currentUser?.uid !== expectedUid) {
+    throw new Error("Your account changed. Sign in again to upload a photo.");
+  }
+}
+
+export async function uploadResumeImage(file, slot, expectedUid) {
+  checkAccount(expectedUid);
   const validation = validateImageFile(file);
   if (!validation.isValid) throw new Error(validation.errors.join(", "));
 
-  const ticket = await postJson("/files/avatar-upload");
-  const { secure_url: imgUrl } = await uploadWithTicket(ticket, file);
-  if (typeof imgUrl !== "string" || !imgUrl.startsWith("https://res.cloudinary.com/")) {
+  const ticket = await postJson("/files/avatar-upload", { slot });
+  checkAccount(expectedUid);
+  const result = await uploadWithTicket(ticket, file);
+  checkAccount(expectedUid);
+  const imgUrl = result?.secure_url;
+  if (result?.public_id !== ticket.fields.public_id || typeof imgUrl !== "string" || !imgUrl.startsWith("https://res.cloudinary.com/")) {
     throw new Error("Upload failed. Please try again.");
   }
   return { imgUrl };
 }
 
-// Photos copied from the old storage have "appwrite-" names; new uploads always use the same "avatar" slot.
-export const isCopiedPhoto = (url) => typeof url === "string" && /\/resumate\/avatars\/[^/]+\/appwrite-/.test(url);
-
-/**
- * Deletes a copied photo once nothing uses it anymore. Best effort: a leftover file only wastes space.
- * @param {string} url
- */
-export async function deleteReplacedPhoto(url) {
+export async function replaceProfilePhoto(file, expectedUid) {
+  const imgUrl = file ? (await uploadResumeImage(file, "avatar", expectedUid)).imgUrl : "";
   try {
+    const previous = await updateUserProfileImage(imgUrl, expectedUid);
+    void cleanupUnusedPhoto(previous, expectedUid);
+    return imgUrl;
+  } catch (error) {
+    void cleanupUnusedPhoto(imgUrl, expectedUid);
+    throw error;
+  }
+}
+
+// Two legacy URLs can differ in file format/version but point to the same Cloudinary asset.
+const photoId = (url) => typeof url === "string" && url.match(/\/resumate\/(?:avatars|resume-photos)\/[\w-]+\/[\w-]+/)?.[0];
+
+export async function cleanupUnusedPhoto(url, expectedUid) {
+  const id = photoId(url);
+  if (!id) return;
+  try {
+    const inUse = await getSavedPhotoUrls(expectedUid);
+    if (inUse.some((value) => photoId(value) === id)) return;
+    checkAccount(expectedUid);
     await postJson("/files/avatar-delete-old", { url });
   } catch (error) {
     console.error("Old photo cleanup failed:", error.message);

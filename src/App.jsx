@@ -1,5 +1,5 @@
-import { lazy } from "react";
-import { Routes, Route } from "react-router-dom";
+import { lazy, useEffect } from "react";
+import { Routes, Route, useLocation } from "react-router-dom";
 import HomeLayout from "./Layouts/HomeLayout";
 import DashboardLayout from "./Layouts/DashboardLayout";
 import ProtectedRoute from "./Contexts/ProtectedRoute";
@@ -56,7 +56,28 @@ const Templates = lazyPage(pageLoaders["/templates"]);
 const JobFitAnalyzer = lazyPage(pageLoaders["/job-fit-analyzer"]);
 const ATSCompatibilityChecker = lazyPage(pageLoaders["/ats-checker"]);
 
+const homeTitle = document.title;
+const pageTitles = {
+  "/login": "Sign in",
+  "/signup": "Create account",
+  "/forgot-password": "Reset your password",
+  "/reset-password": "Choose a new password",
+  "/dashboard": "Overview",
+  "/profile": "Profile",
+  "/resume-form": "Edit content",
+  "/resume": "Design & export",
+  "/templates": "Templates",
+  "/job-fit-analyzer": "Job fit analyzer",
+  "/ats-checker": "ATS check",
+};
+
 const App = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const title = pageTitles[pathname.replace(/\/+$/, "")];
+    document.title = title ? `${title} · ResuMate` : homeTitle;
+  }, [pathname]);
+
   return (
     <Routes>
       {/* Public Routes */}

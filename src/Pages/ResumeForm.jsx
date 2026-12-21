@@ -1,1567 +1,1213 @@
 import React, { useState, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
-import { RxCrossCircled, RxCross1, RxCross2 } from "react-icons/rx";
+import { HiArrowLeft, HiArrowRight, HiBolt, HiCheck, HiPlus, HiTrash, HiXMark } from "react-icons/hi2";
+import { FaSpinner } from "react-icons/fa6";
 import { useResumeData } from "../Contexts/ResumeDataContext";
+import { useAuth } from "../Contexts/AuthContext";
 import RichTextInput from "../Components/RichTextInput";
-import { GoLocation } from "react-icons/go";
-import { GiBookCover } from "react-icons/gi";
-import { GrTechnology } from "react-icons/gr";
-import { FaCopy } from "react-icons/fa";
-import { BsArrowClockwise } from "react-icons/bs";
-import {
-  FiUser,
-  FiBookOpen,
-  FiBarChart2,
-  FiBriefcase,
-  FiCalendar,
-  FiAward,
-  FiPhone,
-  FiMail,
-  FiGithub,
-  FiLinkedin,
-  FiMapPin,
-  FiGlobe,
-  FiCamera,
-  FiUpload,
-} from "react-icons/fi";
-import {
-  FaCheckCircle,
-  FaLink,
-  FaGithub,
-  FaPlus,
-  FaArrowRight,
-  FaBookReader,
-  FaArrowLeft,
-  FaRegUser,
-} from "react-icons/fa";
-import { TbWorld } from "react-icons/tb";
+import PhotoPicker from "../Components/PhotoPicker";
+import AdditionalDetails from "../Components/AdditionalDetails";
 import showSuccessToast from "../Components/showSuccessToast";
-import { createResume, getSavedPhotoUrls, updateUserProfileImage } from "../db/database"; // 🔥 Firestore function
+import { auth } from "../firebase";
+import { createResume } from "../db/database";
 import { enhance } from "../utils/ai";
-import { FaWandMagicSparkles } from "react-icons/fa6"; // AI icon
-import { deleteReplacedPhoto, isCopiedPhoto, uploadProfileImage } from "../services/fileStorage";
+import { cleanupUnusedPhoto, uploadResumeImage } from "../services/fileStorage";
+import "./workspace-form.css";
 
-const steps = [
-  "Personal Info",
-  "Education",
-  "Skills",
-  "Projects",
-  "Experience",
-  "Achievements",
-  "Contact",
+const STEPS = [
+  {
+    label: "Personal info",
+    desc: "Your name, headline and a short summary. Only your name is required.",
+  },
+  {
+    label: "Education",
+    desc: "Your most recent degree, plus school results if you want to show them.",
+  },
+  { label: "Skills", desc: "Group related skills, such as frontend, tools or spoken languages." },
+  { label: "Projects", desc: "Things you have built. Links are optional." },
+  { label: "Experience", desc: "Jobs, internships and freelance work, most recent first." },
+  { label: "Achievements", desc: "Awards, rankings and other recognition." },
+  { label: "Contact", desc: "How recruiters can reach you. Add only what you want on your resume." },
+  { label: "Extras", desc: "Certifications, languages, references, interests and activities." },
 ];
 
-const ResumeForm = () => {
+const EXTRA_LISTS = ["certifications", "languages", "references"];
+const EXTRA_TEXTS = ["interests", "activities"];
+
+const createDefaultResume = () => ({
+  name: "",
+  professionalTitle: "",
+  description: "",
+  imgUrl: "",
+  education: {
+    college: "",
+    degree: "",
+    specialization: "",
+    location: "",
+    startYear: "",
+    endYear: "",
+    cgpa: "",
+    school: "",
+    tenth: "",
+    twelfth: "",
+  },
+  skills: [{ domain: "", languages: [""] }],
+  projects: [{ name: "", description: "", github: "", demo: "" }],
+  experience: [
+    {
+      company: "",
+      role: "",
+      technologies: "",
+      years: "",
+      description: "",
+    },
+  ],
+  achievements: [{ title: "", description: "", year: "", month: "" }],
+  contact: {
+    phone: "",
+    email: "",
+    github: "",
+    linkedin: "",
+    location: "",
+    websiteURL: "",
+  },
+  certifications: [],
+  languages: [],
+  references: [],
+  interests: "",
+  activities: "",
+});
+
+const asString = (v) => (typeof v === "string" ? v : v == null ? "" : String(v));
+
+// Fills gaps in older records without dropping any fields they already have.
+const normalizeResume = (data) => {
+  const base = createDefaultResume();
+  if (!data || typeof data !== "object") return base;
+  const arrayOr = (value, fallback) => (Array.isArray(value) ? value : fallback);
+  return {
+    ...base,
+    ...data,
+    name: asString(data.name),
+    professionalTitle: asString(data.professionalTitle),
+    description: asString(data.description),
+    imgUrl: asString(data.imgUrl),
+    education: { ...base.education, ...(data.education || {}) },
+    contact: { ...base.contact, ...(data.contact || {}) },
+    skills: arrayOr(data.skills, base.skills).map((s) => ({
+      ...s,
+      domain: asString(s?.domain),
+      languages: Array.isArray(s?.languages) ? s.languages : [""],
+    })),
+    projects: arrayOr(data.projects, base.projects),
+    experience: arrayOr(data.experience, base.experience),
+    achievements: arrayOr(data.achievements, base.achievements),
+    certifications: arrayOr(data.certifications, []),
+    languages: arrayOr(data.languages, []),
+    references: arrayOr(data.references, []),
+    interests: asString(data.interests),
+    activities: asString(data.activities),
+  };
+};
+
+// Drops fully empty rows from the optional extras so templates can skip empty sections.
+const prepareForSave = (data) => {
+  const out = { ...data, professionalTitle: asString(data.professionalTitle).trim() };
+  for (const key of EXTRA_LISTS) {
+    out[key] = (data[key] || []).filter((row) =>
+      Object.values(row || {}).some((v) => asString(v).trim())
+    );
+  }
+  for (const key of EXTRA_TEXTS) out[key] = asString(data[key]).trim();
+  return out;
+};
+
+const setIn = (obj, [key, ...rest], value) => ({
+  ...obj,
+  [key]: rest.length ? setIn(obj?.[key] ?? {}, rest, value) : value,
+});
+
+const emptyItem = (section) =>
+  section === "projects"
+    ? { name: "", description: "", github: "", demo: "" }
+    : section === "experience"
+    ? { company: "", role: "", technologies: "", years: "", description: "" }
+    : { title: "", description: "", year: "", month: "" };
+
+const plainText = (html) =>
+  asString(html)
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .trim();
+
+const anyText = (values) => values.some((v) => plainText(v));
+
+// Whether a step has any details yet; drives the check marks in the step list.
+const stepFilled = (index, d) => {
+  switch (index) {
+    case 0:
+      return Boolean(d.name.trim());
+    case 1:
+      return anyText(Object.values(d.education || {}));
+    case 2:
+      return d.skills.some((s) => anyText([s?.domain, ...(s?.languages || [])]));
+    case 3:
+      return d.projects.some((p) => anyText([p?.name, p?.description]));
+    case 4:
+      return d.experience.some((e) => anyText([e?.company, e?.role, e?.description]));
+    case 5:
+      return d.achievements.some((a) => anyText([a?.title, a?.description]));
+    case 6:
+      return anyText(Object.values(d.contact || {}));
+    case 7:
+      return (
+        EXTRA_LISTS.some((k) => (d[k] || []).some((row) => anyText(Object.values(row || {})))) ||
+        EXTRA_TEXTS.some((k) => plainText(d[k]))
+      );
+    default:
+      return false;
+  }
+};
+
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- Presentational pieces (module level so inputs keep focus) ---------- */
+
+const Field = ({ id, label, optional, required, hint, error, action, span, children }) => (
+  <div className={`wf-field${span ? " wf-span-2" : ""}`}>
+    <div className="wf-label-row">
+      <label htmlFor={id} id={`${id}-label`} className="ws-label">
+        {label}
+        {required && (
+          <span className="wf-req" aria-hidden="true">
+            *
+          </span>
+        )}
+        {optional && <span className="wf-optional">Optional</span>}
+      </label>
+      {action}
+    </div>
+    {children}
+    {error ? (
+      <p id={`${id}-error`} className="wf-error" role="alert">
+        {error}
+      </p>
+    ) : (
+      hint && (
+        <p id={`${id}-hint`} className="wf-hint">
+          {hint}
+        </p>
+      )
+    )}
+  </div>
+);
+
+const TextField = ({
+  id,
+  value,
+  onChange,
+  placeholder,
+  type = "text",
+  inputMode,
+  autoComplete,
+  inputRef,
+  onKeyDown,
+  required,
+  error,
+  hint,
+  ...fieldProps
+}) => (
+  <Field id={id} required={required} error={error} hint={hint} {...fieldProps}>
+    <input
+      ref={inputRef}
+      id={id}
+      type={type}
+      inputMode={inputMode}
+      autoComplete={autoComplete}
+      className="ws-input"
+      placeholder={placeholder}
+      value={asString(value)}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={onKeyDown}
+      required={required}
+      aria-required={required || undefined}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+    />
+  </Field>
+);
+
+const EntryHead = ({ index, title, fallback, onRemove, removeLabel, canRemove = true, disabled }) => (
+  <div className="wf-entry-head">
+    <span className="wf-entry-index" aria-hidden="true">
+      {index + 1}
+    </span>
+    <h3 className="wf-entry-title" data-empty={!title}>
+      {title || fallback}
+    </h3>
+    {canRemove && (
+      <button
+        type="button"
+        className="ws-icon-btn wf-remove"
+        onClick={onRemove}
+        disabled={disabled}
+        aria-label={removeLabel}
+        title={removeLabel}
+      >
+        <HiTrash size={15} aria-hidden="true" />
+      </button>
+    )}
+  </div>
+);
+
+const RichField = ({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  fieldKey,
+  aiLoadingField,
+  suggestion,
+  onEnhance,
+  onApply,
+  onDiscard,
+  hint,
+}) => {
+  const loading = aiLoadingField === fieldKey;
+  const empty = !plainText(value);
+  const hintId = hint ? `${id}-hint` : undefined;
+  return (
+    <div className="wf-field wf-span-2">
+      <div className="wf-label-row">
+        <span id={`${id}-label`} className="ws-label">
+          {label}
+        </span>
+        <button
+          type="button"
+          className="ws-btn ws-ghost wf-btn-sm"
+          onClick={() => onEnhance(fieldKey)}
+          disabled={empty || Boolean(aiLoadingField)}
+          aria-busy={loading || undefined}
+          title={empty ? "Write something first, then let AI polish it" : "Suggest a stronger rewrite"}
+        >
+          {loading ? (
+            <FaSpinner size={14} className="wf-spin" aria-hidden="true" />
+          ) : (
+            <HiBolt size={14} aria-hidden="true" />
+          )}
+          {loading ? "Improving…" : "Improve with AI"}
+        </button>
+      </div>
+      <RichTextInput
+        id={id}
+        labelledBy={`${id}-label`}
+        describedBy={hintId}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+      />
+      {hint && (
+        <p id={hintId} className="wf-hint">
+          {hint}
+        </p>
+      )}
+      <div aria-live="polite">
+        {suggestion && (
+          <div className="wf-suggest" role="region" aria-label={`Suggested rewrite for ${label.toLowerCase()}`}>
+            <p className="wf-suggest-head">
+              <HiBolt size={14} aria-hidden="true" />
+              Suggested rewrite
+              <span>Review it before you use it.</span>
+            </p>
+            {/* enhance() returns sanitized HTML. */}
+            <div className="wf-suggest-body resume-content" dangerouslySetInnerHTML={{ __html: suggestion }} />
+            <div className="wf-suggest-actions">
+              <button type="button" className="ws-btn ws-primary wf-btn-sm" onClick={onApply}>
+                <HiCheck size={14} aria-hidden="true" />
+                Use this
+              </button>
+              <button type="button" className="ws-btn ws-ghost wf-btn-sm" onClick={onDiscard}>
+                <HiXMark size={14} aria-hidden="true" />
+                Discard
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const ResumeFormInner = ({ uid }) => {
   const navigate = useNavigate();
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiSuggestion, setAiSuggestion] = useState("");
+  const { resume, setResume } = useResumeData();
 
   const [aiLoadingField, setAiLoadingField] = useState(null);
   const [aiSuggestions, setAiSuggestions] = useState({});
-  const [imageUploading, setImageUploading] = useState(false);
-  const [imagePreview, setImagePreview] = useState(null);
+  const [step, setStep] = useState(0);
+  const [formData, setFormData] = useState(() => normalizeResume(resume));
+  const [nameError, setNameError] = useState("");
+  const [pendingFocus, setPendingFocus] = useState(null);
+
+  // A chosen photo stays local until the résumé is saved, so nothing is replaced early.
+  const [pendingPhoto, setPendingPhoto] = useState(null); // { file, preview }
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const savedPhotoRef = useRef(asString(resume?.imgUrl));
+  // Uploaded but not yet saved; cleaned up once a save points elsewhere or the form is left.
+  const unsavedUploads = useRef(new Set());
+  const mountedRef = useRef(false);
+
+  const panelRef = useRef(null);
+  const headingRef = useRef(null);
+  const stepListRef = useRef(null);
+  const nameRef = useRef(null);
+  const stepChangedByUser = useRef(false);
+
+  useEffect(() => () => pendingPhoto && URL.revokeObjectURL(pendingPhoto.preview), [pendingPhoto]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const uploads = unsavedUploads.current;
+    return () => {
+      mountedRef.current = false;
+      // While a save is running its photo may be about to be stored; the save cleans up instead.
+      if (savingRef.current) return;
+      for (const url of uploads) cleanupUnusedPhoto(url, uid);
+      uploads.clear();
+    };
+  }, [uid]);
+
+  // Move focus to the new section heading and keep the current step visible in the list.
+  useEffect(() => {
+    const list = stepListRef.current;
+    const current = list?.querySelector('[aria-current="step"]');
+    if (list && current && list.scrollWidth > list.clientWidth) {
+      list.scrollTo({
+        left: current.offsetLeft - list.clientWidth / 2 + current.offsetWidth / 2,
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+      });
+    }
+    if (!stepChangedByUser.current) return;
+    stepChangedByUser.current = false;
+    if (step === 0 && nameError) return;
+    headingRef.current?.focus({ preventScroll: true });
+    const top = panelRef.current?.getBoundingClientRect().top ?? 0;
+    if (top < 56) {
+      panelRef.current?.scrollIntoView({
+        block: "start",
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+      });
+    }
+  }, [step, nameError]);
+
+  useEffect(() => {
+    if (!pendingFocus) return;
+    document.getElementById(pendingFocus)?.focus();
+    setPendingFocus(null);
+  }, [pendingFocus, formData]);
 
   const getNestedValue = (obj, path) => {
     return path
-      .split(/[\.\[\]]/)
+      .split(/[.[\]]/)
       .filter(Boolean)
       .reduce((acc, key) => acc?.[key], obj);
   };
 
   const handleEnhanceField = async (fieldKey) => {
     const value = getNestedValue(formData, fieldKey);
-    if (!value) return;
+    if (!value || aiLoadingField) return;
 
     setAiLoadingField(fieldKey);
-    const result = await enhance(value);
-
-    setAiSuggestions((prev) => ({ ...prev, [fieldKey]: result }));
-    setAiLoadingField(null);
-  };
-
-  // Copied photos the user replaced. Deleted only after the résumé is saved, because the
-  // saved résumé keeps pointing at the old photo until then.
-  const replacedPhotos = useRef(new Set());
-  const removeReplacedPhotos = async () => {
-    const candidates = [...replacedPhotos.current];
-    replacedPhotos.current.clear();
-    if (!candidates.length) return;
-    // Re-read what's saved right now, so a photo still in use (e.g. from another tab) is kept.
-    const inUse = await getSavedPhotoUrls().catch(() => null);
-    if (!inUse) return;
-    for (const url of candidates) {
-      if (!inUse.includes(url)) deleteReplacedPhoto(url);
-    }
-  };
-
-  const handleImageUpload = async (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-
     try {
-      setImageUploading(true);
-
-      // Create preview
-      const reader = new FileReader();
-      reader.onload = (e) => setImagePreview(e.target.result);
-      reader.readAsDataURL(file);
-
-      // Upload to Cloudinary (replaces the previous photo)
-      const uploadResult = await uploadProfileImage(file);
-
-      // Update form data with image URL
-      const previousResumePhoto = formData.imgUrl;
-      setFormData((prev) => ({ ...prev, imgUrl: uploadResult.imgUrl }));
-
-      // Save to Firebase user profile
-      const previousProfilePhoto = await updateUserProfileImage(uploadResult.imgUrl);
-      for (const url of [previousResumePhoto, previousProfilePhoto]) {
-        if (isCopiedPhoto(url)) replacedPhotos.current.add(url);
+      const result = await enhance(value);
+      if (!result) {
+        toast.error("AI suggestions aren't available right now. Try again in a moment.");
+        return;
       }
-
-      toast.success("Profile image uploaded successfully!");
+      setAiSuggestions((prev) => ({ ...prev, [fieldKey]: result }));
     } catch (error) {
-      console.error("Image upload error:", error);
-      toast.error(error.message || "Failed to upload image");
-      setImagePreview(null);
+      toast.error(error?.message || "AI enhancement failed");
     } finally {
-      setImageUploading(false);
+      setAiLoadingField(null);
     }
   };
 
-  const [step, setStep] = useState(0);
+  const dismissSuggestion = (fieldKey) =>
+    setAiSuggestions((prev) => ({ ...prev, [fieldKey]: "" }));
 
-  const defaultResumeData = {
-    name: "",
-    description: "",
-    imgUrl: "",
-    education: {
-      college: "",
-      degree: "",
-      specialization: "",
-      location: "",
-      startYear: "",
-      endYear: "",
-      cgpa: "",
-      school: "",
-      tenth: "",
-      twelfth: "",
-    },
-    skills: [{ domain: "", languages: [""] }],
-    projects: [{ name: "", description: "", github: "", demo: "" }],
-    experience: [
-      {
-        company: "",
-        role: "",
-        technologies: "",
-        years: "",
-        description: "",
-      },
-    ],
-    achievements: [{ title: "", description: "", year: "", month: "" }],
-    contact: {
-      phone: "",
-      email: "",
-      github: "",
-      linkedin: "",
-      location: "",
-      websiteURL: "",
-    },
+  const handlePhotoSelected = async (file) => {
+    setPendingPhoto({ file, preview: URL.createObjectURL(file) });
   };
 
-  const { resume, setResume } = useResumeData();
+  const handlePhotoRemoved = async () => {
+    setPendingPhoto(null);
+    setFormData((prev) => ({ ...prev, imgUrl: "" }));
+  };
 
-  const [formData, setFormData] = useState(() => resume || defaultResumeData);
-
-  // Initialize image preview with existing image URL
-  useEffect(() => {
-    if (formData.imgUrl && !imagePreview) {
-      setImagePreview(formData.imgUrl);
-    }
-  }, [formData.imgUrl, imagePreview]);
-
+  // The draft stays local; the shared résumé only changes after "Build resume" saves it.
   const handleChange = (e, path) => {
-    const keys = path.split(".");
-    const updated = { ...formData };
-    let curr = updated;
-    keys.forEach((key, i) => {
-      if (i === keys.length - 1) curr[key] = e.target.value;
-      else curr = curr[key];
-    });
-    setFormData(updated);
-    setResume(updated);
+    const { value } = e.target;
+    setFormData((prev) => setIn(prev, path.split("."), value));
+  };
+
+  const setField = (path) => (value) => {
+    if (path === "name" && value.trim()) setNameError("");
+    handleChange({ target: { value } }, path);
   };
 
   const addItem = (section, domainIndex = null) => {
-    if (section === "skills") {
-      if (domainIndex !== null) {
-        const updatedSkills = [...formData.skills];
-        updatedSkills[domainIndex].languages.push("");
-        setFormData({ ...formData, skills: updatedSkills });
-      } else {
-        const newDomain = { domain: "", languages: [""] };
-        setFormData({ ...formData, skills: [...formData.skills, newDomain] });
+    setFormData((prev) => {
+      if (section === "skills") {
+        if (domainIndex !== null) {
+          return {
+            ...prev,
+            skills: prev.skills.map((s, i) =>
+              i === domainIndex ? { ...s, languages: [...s.languages, ""] } : s
+            ),
+          };
+        }
+        return { ...prev, skills: [...prev.skills, { domain: "", languages: [""] }] };
       }
-    } else {
-      const newItem =
-        section === "projects"
-          ? { name: "", description: "", github: "", demo: "" }
-          : section === "experience"
-          ? {
-              company: "",
-              role: "",
-              technologies: "",
-              years: "",
-              description: "",
-            }
-          : { title: "", description: "", year: "", month: "" };
-
-      setFormData({ ...formData, [section]: [...formData[section], newItem] });
-    }
-  };
-
-  const handleSkillChange = (domainIndex, langIndex, value) => {
-    const updatedSkills = [...formData.skills];
-    updatedSkills[domainIndex].languages[langIndex] = value;
-    setFormData({ ...formData, skills: updatedSkills });
-  };
-
-  const handleDomainChange = (index, value) => {
-    const updatedSkills = [...formData.skills];
-    updatedSkills[index].domain = value;
-    setFormData({ ...formData, skills: updatedSkills });
-  };
-
-  const handleArrayChange = (section, index, field, value) => {
-    const updated = [...formData[section]];
-    updated[index][field] = value;
-    setFormData({ ...formData, [section]: updated });
-  };
-
-  const handleSingleChange = (section, field, value) => {
-    setFormData({
-      ...formData,
-      [section]: {
-        ...formData[section],
-        [field]: value,
-      },
+      return { ...prev, [section]: [...prev[section], emptyItem(section)] };
     });
   };
 
+  const handleSkillChange = (domainIndex, langIndex, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      skills: prev.skills.map((s, i) =>
+        i === domainIndex
+          ? { ...s, languages: s.languages.map((l, j) => (j === langIndex ? value : l)) }
+          : s
+      ),
+    }));
+  };
+
+  const handleDomainChange = (index, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      skills: prev.skills.map((s, i) => (i === index ? { ...s, domain: value } : s)),
+    }));
+  };
+
+  const handleArrayChange = (section, index, field, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      [section]: prev[section].map((item, i) => (i === index ? { ...item, [field]: value } : item)),
+    }));
+  };
+
+  const handleSingleChange = (section, field, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      [section]: { ...prev[section], [field]: value },
+    }));
+  };
+
+  const handleExtraChange = (field, value) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
   const removeItem = (section, index) => {
-    if (!Array.isArray(formData[section])) return;
-    const updatedSection = [...formData[section]];
-    updatedSection.splice(index, 1);
-    setFormData((prev) => ({ ...prev, [section]: updatedSection }));
+    setFormData((prev) =>
+      Array.isArray(prev[section])
+        ? { ...prev, [section]: prev[section].filter((_, i) => i !== index) }
+        : prev
+    );
+    // Suggestions are keyed by index, so drop this section's ones once rows shift.
+    setAiSuggestions((prev) =>
+      Object.fromEntries(Object.entries(prev).filter(([key]) => !key.startsWith(`${section}[`)))
+    );
   };
 
   const removeSkill = (domainIndex, langIndex) => {
-    const updatedSkills = [...formData.skills];
-    updatedSkills[domainIndex].languages.splice(langIndex, 1);
-    if (updatedSkills[domainIndex].languages.length === 0) {
-      updatedSkills.splice(domainIndex, 1);
-    }
-    setFormData({ ...formData, skills: updatedSkills });
+    setFormData((prev) => {
+      const skills = prev.skills
+        .map((s, i) =>
+          i === domainIndex ? { ...s, languages: s.languages.filter((_, j) => j !== langIndex) } : s
+        )
+        .filter((s, i) => i !== domainIndex || s.languages.length > 0);
+      return { ...prev, skills };
+    });
   };
 
-  const nextStep = () => {
-    if (step === 0 && !formData.name.trim())
+  const addEntry = (section, focusField) => {
+    addItem(section);
+    setPendingFocus(`rf-${section}-${formData[section].length}-${focusField}`);
+  };
+
+  const flagMissingName = () => {
+    setNameError("Enter your name to continue.");
+    requestAnimationFrame(() => nameRef.current?.focus());
+  };
+
+  const goToStep = (target) => {
+    if (target === step) return;
+    if (target !== 0 && !formData.name.trim()) {
+      if (step !== 0) {
+        stepChangedByUser.current = true;
+        setStep(0);
+      }
+      flagMissingName();
+      return;
+    }
+    stepChangedByUser.current = true;
+    setStep(Math.max(0, Math.min(target, STEPS.length - 1)));
+  };
+
+  const nextStep = () => goToStep(Math.min(step + 1, STEPS.length - 1));
+
+  const prevStep = () => goToStep(Math.max(step - 1, 0));
+
+  const saveResume = async () => {
+    if (savingRef.current || photoBusy) return;
+    if (!formData.name.trim()) {
+      stepChangedByUser.current = true;
+      setStep(0);
+      flagMissingName();
       return toast.error("Name is required!");
-    setStep((prev) => Math.min(prev + 1, steps.length - 1));
-  };
+    }
+    const expectedUid = uid;
+    if (!expectedUid) return toast.error("Please sign in to save your resume.");
 
-  const prevStep = () => setStep((prev) => Math.max(prev - 1, 0));
-
-  const saveResumeToFirebase = async () => {
+    savingRef.current = true;
+    setSaving(true);
+    // Results only touch shared state while the same account is still signed in.
+    const sameAccount = () => auth.currentUser?.uid === expectedUid;
+    let saved = false;
     try {
-      await createResume(formData);
-      removeReplacedPhotos();
-      setResume(formData);
+      let imgUrl = formData.imgUrl;
+      if (pendingPhoto) {
+        ({ imgUrl } = await uploadResumeImage(pendingPhoto.file, "resume", expectedUid));
+        // Keep the uploaded URL so a retry after a failed save doesn't upload again.
+        unsavedUploads.current.add(imgUrl);
+        if (mountedRef.current) {
+          setFormData((prev) => ({ ...prev, imgUrl }));
+          setPendingPhoto(null);
+        }
+      }
+
+      const data = prepareForSave({ ...formData, imgUrl });
+      await createResume(data, { expectedUid, expectedImageUrl: savedPhotoRef.current });
+      saved = true;
+
+      const stale = new Set([savedPhotoRef.current, ...unsavedUploads.current]);
+      unsavedUploads.current.clear();
+      savedPhotoRef.current = imgUrl;
+      stale.delete(imgUrl);
+      for (const url of stale) if (url) cleanupUnusedPhoto(url, expectedUid);
+
+      if (!sameAccount()) return;
+      setResume(data);
       showSuccessToast("Resume saved successfully!");
-      navigate("/resume");
+      if (mountedRef.current) navigate("/resume");
     } catch (err) {
-      toast.error("Failed to save resume!");
-      console.error("Firestore error:", err.message);
+      console.error("Resume save error:", err?.message);
+      if (!sameAccount()) return;
+      const message = err?.message || "";
+      const readable = /switched accounts|account changed|upload|image|file/i.test(message);
+      toast.error(readable ? message : "Failed to save resume!");
+    } finally {
+      savingRef.current = false;
+      if (mountedRef.current) {
+        setSaving(false);
+      } else if (!saved) {
+        // The form is gone, so nobody can retry with these uploads.
+        for (const url of unsavedUploads.current) cleanupUnusedPhoto(url, expectedUid);
+        unsavedUploads.current.clear();
+      }
     }
   };
+
+  const richProps = (fieldKey, apply) => ({
+    fieldKey,
+    aiLoadingField,
+    suggestion: aiSuggestions[fieldKey],
+    onEnhance: handleEnhanceField,
+    onApply: () => {
+      apply(aiSuggestions[fieldKey]);
+      dismissSuggestion(fieldKey);
+    },
+    onDiscard: () => dismissSuggestion(fieldKey),
+  });
+
+  const addButton = (label, onClick) => (
+    <button type="button" className="wf-add" onClick={onClick}>
+      <HiPlus size={16} aria-hidden="true" />
+      {label}
+    </button>
+  );
 
   const renderStep = () => {
     switch (step) {
-      // Personal Info
+      // Personal info
       case 0:
         return (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="space-y-8"
-          >
-            {/* Full Name */}
-            <div className="relative group">
-              <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-2">
-                <FiUser className="text-sky-600" />
-                Full Name *
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  placeholder="Enter your full name"
-                  value={formData.name}
-                  onChange={(e) => handleChange(e, "name")}
-                  className="w-full px-4 py-4 pl-12 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 bg-white/80 backdrop-blur-sm text-gray-800 font-medium transition-all duration-300 group-hover:border-gray-300"
-                />
-                <FiUser className="absolute left-4 top-4 text-gray-400 group-focus-within:text-sky-500 transition-colors" />
-              </div>
-            </div>
-
-            {/* Description Field */}
-            <div className="relative group">
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Professional Summary
-              </label>
-
-              <div className="relative">
-                <RichTextInput
-                  value={formData.description}
-                  onChange={(html) =>
-                    handleChange({ target: { value: html } }, "description")
-                  }
-                  placeholder="A compelling summary of your professional background and career objectives"
-                />
-
-                {/* Enhanced AI Button */}
-                <motion.button
-                  type="button"
-                  title="Enhance with AI"
-                  disabled={aiLoadingField === "description"}
-                  onClick={() => handleEnhanceField("description")}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="absolute -top-5 right-2 p-2 rounded-full bg-gradient-to-tr from-sky-500 via-sky-600 to-sky-700 hover:from-sky-600 hover:to-sky-800 text-white shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed ring-2 ring-offset-2 ring-sky-300"
-                >
-                  {aiLoadingField === "description" ? (
-                    <BsArrowClockwise className="text-lg animate-spin" />
-                  ) : (
-                    <FaWandMagicSparkles className="text-lg animate-pulse" />
-                  )}
-                </motion.button>
-              </div>
-
-              {/* AI Suggestion */}
-              {aiSuggestions["description"] && (
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="mt-4 p-4 bg-gradient-to-r from-sky-50 to-blue-50 border border-sky-200 rounded-xl relative"
-                >
-                  <div className="flex items-center gap-2 mb-2">
-                    <FaWandMagicSparkles className="text-sky-600" />
-                    <span className="text-sm font-semibold text-sky-800">
-                      AI Enhancement
-                    </span>
-                  </div>
-                  <p
-                    className="text-sm text-gray-700 leading-relaxed"
-                    dangerouslySetInnerHTML={{
-                      __html: aiSuggestions["description"],
-                    }}
-                  />
-                  <motion.button
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="absolute top-3 right-3 p-2 bg-sky-500 hover:bg-sky-600 text-white rounded-lg transition-colors"
-                    title="Apply Enhancement"
-                    onClick={() => {
-                      handleChange(
-                        { target: { value: aiSuggestions["description"] } },
-                        "description"
-                      );
-                      setAiSuggestions((prev) => ({
-                        ...prev,
-                        description: "",
-                      }));
-                    }}
-                  >
-                    <FaCopy size={14} />
-                  </motion.button>
-                </motion.div>
-              )}
-            </div>
-
-            {/* Profile Photo Upload */}
-            <div className="relative group">
-              <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-2">
-                <FiCamera className="text-sky-600" />
-                Profile Photo
-              </label>
-
-              <div className="flex items-center gap-4">
-                {/* Photo Preview */}
-                <div className="w-20 h-20 rounded-full border-2 border-gray-200 overflow-hidden bg-gray-50 flex items-center justify-center">
-                  {imagePreview || formData.imgUrl ? (
-                    <img
-                      src={imagePreview || formData.imgUrl}
-                      alt="Profile preview"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <FiUser className="text-gray-400 text-2xl" />
-                  )}
-                </div>
-
-                {/* Upload Button */}
-                <div className="flex-1">
-                  <input
-                    type="file"
-                    id="profile-photo"
-                    accept="image/*"
-                    onChange={handleImageUpload}
-                    className="hidden"
-                    disabled={imageUploading}
-                  />
-                  <label
-                    htmlFor="profile-photo"
-                    className={`inline-flex items-center gap-2 px-4 py-3 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-sky-400 hover:bg-sky-50 transition-all duration-300 ${
-                      imageUploading ? "opacity-50 cursor-not-allowed" : ""
-                    }`}
-                  >
-                    {imageUploading ? (
-                      <>
-                        <BsArrowClockwise className="text-sky-600 animate-spin" />
-                        <span className="text-sm text-gray-600">
-                          Uploading...
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <FiUpload className="text-sky-600" />
-                        <span className="text-sm text-gray-600">
-                          {formData.imgUrl ? "Change Photo" : "Upload Photo"}
-                        </span>
-                      </>
-                    )}
-                  </label>
-                  <p className="text-xs text-gray-500 mt-1">
-                    JPEG, PNG, WebP or GIF (max 5MB)
-                  </p>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        );
-
-      // Education
-      case 1:
-        return (
-          <div className="space-y-5">
-            {/* College Name */}
-            <div className="relative">
-              <label
-                htmlFor="college"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                College Name
-              </label>
-              <FiBookOpen className="absolute top-9 left-3 text-gray-500 text-sm" />
-              <input
-                id="college"
-                type="text"
-                placeholder="e.g., MIT"
-                value={formData.education.college}
-                onChange={(e) => handleChange(e, "education.college")}
-                className="w-full px-4 py-2 pl-10 border rounded focus:outline-none focus:ring-2 focus:ring-sky-600 bg-white text-sm text-gray-800"
+          <div className="wf-grid">
+            <TextField
+              id="rf-name"
+              label="Full name"
+              required
+              inputRef={nameRef}
+              autoComplete="name"
+              placeholder="e.g., Aanya Kapoor"
+              value={formData.name}
+              onChange={setField("name")}
+              error={nameError}
+            />
+            <TextField
+              id="rf-title"
+              label="Professional title"
+              optional
+              autoComplete="organization-title"
+              placeholder="e.g., Senior frontend engineer"
+              value={formData.professionalTitle}
+              onChange={setField("professionalTitle")}
+            />
+            <RichField
+              id="rf-summary"
+              label="Professional summary"
+              value={formData.description}
+              onChange={setField("description")}
+              placeholder="Two or three sentences on your experience, strengths and what you're looking for."
+              {...richProps("description", setField("description"))}
+            />
+            <div className="wf-span-2 wf-divided">
+              {/* Resume photo (uploaded on save; account photo is not changed) */}
+              <PhotoPicker
+                url={pendingPhoto?.preview || formData.imgUrl || ""}
+                label="Resume photo"
+                hint={
+                  pendingPhoto
+                    ? "New photo uploads when you build your resume."
+                    : "Uploads when you build your resume. Your account photo stays the same."
+                }
+                disabled={saving}
+                onBusyChange={setPhotoBusy}
+                onUpload={handlePhotoSelected}
+                onRemove={handlePhotoRemoved}
               />
-            </div>
-
-            <div className="relative">
-              <label
-                htmlFor="college"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Degree Or Program
-              </label>
-              <FaBookReader className="absolute top-9 left-3 text-gray-500 text-sm" />
-              <input
-                id="college"
-                type="text"
-                placeholder="e.g., B.Tech in Computer Science"
-                value={formData.education.degree}
-                onChange={(e) => handleChange(e, "education.degree")}
-                className="w-full px-4 py-2 pl-10 border rounded focus:outline-none focus:ring-2 focus:ring-sky-600 bg-white text-sm text-gray-800"
-              />
-            </div>
-
-            <div className="relative">
-              <label
-                htmlFor="college"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Specialization if any
-              </label>
-              <GiBookCover className="absolute top-9 left-3 text-gray-500 text-sm" />
-              <input
-                id="college"
-                type="text"
-                placeholder="e.g., Artificial Intelligence"
-                value={formData.education.specialization}
-                onChange={(e) => handleChange(e, "education.specialization")}
-                className="w-full px-4 py-2 pl-10 border rounded focus:outline-none focus:ring-2 focus:ring-sky-600 bg-white text-sm text-gray-800"
-              />
-            </div>
-
-            <div className="relative">
-              <label
-                htmlFor="college"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Location
-              </label>
-              <GoLocation className="absolute top-9 left-3 text-gray-500 text-sm" />
-              <input
-                id="college"
-                type="text"
-                placeholder="City and state/country of the college"
-                value={formData.education.location}
-                onChange={(e) => handleChange(e, "education.location")}
-                className="w-full px-4 py-2 pl-10 border rounded focus:outline-none focus:ring-2 focus:ring-sky-600 bg-white text-sm text-gray-800"
-              />
-            </div>
-
-            {/* Start & End Year */}
-            <div className="flex gap-4">
-              <div className="flex-1 relative">
-                <label
-                  htmlFor="startYear"
-                  className="block text-sm font-medium text-gray-700 mb-1"
-                >
-                  Start Year
-                </label>
-                <FiCalendar className="absolute top-9 left-3 text-gray-500 text-sm" />
-                <input
-                  id="startYear"
-                  type="text"
-                  placeholder="e.g., 2021"
-                  value={formData.education.startYear}
-                  onChange={(e) => handleChange(e, "education.startYear")}
-                  className="w-full px-4 py-2 pl-10 border rounded focus:outline-none focus:ring-2 focus:ring-sky-600 bg-white text-sm text-gray-800"
-                />
-              </div>
-              <div className="flex-1 relative">
-                <label
-                  htmlFor="endYear"
-                  className="block text-sm font-medium text-gray-700 mb-1"
-                >
-                  End Year
-                </label>
-                <FiCalendar className="absolute top-9 left-3 text-gray-500 text-sm" />
-                <input
-                  id="endYear"
-                  type="text"
-                  placeholder="e.g., 2025"
-                  value={formData.education.endYear}
-                  onChange={(e) => handleChange(e, "education.endYear")}
-                  className="w-full px-4 py-2 pl-10 border rounded focus:outline-none focus:ring-2 focus:ring-sky-600 bg-white text-sm text-gray-800"
-                />
-              </div>
-            </div>
-
-            {/* CGPA */}
-            <div className="relative">
-              <label
-                htmlFor="cgpa "
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                College CGPA
-              </label>
-              <FiBarChart2 className="absolute top-9 left-3 text-gray-500 text-sm" />
-              <input
-                id="cgpa"
-                type="text"
-                placeholder="e.g., 9.0"
-                value={formData.education.cgpa}
-                onChange={(e) => handleChange(e, "education.cgpa")}
-                className="w-full px-4 py-2 pl-10 border rounded focus:outline-none focus:ring-2 focus:ring-sky-600 bg-white text-sm text-gray-800"
-              />
-            </div>
-
-            {/* School Name */}
-            <div className="relative">
-              <label
-                htmlFor="school"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                School Name
-              </label>
-              <FiBookOpen className="absolute top-9 left-3 text-gray-500 text-sm" />
-              <input
-                id="school"
-                type="text"
-                placeholder="e.g., DPS Delhi"
-                value={formData.education.school}
-                onChange={(e) => handleChange(e, "education.school")}
-                className="w-full px-4 py-2 pl-10 border rounded focus:outline-none focus:ring-2 focus:ring-sky-600 bg-white text-sm text-gray-800"
-              />
-            </div>
-
-            <div className="flex flex-row gap-4">
-              {/* 10th Percentage */}
-              <div className="relative flex-1">
-                <label
-                  htmlFor="tenth"
-                  className="block text-sm font-medium text-gray-700 mb-1"
-                >
-                  10th %
-                </label>
-                <FiBarChart2 className="absolute top-9 left-3 text-gray-500 text-sm" />
-                <input
-                  id="tenth"
-                  type="text"
-                  placeholder="e.g., 92%"
-                  value={formData.education.tenth}
-                  onChange={(e) => handleChange(e, "education.tenth")}
-                  className="w-full px-4 py-2 pl-10 border rounded focus:outline-none focus:ring-2 focus:ring-sky-600 bg-white text-sm text-gray-800"
-                />
-              </div>
-
-              {/* 12th Percentage */}
-              <div className="relative flex-1">
-                <label
-                  htmlFor="twelfth"
-                  className="block text-sm font-medium text-gray-700 mb-1"
-                >
-                  12th %
-                </label>
-                <FiBarChart2 className="absolute top-9 left-3 text-gray-500 text-sm" />
-                <input
-                  id="twelfth"
-                  type="text"
-                  placeholder="e.g., 89%"
-                  value={formData.education.twelfth}
-                  onChange={(e) => handleChange(e, "education.twelfth")}
-                  className="w-full px-4 py-2 pl-10 border rounded focus:outline-none focus:ring-2 focus:ring-sky-600 bg-white text-sm text-gray-800"
-                />
-              </div>
             </div>
           </div>
         );
+
+      // Education
+      case 1: {
+        const edu = (field) => ({
+          value: formData.education[field],
+          onChange: setField(`education.${field}`),
+        });
+        return (
+          <div className="wf-grid">
+            <TextField id="rf-college" label="College or university" span placeholder="e.g., MIT" {...edu("college")} />
+            <TextField
+              id="rf-degree"
+              label="Degree or program"
+              placeholder="e.g., B.Tech in Computer Science"
+              {...edu("degree")}
+            />
+            <TextField
+              id="rf-specialization"
+              label="Specialization"
+              optional
+              placeholder="e.g., Artificial Intelligence"
+              {...edu("specialization")}
+            />
+            <TextField
+              id="rf-edu-location"
+              label="Location"
+              placeholder="e.g., Cambridge, USA"
+              {...edu("location")}
+            />
+            <TextField id="rf-cgpa" label="CGPA" placeholder="e.g., 9.0" inputMode="decimal" {...edu("cgpa")} />
+            <TextField id="rf-start" label="Start year" placeholder="e.g., 2021" inputMode="numeric" {...edu("startYear")} />
+            <TextField id="rf-end" label="End year" placeholder="e.g., 2025" inputMode="numeric" hint="Expected year is fine." {...edu("endYear")} />
+
+            <h3 className="wf-subhead wf-span-2">School</h3>
+            <TextField id="rf-school" label="School name" optional span placeholder="e.g., DPS Delhi" {...edu("school")} />
+            <TextField id="rf-tenth" label="10th grade score" optional placeholder="e.g., 92%" {...edu("tenth")} />
+            <TextField id="rf-twelfth" label="12th grade score" optional placeholder="e.g., 89%" {...edu("twelfth")} />
+          </div>
+        );
+      }
 
       // Skills
       case 2:
         return (
-          <div className="space-y-6">
-            {formData.skills.map((skill, domainIndex) => (
-              <div
-                key={domainIndex}
-                className="border border-gray-200 bg-white p-5 rounded-xl shadow-sm"
-              >
-                {/* Domain Header */}
-                <div className="flex justify-between items-center mb-3">
-                  <h3 className="text-sm font-semibold text-gray-800">
-                    Domain {domainIndex + 1}
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => removeItem("skills", domainIndex)}
-                    className="text-red-600 hover:text-red-700 hover:scale-110 transition"
-                  >
-                    <RxCross1 size={18} />
-                  </button>
-                </div>
-
-                {/* Domain Input */}
-                <input
-                  type="text"
-                  placeholder="e.g., Frontend, Backend, DevOps"
-                  value={skill.domain}
-                  onChange={(e) =>
-                    handleDomainChange(domainIndex, e.target.value)
-                  }
-                  className="w-full mb-4 px-4 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-sky-600"
-                />
-
-                {/* Skills List */}
-                {skill.languages.map((lang, langIndex) => (
-                  <div key={langIndex} className="mb-2 flex items-center gap-2">
-                    <input
-                      type="text"
-                      placeholder={`Skill ${langIndex + 1}`}
-                      value={lang}
-                      onChange={(e) =>
-                        handleSkillChange(
-                          domainIndex,
-                          langIndex,
-                          e.target.value
-                        )
-                      }
-                      className="w-full px-4 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-sky-600"
+          <>
+            {formData.skills.length === 0 && (
+              <p className="wf-empty">No skill groups yet. Leave it empty to skip this section.</p>
+            )}
+            <div className="wf-entries">
+              {formData.skills.map((skill, domainIndex) => (
+                <section key={domainIndex} className="wf-entry" aria-labelledby={`rf-skillgroup-${domainIndex}`}>
+                  <span id={`rf-skillgroup-${domainIndex}`} className="sr-only">
+                    Skill group {domainIndex + 1}
+                  </span>
+                  <EntryHead
+                    index={domainIndex}
+                    title={skill.domain.trim()}
+                    fallback="Untitled group"
+                    onRemove={() => removeItem("skills", domainIndex)}
+                    removeLabel={`Remove skill group ${domainIndex + 1}`}
+                  />
+                  <div className="wf-grid">
+                    <TextField
+                      id={`rf-skills-${domainIndex}-domain`}
+                      label="Group name"
+                      span
+                      placeholder="e.g., Frontend, Backend, DevOps"
+                      value={skill.domain}
+                      onChange={(v) => handleDomainChange(domainIndex, v)}
                     />
-                    <button
-                      type="button"
-                      onClick={() => removeSkill(domainIndex, langIndex)}
-                      className="text-red-600 hover:text-red-700 hover:scale-110 transition"
-                    >
-                      <RxCrossCircled size={18} />
-                    </button>
+                    <div className="wf-field wf-span-2">
+                      <span className="ws-label" id={`rf-skills-${domainIndex}-label`}>
+                        Skills
+                      </span>
+                      <div
+                        className="wf-skill-grid"
+                        role="group"
+                        aria-labelledby={`rf-skills-${domainIndex}-label`}
+                      >
+                        {skill.languages.map((lang, langIndex) => (
+                          <div key={langIndex} className="wf-skill">
+                            <input
+                              id={`rf-skill-${domainIndex}-${langIndex}`}
+                              type="text"
+                              className="ws-input"
+                              aria-label={`Skill ${langIndex + 1}`}
+                              placeholder={`Skill ${langIndex + 1}`}
+                              value={asString(lang)}
+                              onChange={(e) => handleSkillChange(domainIndex, langIndex, e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                                e.preventDefault();
+                                addItem("skills", domainIndex);
+                                setPendingFocus(`rf-skill-${domainIndex}-${skill.languages.length}`);
+                              }}
+                            />
+                            <button
+                              type="button"
+                              className="wf-skill-remove"
+                              onClick={() => removeSkill(domainIndex, langIndex)}
+                              aria-label={`Remove ${asString(lang).trim() || `skill ${langIndex + 1}`}`}
+                              title="Remove skill"
+                            >
+                              <HiXMark size={14} aria-hidden="true" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="wf-inline-actions">
+                        <button
+                          type="button"
+                          className="ws-btn ws-ghost wf-btn-sm"
+                          onClick={() => {
+                            addItem("skills", domainIndex);
+                            setPendingFocus(`rf-skill-${domainIndex}-${skill.languages.length}`);
+                          }}
+                        >
+                          <HiPlus size={14} aria-hidden="true" />
+                          Add skill
+                        </button>
+                        <span className="wf-hint">Tip: press Enter to add another.</span>
+                      </div>
+                    </div>
                   </div>
-                ))}
-
-                {/* Add Skill Button */}
-                <button
-                  type="button"
-                  onClick={() => addItem("skills", domainIndex)}
-                  className="mt-4 text-sm px-4 py-1.5 border border-sky-700 text-sky-700 rounded-md hover:bg-sky-700 hover:text-white transition"
-                >
-                  + Add Skill
-                </button>
-              </div>
-            ))}
-
-            {/* Add New Domain Button */}
-            <button
-              type="button"
-              onClick={() => addItem("skills")}
-              className="w-full py-2 border border-black text-black font-semibold rounded-md hover:bg-black hover:text-white transition"
-            >
-              + Add New Domain
-            </button>
-          </div>
+                </section>
+              ))}
+            </div>
+            {addButton("Add skill group", () => {
+              addItem("skills");
+              setPendingFocus(`rf-skills-${formData.skills.length}-domain`);
+            })}
+          </>
         );
 
       // Projects
       case 3:
         return (
-          <div>
-            {formData.projects.map((project, index) => (
-              <div
-                key={index}
-                className="mb-6 border border-gray-200 bg-white p-5 rounded-xl shadow-sm relative"
-              >
-                {/* Remove Button */}
-                {formData.projects.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => removeItem("projects", index)}
-                    className="absolute top-3 right-3 text-red-600 hover:text-red-700 transition text-sm flex items-center gap-1"
-                  >
-                    <RxCross1 size={18} />
-                  </button>
-                )}
-
-                <div className="mb-3 relative">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Project Name
-                  </label>
-                  <div className="relative">
-                    <FaLink className="absolute top-3 left-3 text-gray-500" />
-                    <input
-                      type="text"
-                      placeholder="e.g. Portfolio Website"
+          <>
+            {formData.projects.length === 0 && (
+              <p className="wf-empty">No projects yet. Leave it empty to skip this section.</p>
+            )}
+            <div className="wf-entries">
+              {formData.projects.map((project, index) => (
+                <section key={index} className="wf-entry" aria-label={`Project ${index + 1}`}>
+                  <EntryHead
+                    index={index}
+                    title={asString(project.name).trim()}
+                    fallback="Untitled project"
+                    canRemove={formData.projects.length > 1}
+                    onRemove={() => removeItem("projects", index)}
+                    removeLabel={`Remove project ${index + 1}`}
+                  />
+                  <div className="wf-grid">
+                    <TextField
+                      id={`rf-projects-${index}-name`}
+                      label="Project name"
+                      span
+                      placeholder="e.g., Portfolio website"
                       value={project.name}
-                      onChange={(e) =>
-                        handleArrayChange(
-                          "projects",
-                          index,
-                          "name",
-                          e.target.value
-                        )
-                      }
-                      className="pl-10 w-full px-4 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-sky-600"
+                      onChange={(v) => handleArrayChange("projects", index, "name", v)}
                     />
-                  </div>
-                </div>
-
-                <div className="mb-3 relative">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Description
-                  </label>
-
-                  <div className="relative">
-                    {/* RichTextInput */}
-                    <RichTextInput
+                    <RichField
+                      id={`rf-projects-${index}-description`}
+                      label="Description"
                       value={project.description}
-                      onChange={(html) =>
-                        handleArrayChange(
-                          "projects",
-                          index,
-                          "description",
-                          html
-                        )
-                      }
-                      placeholder="A brief project description"
-                    />
-
-                    {/* AI Button */}
-                    <button
-                      type="button"
-                      title="Enhance with AI"
-                      disabled={
-                        aiLoadingField === `projects[${index}].description`
-                      }
-                      onClick={() =>
-                        handleEnhanceField(`projects[${index}].description`)
-                      }
-                      className="absolute -top-5 right-2 p-2 rounded-full bg-gradient-to-tr from-sky-500 via-sky-600 to-sky-700 hover:from-sky-600 hover:to-sky-800 text-white shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed ring-2 ring-offset-2 ring-sky-300"
-                    >
-                      {aiLoadingField === `projects[${index}].description` ? (
-                        <BsArrowClockwise className="text-xl animate-spin" />
-                      ) : (
-                        <FaWandMagicSparkles className="text-xl animate-pulse" />
+                      onChange={(html) => handleArrayChange("projects", index, "description", html)}
+                      placeholder="What it does, your role and the result."
+                      {...richProps(`projects[${index}].description`, (html) =>
+                        handleArrayChange("projects", index, "description", html)
                       )}
-                    </button>
-                  </div>
-
-                  {/* AI Suggestion Output */}
-                  {aiSuggestions[`projects[${index}].description`] && (
-                    <div className="bg-gray-50 border mt-3 rounded p-3 relative">
-                      <p
-                        className="text-sm text-gray-800"
-                        dangerouslySetInnerHTML={{
-                          __html:
-                            aiSuggestions[`projects[${index}].description`],
-                        }}
-                      />
-                      <button
-                        className="absolute top-2 right-2 text-sm px-2 py-2 bg-gray-300/90 hover:bg-gray-300 text-sky-700 rounded-full"
-                        title="Copy AI Suggestion"
-                        onClick={() => {
-                          handleArrayChange(
-                            "projects",
-                            index,
-                            "description",
-                            aiSuggestions[`projects[${index}].description`]
-                          );
-                          setAiSuggestions((prev) => ({
-                            ...prev,
-                            [`projects[${index}].description`]: "",
-                          }));
-                        }}
-                      >
-                        <FaCopy />
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <div className="mb-3 relative">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    GitHub Link
-                  </label>
-                  <div className="relative">
-                    <FaGithub className="absolute top-3 left-3 text-gray-500" />
-                    <input
-                      type="text"
+                    />
+                    <TextField
+                      id={`rf-projects-${index}-github`}
+                      label="Repository link"
+                      optional
+                      inputMode="url"
                       placeholder="https://github.com/username/repo"
                       value={project.github}
-                      onChange={(e) =>
-                        handleArrayChange(
-                          "projects",
-                          index,
-                          "github",
-                          e.target.value
-                        )
-                      }
-                      className="pl-10 w-full px-4 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-sky-600"
+                      onChange={(v) => handleArrayChange("projects", index, "github", v)}
                     />
-                  </div>
-                </div>
-
-                <div className="relative">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Live Demo Link
-                  </label>
-                  <div className="relative">
-                    <TbWorld className="absolute top-3 left-3 text-gray-500" />
-                    <input
-                      type="text"
+                    <TextField
+                      id={`rf-projects-${index}-demo`}
+                      label="Live demo link"
+                      optional
+                      inputMode="url"
                       placeholder="https://project-demo.com"
                       value={project.demo}
-                      onChange={(e) =>
-                        handleArrayChange(
-                          "projects",
-                          index,
-                          "demo",
-                          e.target.value
-                        )
-                      }
-                      className="pl-10 w-full px-4 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-sky-600"
+                      onChange={(v) => handleArrayChange("projects", index, "demo", v)}
                     />
                   </div>
-                </div>
-              </div>
-            ))}
-
-            <button
-              type="button"
-              onClick={() => addItem("projects")}
-              className="w-full mt-2 flex items-center justify-center gap-2 px-4 py-2 border border-black text-black font-semibold rounded-md hover:bg-black hover:text-white transition"
-            >
-              <FaPlus /> Add Project
-            </button>
-          </div>
+                </section>
+              ))}
+            </div>
+            {addButton("Add project", () => addEntry("projects", "name"))}
+          </>
         );
 
       // Experience
       case 4:
         return (
-          <div>
-            <div className="space-y-6">
+          <>
+            {formData.experience.length === 0 && (
+              <p className="wf-empty">No experience yet. Leave it empty to skip this section.</p>
+            )}
+            <div className="wf-entries">
               {formData.experience.map((exp, index) => (
-                <div
-                  key={index}
-                  className="border border-gray-200 bg-white p-5 rounded-xl shadow-sm relative"
-                >
-                  {/* Remove Button */}
-                  <button
-                    type="button"
-                    onClick={() => removeItem("experience", index)}
-                    className="absolute top-2 right-2 text-red-600 hover:scale-110 transition"
-                  >
-                    <RxCross1 />
-                  </button>
-
-                  {/* Company Name */}
-                  <div className="relative mb-3">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Company Name
-                    </label>
-                    <FiBriefcase className="absolute top-9 left-3 text-gray-500" />
-                    <input
-                      type="text"
+                <section key={index} className="wf-entry" aria-label={`Experience ${index + 1}`}>
+                  <EntryHead
+                    index={index}
+                    title={[asString(exp.role).trim(), asString(exp.company).trim()].filter(Boolean).join(" · ")}
+                    fallback="Untitled role"
+                    onRemove={() => removeItem("experience", index)}
+                    removeLabel={`Remove experience ${index + 1}`}
+                  />
+                  <div className="wf-grid">
+                    <TextField
+                      id={`rf-experience-${index}-company`}
+                      label="Company"
                       placeholder="e.g., Google"
                       value={exp.company}
-                      onChange={(e) =>
-                        handleArrayChange(
-                          "experience",
-                          index,
-                          "company",
-                          e.target.value
-                        )
-                      }
-                      className="pl-10 w-full px-4 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-sky-600"
+                      onChange={(v) => handleArrayChange("experience", index, "company", v)}
                     />
-                  </div>
-
-                  <div className="relative mb-3">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Role
-                    </label>
-                    <FaRegUser className="absolute top-9 left-3 text-gray-500" />
-                    <input
-                      type="text"
-                      placeholder="e.g., Event Manager"
+                    <TextField
+                      id={`rf-experience-${index}-role`}
+                      label="Role"
+                      placeholder="e.g., Software engineer intern"
                       value={exp.role}
-                      onChange={(e) =>
-                        handleArrayChange(
-                          "experience",
-                          index,
-                          "role",
-                          e.target.value
-                        )
-                      }
-                      className="pl-10 w-full px-4 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-sky-600"
+                      onChange={(v) => handleArrayChange("experience", index, "role", v)}
                     />
-                  </div>
-
-                  <div className="relative mb-3">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Technologies Used
-                    </label>
-                    <GrTechnology className="absolute top-9 left-3 text-gray-500" />
-                    <input
-                      type="text"
+                    <TextField
+                      id={`rf-experience-${index}-years`}
+                      label="Dates"
+                      placeholder="e.g., 2021 – 2023"
+                      value={exp.years}
+                      onChange={(v) => handleArrayChange("experience", index, "years", v)}
+                    />
+                    <TextField
+                      id={`rf-experience-${index}-technologies`}
+                      label="Technologies"
+                      optional
                       placeholder="e.g., React, Node.js, MongoDB"
                       value={exp.technologies}
-                      onChange={(e) =>
-                        handleArrayChange(
-                          "experience",
-                          index,
-                          "technologies",
-                          e.target.value
-                        )
-                      }
-                      className="pl-10 w-full px-4 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-sky-600"
+                      onChange={(v) => handleArrayChange("experience", index, "technologies", v)}
+                    />
+                    <RichField
+                      id={`rf-experience-${index}-description`}
+                      label="Description"
+                      value={exp.description}
+                      onChange={(html) => handleArrayChange("experience", index, "description", html)}
+                      placeholder="Key responsibilities and measurable results. Bullet points work well."
+                      {...richProps(`experience[${index}].description`, (html) =>
+                        handleArrayChange("experience", index, "description", html)
+                      )}
                     />
                   </div>
-
-                  {/* Duration */}
-                  <div className="relative mb-3">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Duration (Years)
-                    </label>
-                    <FiCalendar className="absolute top-9 left-3 text-gray-500" />
-                    <input
-                      type="text"
-                      placeholder="e.g., 2021 - 2023"
-                      value={exp.years}
-                      onChange={(e) =>
-                        handleArrayChange(
-                          "experience",
-                          index,
-                          "years",
-                          e.target.value
-                        )
-                      }
-                      className="pl-10 w-full px-4 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-sky-600"
-                    />
-                  </div>
-
-                  {/* Description */}
-                  <div className="relative">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Description
-                    </label>
-
-                    <div className="relative">
-                      <RichTextInput
-                        value={exp.description}
-                        onChange={(html) =>
-                          handleArrayChange(
-                            "experience",
-                            index,
-                            "description",
-                            html
-                          )
-                        }
-                        placeholder="e.g., Worked on scalable frontend apps..."
-                      />
-                      {/* AI Button */}
-                      <button
-                        type="button"
-                        title="Enhance with AI"
-                        disabled={
-                          aiLoadingField === `experience[${index}].description`
-                        }
-                        onClick={() =>
-                          handleEnhanceField(`experience[${index}].description`)
-                        }
-                        className="absolute -top-5 right-2 p-2 rounded-full bg-gradient-to-tr from-sky-500 via-sky-600 to-sky-700 hover:from-sky-600 hover:to-sky-800 text-white shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed ring-2 ring-offset-2 ring-sky-300"
-                      >
-                        {aiLoadingField ===
-                        `experience[${index}].description` ? (
-                          <BsArrowClockwise className="text-lg animate-spin" />
-                        ) : (
-                          <FaWandMagicSparkles className="text-lg animate-pulse" />
-                        )}
-                      </button>
-                    </div>
-
-                    {/* AI Suggestion Output */}
-                    {aiSuggestions[`experience[${index}].description`] && (
-                      <div className="bg-gray-50 border mt-3 rounded p-3 relative">
-                        <p
-                          className="text-sm text-gray-800"
-                          dangerouslySetInnerHTML={{
-                            __html:
-                              aiSuggestions[`experience[${index}].description`],
-                          }}
-                        />
-                        <button
-                          className="absolute top-2 right-2 text-sm px-2 py-2 bg-gray-300/90 hover:bg-gray-300 text-sky-700 rounded-full"
-                          title="Copy AI Suggestion"
-                          onClick={() => {
-                            handleArrayChange(
-                              "experience",
-                              index,
-                              "description",
-                              aiSuggestions[`experience[${index}].description`]
-                            );
-                            setAiSuggestions((prev) => ({
-                              ...prev,
-                              [`experience[${index}].description`]: "",
-                            }));
-                          }}
-                        >
-                          <FaCopy />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
+                </section>
               ))}
-
-              {/* Add Button */}
-              <button
-                type="button"
-                onClick={() => addItem("experience")}
-                className="w-full py-2 border border-black text-black font-semibold rounded-md hover:bg-black hover:text-white transition"
-              >
-                + Add Experience
-              </button>
             </div>
-          </div>
+            {addButton("Add experience", () => addEntry("experience", "company"))}
+          </>
         );
 
       // Achievements
       case 5:
         return (
-          <div>
-            <div className="space-y-6">
+          <>
+            {formData.achievements.length === 0 && (
+              <p className="wf-empty">No achievements yet. Leave it empty to skip this section.</p>
+            )}
+            <div className="wf-entries">
               {formData.achievements.map((achieve, index) => (
-                <div
-                  key={index}
-                  className="relative border border-gray-200 bg-white p-3 md:p-5 rounded-xl shadow-sm"
-                >
-                  {/* Remove Achievement */}
-                  <button
-                    type="button"
-                    onClick={() => removeItem("achievements", index)}
-                    className="absolute top-2 right-2 text-red-600 hover:scale-110 transition"
-                  >
-                    <RxCross1 />
-                  </button>
-
-                  {/* Title */}
-                  <div className="relative mb-3">
-                    <label className="block mb-1 text-sm font-medium text-gray-700">
-                      Achievement Title
-                    </label>
-                    <FiAward className="absolute top-9 left-3 text-gray-500" />
-                    <input
-                      type="text"
-                      placeholder="e.g., Hackathon Winner"
+                <section key={index} className="wf-entry" aria-label={`Achievement ${index + 1}`}>
+                  <EntryHead
+                    index={index}
+                    title={asString(achieve.title).trim()}
+                    fallback="Untitled achievement"
+                    onRemove={() => removeItem("achievements", index)}
+                    removeLabel={`Remove achievement ${index + 1}`}
+                  />
+                  <div className="wf-grid">
+                    <TextField
+                      id={`rf-achievements-${index}-title`}
+                      label="Title"
+                      span
+                      placeholder="e.g., Hackathon winner"
                       value={achieve.title}
-                      onChange={(e) =>
-                        handleArrayChange(
-                          "achievements",
-                          index,
-                          "title",
-                          e.target.value
-                        )
-                      }
-                      className="pl-10 w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-black/50"
+                      onChange={(v) => handleArrayChange("achievements", index, "title", v)}
+                    />
+                    <RichField
+                      id={`rf-achievements-${index}-description`}
+                      label="Description"
+                      value={achieve.description}
+                      onChange={(html) => handleArrayChange("achievements", index, "description", html)}
+                      placeholder="e.g., Placed first among 100+ teams"
+                      {...richProps(`achievements[${index}].description`, (html) =>
+                        handleArrayChange("achievements", index, "description", html)
+                      )}
+                    />
+                    <TextField
+                      id={`rf-achievements-${index}-month`}
+                      label="Month"
+                      optional
+                      placeholder="e.g., March"
+                      value={achieve.month}
+                      onChange={(v) => handleArrayChange("achievements", index, "month", v)}
+                    />
+                    <TextField
+                      id={`rf-achievements-${index}-year`}
+                      label="Year"
+                      optional
+                      inputMode="numeric"
+                      placeholder="e.g., 2024"
+                      value={achieve.year}
+                      onChange={(v) => handleArrayChange("achievements", index, "year", v)}
                     />
                   </div>
-
-                  {/* Description */}
-                  <div className="relative mb-3">
-                    <label className="block mb-1 text-sm font-medium text-gray-700">
-                      Description
-                    </label>
-
-                    <div className="relative">
-                      <RichTextInput
-                        value={achieve.description}
-                        onChange={(html) =>
-                          handleArrayChange(
-                            "achievements",
-                            index,
-                            "description",
-                            html
-                          )
-                        }
-                        placeholder="e.g., Secured 1st place among 100+ teams"
-                      />
-                      {/* AI Button */}
-                      <button
-                        type="button"
-                        title="Enhance with AI"
-                        disabled={
-                          aiLoadingField ===
-                          `achievements[${index}].description`
-                        }
-                        onClick={() =>
-                          handleEnhanceField(
-                            `achievements[${index}].description`
-                          )
-                        }
-                        className="absolute -top-5 right-2 p-2 rounded-full bg-gradient-to-tr from-sky-500 via-sky-600 to-sky-700 hover:from-sky-600 hover:to-sky-800 text-white shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed ring-2 ring-offset-2 ring-sky-300"
-                      >
-                        {aiLoadingField ===
-                        `achievements[${index}].description` ? (
-                          <BsArrowClockwise className="text-lg animate-spin" />
-                        ) : (
-                          <FaWandMagicSparkles className="text-lg animate-pulse" />
-                        )}
-                      </button>
-                    </div>
-
-                    {/* AI Suggestion Output */}
-                    {aiSuggestions[`achievements[${index}].description`] && (
-                      <div className="bg-gray-50 border mt-3 rounded p-3 relative">
-                        <p
-                          className="text-sm text-gray-800"
-                          dangerouslySetInnerHTML={{
-                            __html:
-                              aiSuggestions[
-                                `achievements[${index}].description`
-                              ],
-                          }}
-                        />
-                        <button
-                          className="absolute top-2 right-2 text-sm px-2 py-2 bg-gray-300/90 hover:bg-gray-300 text-sky-700 rounded-full"
-                          title="Copy AI Suggestion"
-                          onClick={() => {
-                            handleArrayChange(
-                              "achievements",
-                              index,
-                              "description",
-                              aiSuggestions[
-                                `achievements[${index}].description`
-                              ]
-                            );
-                            setAiSuggestions((prev) => ({
-                              ...prev,
-                              [`achievements[${index}].description`]: "",
-                            }));
-                          }}
-                        >
-                          <FaCopy />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Month & Year */}
-                  <div className="flex gap-2">
-                    <div className="relative w-1/2">
-                      <label className="block mb-1 text-sm font-medium text-gray-700">
-                        Month
-                      </label>
-                      <FiCalendar className="absolute top-8.5 md:top-9 left-1.5 md:left-3 text-gray-500" />
-                      <input
-                        type="text"
-                        placeholder="e.g., March"
-                        value={achieve.month}
-                        onChange={(e) =>
-                          handleArrayChange(
-                            "achievements",
-                            index,
-                            "month",
-                            e.target.value
-                          )
-                        }
-                        className="pl-7 md:pl-10 w-full px-0 md:px-3 py-2 border rounded-md text-xs md:text-sm focus:outline-none focus:ring-2 focus:ring-black/50"
-                      />
-                    </div>
-
-                    <div className="relative w-1/2">
-                      <label className="block mb-1 text-sm font-medium text-gray-700">
-                        Year
-                      </label>
-                      <FiCalendar className="absolute top-8.5 md:top-9 left-1.5 md:left-3 text-gray-500" />
-                      <input
-                        type="text"
-                        placeholder="e.g., 2024"
-                        value={achieve.year}
-                        onChange={(e) =>
-                          handleArrayChange(
-                            "achievements",
-                            index,
-                            "year",
-                            e.target.value
-                          )
-                        }
-                        className="pl-7 md:pl-10 w-full px-0 md:px-3 py-2 border rounded-md text-xs md:text-sm focus:outline-none focus:ring-2 focus:ring-black/50"
-                      />
-                    </div>
-                  </div>
-                </div>
+                </section>
               ))}
-
-              {/* Add Button */}
-              <button
-                type="button"
-                onClick={() => addItem("achievements")}
-                className="w-full mt-4 py-2 border border-black text-black font-semibold rounded-md hover:bg-black hover:text-white transition"
-              >
-                + Add Achievement
-              </button>
             </div>
-          </div>
+            {addButton("Add achievement", () => addEntry("achievements", "title"))}
+          </>
         );
 
-      case 6:
+      // Contact
+      case 6: {
+        const contact = (field) => ({
+          value: formData.contact[field],
+          onChange: (v) => handleSingleChange("contact", field, v),
+        });
         return (
-          <div>
-            {/* Phone */}
-            <div className="relative mb-4">
-              <label
-                htmlFor="phone"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Phone Number
-              </label>
-              <FiPhone className="absolute top-9 left-3 text-gray-500" />
-              <input
-                id="phone"
-                type="text"
-                placeholder="e.g., +91 98765 43210"
-                value={formData.contact.phone}
-                onChange={(e) =>
-                  handleSingleChange("contact", "phone", e.target.value)
-                }
-                className="w-full px-4 py-2 pl-10 border rounded focus:ring-2 focus:ring-sky-600 text-sm"
-              />
-            </div>
-
-            {/* Email */}
-            <div className="relative mb-4">
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Email Address
-              </label>
-              <FiMail className="absolute top-9 left-3 text-gray-500" />
-              <input
-                id="email"
-                type="email"
-                placeholder="e.g., you@example.com"
-                value={formData.contact.email}
-                onChange={(e) =>
-                  handleSingleChange("contact", "email", e.target.value)
-                }
-                className="w-full px-4 py-2 pl-10 border rounded focus:ring-2 focus:ring-sky-600 text-sm"
-              />
-            </div>
-
-            {/* GitHub */}
-            <div className="relative mb-4">
-              <label
-                htmlFor="github"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                GitHub Profile
-              </label>
-              <FiGithub className="absolute top-9 left-3 text-gray-500" />
-              <input
-                id="github"
-                type="text"
-                placeholder="e.g., https://github.com/yourhandle"
-                value={formData.contact.github}
-                onChange={(e) =>
-                  handleSingleChange("contact", "github", e.target.value)
-                }
-                className="w-full px-4 py-2 pl-10 border rounded focus:ring-2 focus:ring-sky-600 text-sm"
-              />
-            </div>
-
-            {/* LinkedIn */}
-            <div className="relative mb-4">
-              <label
-                htmlFor="linkedin"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                LinkedIn Profile
-              </label>
-              <FiLinkedin className="absolute top-9 left-3 text-gray-500" />
-              <input
-                id="linkedin"
-                type="text"
-                placeholder="e.g., https://linkedin.com/in/yourname"
-                value={formData.contact.linkedin}
-                onChange={(e) =>
-                  handleSingleChange("contact", "linkedin", e.target.value)
-                }
-                className="w-full px-4 py-2 pl-10 border rounded focus:ring-2 focus:ring-sky-600 text-sm"
-              />
-            </div>
-
-            {/* Location */}
-            <div className="relative mb-4">
-              <label
-                htmlFor="location"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Location
-              </label>
-              <FiMapPin className="absolute top-9 left-3 text-gray-500" />
-              <input
-                id="location"
-                type="text"
-                placeholder="e.g., Jaipur, India"
-                value={formData.contact.location}
-                onChange={(e) =>
-                  handleSingleChange("contact", "location", e.target.value)
-                }
-                className="w-full px-4 py-2 pl-10 border rounded focus:ring-2 focus:ring-sky-600 text-sm"
-              />
-            </div>
-
-            {/* Website URL */}
-            <div className="relative mb-4">
-              <label
-                htmlFor="websiteURL"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Website URL
-              </label>
-              <FiGlobe className="absolute top-9 left-3 text-gray-500" />
-              <input
-                id="websiteURL"
-                type="text"
-                placeholder="e.g., https://yourwebsite.com"
-                value={formData.contact.websiteURL}
-                onChange={(e) =>
-                  handleSingleChange("contact", "websiteURL", e.target.value)
-                }
-                className="w-full px-4 py-2 pl-10 border rounded focus:ring-2 focus:ring-sky-600 text-sm"
-              />
-            </div>
+          <div className="wf-grid">
+            <TextField
+              id="rf-email"
+              label="Email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              {...contact("email")}
+            />
+            <TextField
+              id="rf-phone"
+              label="Phone"
+              type="tel"
+              autoComplete="tel"
+              placeholder="e.g., +91 98765 43210"
+              {...contact("phone")}
+            />
+            <TextField
+              id="rf-location"
+              label="Location"
+              autoComplete="address-level2"
+              placeholder="e.g., Jaipur, India"
+              {...contact("location")}
+            />
+            <TextField
+              id="rf-website"
+              label="Website"
+              optional
+              inputMode="url"
+              autoComplete="url"
+              placeholder="https://yourwebsite.com"
+              {...contact("websiteURL")}
+            />
+            <TextField
+              id="rf-linkedin"
+              label="LinkedIn"
+              optional
+              inputMode="url"
+              placeholder="https://linkedin.com/in/yourname"
+              {...contact("linkedin")}
+            />
+            <TextField
+              id="rf-github"
+              label="GitHub"
+              optional
+              inputMode="url"
+              placeholder="https://github.com/yourhandle"
+              {...contact("github")}
+            />
           </div>
         );
-      // You can add similar UI for Projects, Experience, Achievements, and Contact here...
+      }
+
+      // Optional extras
+      case 7:
+        return <AdditionalDetails value={formData} onChange={handleExtraChange} disabled={saving} />;
+
       default:
-        return (
-          <p className="text-center text-gray-500">More sections coming…</p>
-        );
+        return null;
     }
   };
 
+  const isLast = step === STEPS.length - 1;
+  const navLocked = saving || photoBusy;
+  const filled = STEPS.map((_, i) => stepFilled(i, formData));
+  const progress = ((step + 1) / STEPS.length) * 100;
+
   return (
-    <div className="relative bg-gradient-to-br from-white via-sky-50 to-sky-50 px-2 md:px-20 py-7 md:py-16 overflow-hidden">
-      {/* Background Elements */}
-      <div className="absolute -top-20 -left-20 w-80 h-80 bg-gradient-to-r from-sky-300 to-cyan-200 opacity-15 blur-3xl rounded-full z-0" />
-      <div className="absolute -bottom-20 -right-20 w-96 h-96 bg-gradient-to-r from-blue-300 to-pink-200 opacity-10 blur-3xl rounded-full z-0" />
+    <div className="ws-page wf-scope">
+      <header className="ws-header">
+        <div>
+          <h1 className="ws-title">Build your resume</h1>
+          <p className="ws-subtitle">Work through each section. Nothing is saved until you build your resume.</p>
+        </div>
+      </header>
 
-      <div className="relative z-10 py-12 max-w-3xl mx-auto">
-        {/* Header Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-8"
-        >
-          <div className="inline-flex items-center gap-2 bg-white/80 backdrop-blur-sm border border-white/20 rounded-full px-3 py-1.5 mb-3 shadow-lg">
-            <FaWandMagicSparkles className="text-blue-500" />
-            <span className="text-xs font-medium text-gray-700">
-              Resume Builder
-            </span>
-          </div>
-
-          <h1 className="text-xl md:text-3xl font-bold bg-gradient-to-r from-sky-600 via-blue-600 to-cyan-600 bg-clip-text text-transparent mb-2 ">
-            {steps[step]}
-          </h1>
-
-          <p className="text-sm text-gray-600 max-w-2xl mx-auto">
-            Step {step + 1} of {steps.length} - Let's build your professional
-            story
-          </p>
-        </motion.div>
-
-        {/* Progress Bar */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="mb-8"
-        >
-          <div className="flex justify-between items-center mb-2">
-            {steps.map((stepName, index) => (
+      <div className="wf-form">
+        <div className="wf-layout">
+          <nav className="wf-steps" aria-label="Resume sections">
+            <div className="wf-progress">
+              <span>
+                Step {step + 1} of {STEPS.length}
+              </span>
               <div
-                key={index}
-                className={`flex items-center gap-1 md:gap-2 text-xs font-medium ${
-                  index <= step ? "text-sky-600" : "text-gray-400"
-                }`}
+                className="wf-progress-track"
+                role="progressbar"
+                aria-label="Form progress"
+                aria-valuemin={1}
+                aria-valuemax={STEPS.length}
+                aria-valuenow={step + 1}
               >
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ delay: index * 0.1 }}
-                  className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                    index < step
-                      ? "bg-green-500 text-white"
-                      : index === step
-                      ? "bg-sky-500 text-white"
-                      : "bg-gray-200 text-gray-500"
-                  }`}
-                >
-                  {index < step ? "✓" : index + 1}
-                </motion.div>
-                <span className="hidden md:block">{stepName}</span>
+                <div className="wf-progress-fill" style={{ width: `${progress}%` }} />
               </div>
-            ))}
-          </div>
+            </div>
+            <ol className="wf-step-list" ref={stepListRef}>
+              {STEPS.map((s, i) => {
+                const current = i === step;
+                const done = filled[i] && !current;
+                return (
+                  <li key={s.label}>
+                    <button
+                      type="button"
+                      className="wf-step"
+                      aria-current={current ? "step" : undefined}
+                      data-filled={done || undefined}
+                      disabled={navLocked}
+                      onClick={() => goToStep(i)}
+                    >
+                      <span className="wf-step-badge" aria-hidden="true">
+                        {done ? <HiCheck size={12} /> : i + 1}
+                      </span>
+                      {s.label}
+                      {done && <span className="sr-only">, has details</span>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
 
-          <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
-            <motion.div
-              className="bg-gradient-to-r from-sky-500 to-blue-500 h-full rounded-full"
-              initial={{ width: 0 }}
-              animate={{ width: `${((step + 1) / steps.length) * 100}%` }}
-              transition={{ duration: 0.5 }}
-            />
-          </div>
-        </motion.div>
+          <section className="ws-panel wf-panel" ref={panelRef} aria-labelledby="rf-step-title">
+            <div className="wf-panel-head">
+              <h2 id="rf-step-title" className="ws-section-title wf-panel-title" tabIndex={-1} ref={headingRef}>
+                {STEPS[step].label}
+              </h2>
+              <p className="wf-panel-desc">{STEPS[step].desc}</p>
+            </div>
 
-        {/* Form Content */}
-        <motion.div
-          key={step}
-          initial={{ opacity: 0, x: 30 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -30 }}
-          transition={{ duration: 0.4 }}
-          className="bg-white/80 backdrop-blur-sm border border-white/20 rounded-2xl p-3 md:p-8 shadow-xl"
-        >
-          {renderStep()}
-        </motion.div>
+            <div className="wf-panel-body">
+              <div key={step} className="wf-step-enter">
+                {renderStep()}
+              </div>
+            </div>
 
-        {/* Navigation Buttons */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.4 }}
-          className="flex justify-between items-center mt-6"
-        >
-          {/* Back Button */}
-          <motion.button
-            onClick={() => setStep((prev) => Math.max(prev - 1, 0))}
-            disabled={step === 0}
-            whileHover={{ scale: step === 0 ? 1 : 1.05 }}
-            whileTap={{ scale: step === 0 ? 1 : 0.95 }}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold shadow-md transition-all duration-300 text-xs ${
-              step === 0
-                ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                : "bg-gray-800 hover:bg-gray-700 text-white hover:shadow-xl"
-            }`}
-          >
-            <FaArrowLeft />
-            Back
-          </motion.button>
+            <div className="wf-panel-foot">
+              <button
+                type="button"
+                className="ws-btn ws-ghost"
+                onClick={prevStep}
+                disabled={step === 0 || navLocked}
+              >
+                <HiArrowLeft size={16} aria-hidden="true" />
+                Back
+              </button>
 
-          {/* Next / Finish Button */}
-          {step === steps.length - 1 ? (
-            <motion.button
-              onClick={async () => {
-                try {
-                  await createResume(formData);
-                  removeReplacedPhotos();
-                  setResume(formData);
-                  showSuccessToast("Resume saved successfully!");
-                  navigate("/resume");
-                } catch (err) {
-                  toast.error("Failed to save resume!");
-                  console.error("Firestore error:", err.message);
-                }
-              }}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="inline-flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white font-semibold rounded-lg shadow-md hover:shadow-xl transition-all duration-300 text-xs"
-            >
-              <FaCheckCircle />
-              Build Resume
-            </motion.button>
-          ) : (
-            <motion.button
-              onClick={() => {
-                if (step === 0 && !formData.name.trim()) {
-                  return toast.error("Name is required!");
-                }
-                setStep((prev) => Math.min(prev + 1, steps.length - 1));
-              }}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="inline-flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-sky-500 to-blue-500 hover:from-sky-600 hover:to-blue-600 text-white font-semibold rounded-lg shadow-md hover:shadow-xl transition-all duration-300 text-xs"
-            >
-              Next
-              <FaArrowRight />
-            </motion.button>
-          )}
-        </motion.div>
+              <span className="wf-foot-meta" aria-hidden="true">
+                {isLast ? "Last step" : `Up next: ${STEPS[step + 1].label}`}
+              </span>
+
+              {isLast ? (
+                <button
+                  type="button"
+                  className="ws-btn ws-primary"
+                  onClick={saveResume}
+                  disabled={navLocked}
+                  aria-busy={saving}
+                >
+                  {saving ? (
+                    <FaSpinner size={16} className="motion-safe:animate-spin" aria-hidden="true" />
+                  ) : (
+                    <HiCheck size={16} aria-hidden="true" />
+                  )}
+                  {saving ? (pendingPhoto ? "Uploading photo…" : "Saving…") : "Build resume"}
+                </button>
+              ) : (
+                <button type="button" className="ws-btn ws-primary" onClick={nextStep} disabled={photoBusy}>
+                  Next
+                  <HiArrowRight size={16} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   );
+};
+
+// Keyed by account so switching users always starts from that user's data.
+const ResumeForm = () => {
+  const { user } = useAuth();
+  const uid = user?.uid ?? null;
+  return <ResumeFormInner key={uid ?? "signed-out"} uid={uid} />;
 };
 
 export default ResumeForm;

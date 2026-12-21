@@ -6,6 +6,11 @@ import { ServiceError } from "../lib/errors.js";
 export const MAX_RESUME_BYTES = 10 * 1024 * 1024;
 export const RESUME_EXTENSIONS = ["pdf", "doc", "docx", "txt"];
 const AVATAR_FORMATS = "jpg,jpeg,png,webp";
+const PHOTO_SLOTS = new Set([
+  "resume", "classic", "sidebar", "standard", "azure", "executive", "editorial", "evergreen", "prestige", "essential",
+  "amber", "slate", "linen", "tide", "prism", "facet", "folio",
+]);
+const PHOTO_NAME = /^([a-z]+)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const LINK_TTL_S = 5 * 60;
 const API_TIMEOUT_MS = 10_000;
 // Upload tickets are valid for one hour, so older pending uploads were abandoned.
@@ -84,13 +89,15 @@ export function createResumeUpload(uid, fileName) {
   };
 }
 
-// One avatar per user: a new upload replaces the old one, so photos never pile up.
-export function createAvatarUpload(uid) {
+// A replacement gets its own URL until the Firestore write succeeds. Older
+// resumes can still point at the original shared "avatar" resource.
+export function createAvatarUpload(uid, slot = "avatar") {
+  if (slot !== "avatar" && !PHOTO_SLOTS.has(slot)) throw new ServiceError("Invalid photo destination", 400);
+  const folder = userFolder(slot === "avatar" ? "avatars" : "resume-photos", uid);
   return uploadTicket("image", {
-    public_id: `${userFolder("avatars", uid)}/avatar`,
+    public_id: `${folder}/${slot}-${randomUUID()}`,
     asset_folder: `${LIBRARY_FOLDER}/photos/${uid}`,
-    overwrite: true,
-    invalidate: true,
+    overwrite: false,
     allowed_formats: AVATAR_FORMATS,
     transformation: "c_limit,w_800,h_800",
   });
@@ -206,26 +213,30 @@ export function resumeLink(uid, fileId, { download = false, ttlSeconds = LINK_TT
   return { url, expiresAt: new Date(expiresAt * 1000).toISOString() };
 }
 
-// Photos copied from Appwrite were named "appwrite-<id>". Once a new photo replaces one, the
-// browser asks for the old copy to be deleted. Only this user's copied photos qualify.
-export async function deleteReplacedPhoto(uid, url) {
-  const cld = client();
-  const folder = `${userFolder("avatars", uid)}/`;
-  const prefix = `/${cld.config().cloud_name}/image/upload/`;
+export function ownedPhotoId(uid, url) {
+  const prefix = `/${client().config().cloud_name}/image/upload/`;
   let publicId = null;
   try {
     const parsed = new URL(url);
-    if (parsed.origin === "https://res.cloudinary.com" && !parsed.search && parsed.pathname.startsWith(prefix)) {
+    if (parsed.origin === "https://res.cloudinary.com" && !parsed.search && !parsed.hash && parsed.pathname.startsWith(prefix)) {
       publicId = parsed.pathname.slice(prefix.length).replace(/^v\d+\//, "").replace(/\.(jpe?g|png|webp)$/, "");
     }
   } catch {
-    publicId = null;
-  }
-  if (!publicId?.startsWith(folder) || !/^appwrite-[A-Za-z0-9_-]{1,36}$/.test(publicId.slice(folder.length))) {
     throw notFound();
   }
+  if (!publicId) throw notFound();
+  const name = publicId.split("/").at(-1);
+  const slot = PHOTO_NAME.exec(name)?.[1];
+  if (publicId === `${userFolder("avatars", uid)}/${name}` &&
+      (name === "avatar" || slot === "avatar" || /^appwrite-[A-Za-z0-9_-]{1,36}$/.test(name))) return publicId;
+  if (publicId === `${userFolder("resume-photos", uid)}/${name}` && PHOTO_SLOTS.has(slot)) return publicId;
+  throw notFound();
+}
+
+export async function deleteReplacedPhoto(uid, url) {
+  const publicId = ownedPhotoId(uid, url);
   try {
-    await cld.uploader.destroy(publicId, { resource_type: "image", type: "upload", invalidate: true, timeout: API_TIMEOUT_MS });
+    await client().uploader.destroy(publicId, { resource_type: "image", type: "upload", invalidate: true, timeout: API_TIMEOUT_MS });
   } catch (error) {
     throw providerError(error, "Could not delete the old photo.");
   }

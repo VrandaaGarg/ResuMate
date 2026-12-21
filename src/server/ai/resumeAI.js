@@ -28,6 +28,7 @@ function resumeForPrompt(resume, { includeContactPresence = false } = {}) {
 
   return JSON.stringify(
     {
+      professionalTitle: htmlToText(resume.professionalTitle),
       summary: htmlToText(resume.description),
       ...(includeContactPresence && {
         contactDetailsProvided: Object.fromEntries(
@@ -64,6 +65,13 @@ function resumeForPrompt(resume, { includeContactPresence = false } = {}) {
         description: htmlToText(item?.description),
         date: [item?.month, item?.year].filter(Boolean).join(" "),
       })),
+      certifications: list(resume.certifications).map((item) => ({
+        name: htmlToText(item?.name), issuer: htmlToText(item?.issuer), year: htmlToText(item?.year),
+      })),
+      languages: list(resume.languages).map((item) => ({
+        name: htmlToText(item?.name), proficiency: htmlToText(item?.proficiency),
+      })),
+      activities: htmlToText(resume.activities),
     },
     null,
     2

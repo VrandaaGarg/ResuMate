@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { FiChevronDown, FiMail } from "react-icons/fi";
+import { motion as Motion, AnimatePresence } from "framer-motion";
+import { HiChevronDown, HiEnvelope } from "react-icons/hi2";
 
 const FAQ = () => {
   const [openIndex, setOpenIndex] = useState(null);
@@ -48,7 +48,7 @@ const FAQ = () => {
       <div className="max-w-6xl mx-auto">
         <div className="grid lg:grid-cols-2 gap-6 lg:gap-16">
           {/* Left Side - Header */}
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, x: -30 }}
             whileInView={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.3 }}
@@ -64,23 +64,23 @@ const FAQ = () => {
             </p>
 
             {/* Support Button */}
-            <motion.a
+            <Motion.a
               href="mailto:resumate@vrandagarg.in"
               className="inline-flex items-center gap-3 bg-sky-600 hover:bg-sky-700 text-white font-semibold px-6 py-3 rounded-xl transition-all duration-300 hover:scale-105 shadow-lg hover:shadow-xl"
               whileHover={{ scale: 1.01 }}
               whileTap={{ scale: 0.95 }}
             >
-              <FiMail className="text-lg" />
+              <HiEnvelope className="text-lg" />
               Contact Support
-            </motion.a>
+            </Motion.a>
 
             <p className="text-sm text-gray-500 mt-4">
               Still have questions? Contact our support team
             </p>
-          </motion.div>
+          </Motion.div>
 
           {/* Right Side - FAQ Items */}
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, x: 30 }}
             whileInView={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.3 }}
@@ -88,7 +88,7 @@ const FAQ = () => {
             className="space-y-1 md:space-y-4"
           >
             {faqs.map((faq, index) => (
-              <motion.div
+              <Motion.div
                 key={index}
                 initial={{ opacity: 0 }}
                 whileInView={{ opacity: 1 }}
@@ -103,18 +103,18 @@ const FAQ = () => {
                   <span className="font-semibold text-gray-900 pr-4">
                     {faq.question}
                   </span>
-                  <motion.div
+                  <Motion.div
                     animate={{ rotate: openIndex === index ? 180 : 0 }}
                     transition={{ duration: 0.3 }}
                     className="flex-shrink-0"
                   >
-                    <FiChevronDown className="text-sky-600 text-xl" />
-                  </motion.div>
+                    <HiChevronDown className="text-sky-600 text-xl" />
+                  </Motion.div>
                 </button>
 
                 <AnimatePresence>
                   {openIndex === index && (
-                    <motion.div
+                    <Motion.div
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
@@ -124,12 +124,12 @@ const FAQ = () => {
                       <div className="px-6 pb-5 text-gray-600 leading-relaxed">
                         {faq.answer}
                       </div>
-                    </motion.div>
+                    </Motion.div>
                   )}
                 </AnimatePresence>
-              </motion.div>
+              </Motion.div>
             ))}
-          </motion.div>
+          </Motion.div>
         </div>
       </div>
     </section>

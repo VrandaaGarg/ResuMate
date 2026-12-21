@@ -32,8 +32,15 @@ export const ResumeDataProvider = ({ children }) => {
   }, [uid]);
 
   const setResume = useCallback((next) => {
-    setState((s) => ({ ...s, resume: typeof next === "function" ? next(s.resume) : next }));
-  }, []);
+    setState((s) => {
+      if (s.uid !== uid) return s;
+      const resume = typeof next === "function" ? next(s.resume) : next;
+      if (resume && resume.imgUrl == null && s.resume?.imgUrl) {
+        return { ...s, resume: { ...resume, imgUrl: s.resume.imgUrl } };
+      }
+      return { ...s, resume };
+    });
+  }, [uid]);
 
   const current = state.uid === uid;
   // Pages render right away; only signed-in pages wait for the résumé (see DashboardLayout).

@@ -27,12 +27,15 @@ export const auth = initializeAuth(app, {
 let firestorePromise;
 export const loadFirestore = () => {
   firestorePromise ??= import("firebase/firestore")
-    .then(({ getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp, arrayUnion, arrayRemove }) => ({
+    .then(({ getFirestore, doc, getDoc, getDocFromServer, onSnapshot, setDoc, updateDoc, runTransaction, serverTimestamp, arrayUnion, arrayRemove }) => ({
       db: getFirestore(app),
       doc,
       getDoc,
+      getDocFromServer,
+      onSnapshot,
       setDoc,
       updateDoc,
+      runTransaction,
       serverTimestamp,
       arrayUnion,
       arrayRemove,

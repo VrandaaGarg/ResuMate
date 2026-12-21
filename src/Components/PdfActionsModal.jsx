@@ -1,24 +1,11 @@
 // src/Components/PdfActionsModal.jsx
-import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  FaTimes,
-  FaSpinner,
-  FaRobot,
-  FaBriefcase,
-  FaUpload,
-} from "react-icons/fa";
+import { useState } from "react";
+import { HiDocumentText, HiSquare3Stack3D } from "react-icons/hi2";
 import toast from "react-hot-toast";
-import { useNavigate } from "react-router-dom";
 
-import { createResume } from "../db/database";
-import {
-  parseResumeFromUpload,
-  checkATSFromUpload,
-  matchJDFromFile,
-} from "../utils/ai";
-import { toResumeFormat } from "../utils/resumeImport";
-import { useResumeData } from "../Contexts/ResumeDataContext";
+import Dialog from "./Dialog/Dialog";
+import ResumeActionFields from "./Dialog/ResumeActionFields";
+import useResumeAction from "./Dialog/useResumeAction";
 import ResumeCreationLoader from "./Loaders/ResumeCreationLoader";
 import ATSCheckingLoader from "./Loaders/ATSCheckingLoader";
 import JobMatchingLoader from "./Loaders/JobMatchingLoader";
@@ -26,347 +13,114 @@ import JobMatchingLoader from "./Loaders/JobMatchingLoader";
 const PdfActionsModal = ({ isOpen, onClose, selectedResume }) => {
   const [selectedOption, setSelectedOption] = useState("");
   const [jobDescription, setJobDescription] = useState("");
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [processingStep, setProcessingStep] = useState("");
-  const [showResumeLoader, setShowResumeLoader] = useState(false);
-  const [showATSLoader, setShowATSLoader] = useState(false);
-  const [showJobMatchLoader, setShowJobMatchLoader] = useState(false);
+  // Keep the file name on screen while the dialog animates out.
+  const [shownResume, setShownResume] = useState(selectedResume);
+  if (selectedResume && selectedResume !== shownResume) {
+    setShownResume(selectedResume);
+  }
 
-  const navigate = useNavigate();
-  const { setResume } = useResumeData();
-
-  // Handle option selection - only allow one option at a time
-  const handleOptionSelect = (option) => {
-    setSelectedOption(option);
+  const resetState = () => {
+    setSelectedOption("");
+    setJobDescription("");
   };
 
-  // Process selected option
-  const handleProcess = async () => {
+  const { running, run, hasSavedResume, submitLabel } = useResumeAction({
+    onDone: () => {
+      resetState();
+      onClose();
+    },
+  });
+
+  const handleProcess = () => {
     if (!selectedResume) {
       toast.error("No resume selected");
       return;
     }
-
     if (!selectedOption) {
       toast.error("Please select an option");
       return;
     }
-
     if (selectedOption === "jobMatching" && !jobDescription.trim()) {
       toast.error("Please paste the job description");
       return;
     }
 
-    setIsProcessing(true);
-
-    try {
-      // Process Create Resume
-      if (selectedOption === "createResume") {
-        setShowResumeLoader(true);
-        setProcessingStep("Creating resume...");
-
-        const parsedData = await parseResumeFromUpload(selectedResume.id);
-
-        const transformedData = toResumeFormat(parsedData);
-
-        // Ensure we have a name, use a fallback if needed
-        if (!transformedData.name || transformedData.name.trim() === "") {
-          transformedData.name = "User";
-        }
-
-        await createResume(transformedData, { expectedUid: selectedResume.userId });
-
-        // Update the context with the new resume data
-        setResume(transformedData);
-
-        // Wait a bit for the loader to complete its animation
-        setTimeout(() => {
-          setShowResumeLoader(false);
-          toast.success("Resume created successfully!");
-
-          // Close modal and navigate to resume page
-          onClose();
-          navigate("/resume");
-        }, 1000);
-      }
-
-      // Process ATS Check
-      else if (selectedOption === "checkATS") {
-        setShowATSLoader(true);
-        setProcessingStep("Checking ATS compatibility...");
-
-        const atsData = await checkATSFromUpload(selectedResume.id);
-
-        // Wait a bit for the loader to complete its animation
-        setTimeout(() => {
-          setShowATSLoader(false);
-          toast.success(`ATS Score: ${atsData.atsScore}/100`);
-
-          // Close modal and navigate to ATS checker with results
-          onClose();
-          navigate("/ats-checker", {
-            state: { atsResult: atsData, uploadedFile: selectedResume },
-          });
-        }, 1000);
-      }
-
-      // Process Job Matching
-      else if (selectedOption === "jobMatching") {
-        setShowJobMatchLoader(true);
-        setProcessingStep("Analyzing job fit...");
-
-        const jobFitResult = await matchJDFromFile(
-          selectedResume.id,
-          jobDescription,
-          "concise"
-        );
-
-        // Wait a bit for the loader to complete its animation
-        setTimeout(() => {
-          setShowJobMatchLoader(false);
-          toast.success("Job fit analysis complete!");
-
-          // Close modal and navigate to job fit analyzer
-          onClose();
-          navigate("/job-fit-analyzer", {
-            state: { aiResult: jobFitResult, uploadedFile: selectedResume },
-          });
-        }, 1000);
-      }
-    } catch (error) {
-      console.error("Processing error:", error);
-      toast.error("Failed to process resume. Please try again.");
-
-      // Hide all loaders on error
-      setShowResumeLoader(false);
-      setShowATSLoader(false);
-      setShowJobMatchLoader(false);
-    } finally {
-      setIsProcessing(false);
-      setProcessingStep("");
-    }
+    run({
+      action: selectedOption,
+      fileId: selectedResume.id,
+      ownerId: selectedResume.userId,
+      jobDescription,
+      file: selectedResume,
+    });
   };
 
-  // Reset modal state when closed
   const handleClose = () => {
-    setSelectedOption("");
-    setJobDescription("");
-    setIsProcessing(false);
-    setProcessingStep("");
-    setShowResumeLoader(false);
-    setShowATSLoader(false);
-    setShowJobMatchLoader(false);
+    if (running) return;
+    resetState();
     onClose();
   };
 
-  if (!isOpen) return null;
-
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/20 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-        onClick={handleClose}
-      >
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0, y: 20 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          exit={{ scale: 0.9, opacity: 0, y: 20 }}
-          transition={{ duration: 0.3, ease: "easeOut" }}
-          className="bg-white/90 backdrop-blur-md max-h-[95vh] overflow-y-auto rounded-2xl p-4 sm:p-8 max-w-md w-full mx-auto border border-white/20 shadow-2xl relative overflow-hidden"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Background gradient */}
-          <div className="absolute inset-0 bg-gradient-to-br from-sky-50/50 via-white/50 to-blue-50/50 rounded-2xl" />
-
-          {/* Header */}
-          <div className="relative z-10 flex items-center justify-between mb-3 md:mb-6">
-            <div className="flex items-center gap-3">
-              <div className="w-7 h-7 md:w-10 md:h-10 bg-gradient-to-r from-sky-500 to-blue-500 rounded-xl flex items-center justify-center shadow-lg">
-                <FaUpload className="text-white text-sm md:text-lg" />
-              </div>
-              <h2 className="text-md md:text-xl font-bold bg-gradient-to-r from-sky-600 to-blue-600 bg-clip-text text-transparent">
-                Process Resume
-              </h2>
-            </div>
+    <>
+      <Dialog
+        open={isOpen}
+        onClose={handleClose}
+        busy={Boolean(running)}
+        title="Use this resume"
+        description="Pick one action to run on the file below."
+        icon={<HiSquare3Stack3D size={18} />}
+        onSubmit={handleProcess}
+        footer={
+          <>
             <button
+              type="button"
+              className="ws-btn ws-ghost"
               onClick={handleClose}
-              className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100/50 transition-all duration-200"
+              disabled={Boolean(running)}
             >
-              <FaTimes size={16} />
+              Cancel
             </button>
-          </div>
-
-          {/* Selected Resume Info */}
-          {selectedResume && (
-            <div className="relative z-10 mb-3 md:mb-6 p-2 md:p-4 bg-sky-50/50 rounded-lg md:rounded-xl border border-sky-200/50">
-              <h3 className="font-semibold text-sm md:text-base text-sky-800 mb-1">
-                Selected Resume:
-              </h3>
-              <p className="text-sky-700 text-xs md:text-sm">
-                {selectedResume.fileName}
-              </p>
+            <button
+              type="submit"
+              className="ws-btn ws-primary"
+              disabled={Boolean(running) || !selectedOption}
+            >
+              {running ? "Working…" : submitLabel(selectedOption)}
+            </button>
+          </>
+        }
+      >
+        <div className="rm-stack">
+          {shownResume && (
+            <div className="rm-file">
+              <span className="rm-file__icon" aria-hidden="true">
+                <HiDocumentText size={18} />
+              </span>
+              <span className="rm-file__text">
+                <span className="rm-file__meta">Selected file</span>
+                <span className="rm-file__name" title={shownResume.fileName}>
+                  {shownResume.fileName}
+                </span>
+              </span>
             </div>
           )}
 
-          {/* Options */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.1 }}
-            className="relative z-10 space-y-3 mb-3 md:mb-6"
-          >
-            <div className="text-xs md:text-sm font-medium text-gray-700 mb-3">
-              What would you like to do with this resume?
-            </div>
+          <ResumeActionFields
+            value={selectedOption}
+            onChange={setSelectedOption}
+            jobDescription={jobDescription}
+            onJobDescriptionChange={setJobDescription}
+            hasSavedResume={hasSavedResume}
+            disabled={Boolean(running)}
+          />
+        </div>
+      </Dialog>
 
-            <OptionRadio
-              icon={<FaUpload />}
-              label="Create Resume"
-              description="Build a new resume from this file"
-              value="createResume"
-              checked={selectedOption === "createResume"}
-              onChange={() => handleOptionSelect("createResume")}
-            />
-
-            <OptionRadio
-              icon={<FaRobot />}
-              label="Check ATS Score"
-              description="Analyze ATS compatibility"
-              value="checkATS"
-              checked={selectedOption === "checkATS"}
-              onChange={() => handleOptionSelect("checkATS")}
-            />
-
-            <OptionRadio
-              icon={<FaBriefcase />}
-              label="Job Matching"
-              description="Match with job descriptions"
-              value="jobMatching"
-              checked={selectedOption === "jobMatching"}
-              onChange={() => handleOptionSelect("jobMatching")}
-            />
-          </motion.div>
-
-          {/* Job Description Input */}
-          {selectedOption === "jobMatching" && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="relative z-10 mb-6"
-            >
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Paste Job Description
-              </label>
-              <textarea
-                value={jobDescription}
-                onChange={(e) => setJobDescription(e.target.value)}
-                rows={4}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-300 bg-white/80 backdrop-blur-sm text-gray-800 transition-all duration-300 resize-none placeholder-gray-400 text-sm"
-                placeholder="Paste the job description here..."
-              />
-            </motion.div>
-          )}
-
-          {/* Process Button */}
-          {selectedOption && (
-            <motion.button
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: 0.2 }}
-              onClick={handleProcess}
-              disabled={isProcessing}
-              className="relative w-full py-3 md:py-4 bg-gradient-to-r from-sky-600 to-blue-600 text-white rounded-xl font-semibold hover:from-sky-700 hover:to-blue-700 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg hover:shadow-xl disabled:hover:shadow-lg overflow-hidden group"
-            >
-              {/* Button background effect */}
-              <div className="absolute inset-0 bg-gradient-to-r from-sky-700 to-blue-700 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-              <div className="relative z-10 flex items-center gap-2">
-                {isProcessing ? (
-                  <>
-                    <FaSpinner className="animate-spin" />
-                    <span>{processingStep || "Processing..."}</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Process Resume</span>
-                  </>
-                )}
-              </div>
-            </motion.button>
-          )}
-        </motion.div>
-      </motion.div>
-
-      {/* Loaders - Only render the active one */}
-      {showResumeLoader && (
-        <ResumeCreationLoader isVisible={showResumeLoader} />
-      )}
-      {showATSLoader && <ATSCheckingLoader isVisible={showATSLoader} />}
-      {showJobMatchLoader && (
-        <JobMatchingLoader isVisible={showJobMatchLoader} />
-      )}
-    </AnimatePresence>
+      <ResumeCreationLoader isVisible={running === "createResume"} />
+      <ATSCheckingLoader isVisible={running === "checkATS"} />
+      <JobMatchingLoader isVisible={running === "jobMatching"} />
+    </>
   );
 };
-
-// Option Radio Component
-const OptionRadio = ({ icon, label, description, checked, onChange }) => (
-  <motion.div
-    whileHover={{ scale: 1.02 }}
-    whileTap={{ scale: 0.98 }}
-    onClick={onChange}
-    className={`relative flex items-center gap-2.5 md:gap-4 p-3 md:p-4 rounded-xl cursor-pointer transition-all duration-300 border-2 ${
-      checked
-        ? "border-sky-300 bg-sky-50/50 shadow-md"
-        : "border-gray-200 bg-white/50 hover:border-sky-200 hover:bg-sky-50/30"
-    }`}
-  >
-    {/* Radio */}
-    <div
-      className={`md:w-5 w-4 h-4 md:h-5 border-2 rounded-full flex items-center justify-center transition-all duration-200 ${
-        checked
-          ? "bg-gradient-to-r from-sky-500 to-blue-500 border-transparent"
-          : "border-gray-300 bg-white"
-      }`}
-    >
-      {checked && (
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          className="w-2.5 h-2.5 bg-white rounded-full"
-        />
-      )}
-    </div>
-
-    {/* Icon */}
-    <div
-      className={`md:w-10 w-8 h-8 md:h-10 rounded-lg flex items-center justify-center transition-all duration-200 ${
-        checked
-          ? "bg-gradient-to-r from-sky-500 to-blue-500 text-white shadow-lg"
-          : "bg-gray-100 text-gray-600"
-      }`}
-    >
-      {icon}
-    </div>
-
-    {/* Content */}
-    <div className="flex-1">
-      <div
-        className={`font-semibold text-sm transition-colors ${
-          checked ? "text-sky-700" : "text-gray-800"
-        }`}
-      >
-        {label}
-      </div>
-      <div className="text-xs md:text-sm text-gray-600 mt-0.5">
-        {description}
-      </div>
-    </div>
-  </motion.div>
-);
 
 export default PdfActionsModal;

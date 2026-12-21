@@ -1,109 +1,156 @@
-import React, { useRef, useEffect, useState } from "react";
-import {
-  FaBold,
-  FaItalic,
-  FaUnderline,
-  FaListOl,
-  FaListUl,
-} from "react-icons/fa";
-import { motion } from "framer-motion";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { HiBold, HiItalic, HiListBullet, HiNumberedList, HiUnderline } from "react-icons/hi2";
+import "../Pages/workspace-form.css";
 
-const RichTextInput = ({ value, onChange, placeholder = "Type here..." }) => {
-  const ref = useRef();
-  const [isEmpty, setIsEmpty] = useState(true);
+const isBlank = (html) => !html || html === "<br>" || !String(html).replace(/<br\s*\/?>/g, "").trim();
+
+const TOOLS = [
+  { cmd: "bold", label: "Bold", icon: HiBold },
+  { cmd: "italic", label: "Italic", icon: HiItalic },
+  { cmd: "underline", label: "Underline", icon: HiUnderline },
+  { sep: true },
+  { cmd: "insertUnorderedList", label: "Bulleted list", icon: HiListBullet },
+  { cmd: "insertOrderedList", label: "Numbered list", icon: HiNumberedList },
+];
+
+const readStates = () => {
+  const next = {};
+  for (const tool of TOOLS) {
+    if (!tool.cmd) continue;
+    try {
+      next[tool.cmd] = document.queryCommandState(tool.cmd);
+    } catch {
+      next[tool.cmd] = false;
+    }
+  }
+  return next;
+};
+
+/**
+ * Small rich-text field (bold, italic, underline, lists). Emits HTML through onChange.
+ * id / labelledBy / describedBy connect it to a visible label and hint.
+ */
+const RichTextInput = ({
+  value,
+  onChange,
+  placeholder = "Type here…",
+  id,
+  labelledBy,
+  describedBy,
+  disabled = false,
+}) => {
+  const ref = useRef(null);
+  const [isEmpty, setIsEmpty] = useState(() => isBlank(value));
+  const [active, setActive] = useState({});
+  const [focused, setFocused] = useState(false);
 
   useEffect(() => {
     if (ref.current && value !== ref.current.innerHTML) {
       ref.current.innerHTML = value || "";
     }
-    setIsEmpty(!value || value === "<br>");
+    setIsEmpty(isBlank(value));
   }, [value]);
 
+  const syncStates = useCallback(() => {
+    if (ref.current && ref.current.contains(document.activeElement)) setActive(readStates());
+  }, []);
+
+  useEffect(() => {
+    if (!focused) return undefined;
+    document.addEventListener("selectionchange", syncStates);
+    return () => document.removeEventListener("selectionchange", syncStates);
+  }, [focused, syncStates]);
+
   const handleInput = () => {
-    if (ref.current) {
-      const html = ref.current.innerHTML;
-      setIsEmpty(!html || html === "<br>");
-      onChange(html);
-    }
+    if (!ref.current) return;
+    const html = ref.current.innerHTML;
+    setIsEmpty(isBlank(html));
+    onChange(html);
   };
 
   const format = (cmd) => {
+    if (disabled || !ref.current) return;
+    if (document.activeElement !== ref.current) ref.current.focus();
     document.execCommand("defaultParagraphSeparator", false, "p");
     document.execCommand(cmd, false, null);
+    handleInput();
+    setActive(readStates());
+  };
+
+  const handleKeyDown = (e) => {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+    const key = e.key.toLowerCase();
+    const cmd = key === "b" ? "bold" : key === "i" ? "italic" : key === "u" ? "underline" : null;
+    if (!cmd) return;
+    e.preventDefault();
+    format(cmd);
   };
 
   return (
-    <div className="space-y-2 w-full relative">
-      {/* Editable Field */}
-      <div className="relative">
+    <div className="wf-scope wf-rte" data-disabled={disabled || undefined}>
+      <div className="wf-rte-toolbar" role="toolbar" aria-label="Text formatting" aria-controls={id}>
+        {TOOLS.map((tool, i) => {
+          if (tool.sep) return <span key={`sep-${i}`} className="wf-rte-sep" aria-hidden="true" />;
+          const Icon = tool.icon;
+          return (
+            <button
+              key={tool.cmd}
+              type="button"
+              className="wf-rte-btn"
+              title={tool.label}
+              aria-label={tool.label}
+              aria-pressed={focused ? Boolean(active[tool.cmd]) : false}
+              disabled={disabled}
+              // Keep the caret/selection inside the editor while clicking.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => format(tool.cmd)}
+            >
+              <Icon size={15} aria-hidden="true" />
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="wf-rte-area">
         {isEmpty && (
-          <div className="absolute left-3 top-3 text-gray-400 text-sm pointer-events-none select-none">
+          <div className="wf-rte-placeholder" aria-hidden="true">
             {placeholder}
           </div>
         )}
-        <motion.div
-          layout
+        <div
           ref={ref}
-          contentEditable
+          id={id}
+          role="textbox"
+          aria-multiline="true"
+          aria-labelledby={labelledBy}
+          aria-describedby={describedBy}
+          aria-placeholder={placeholder}
+          aria-disabled={disabled || undefined}
+          tabIndex={disabled ? -1 : 0}
+          contentEditable={!disabled}
           suppressContentEditableWarning
-          spellCheck={false}
+          spellCheck
           onInput={handleInput}
+          onKeyDown={handleKeyDown}
+          onFocus={() => {
+            setFocused(true);
+            setActive(readStates());
+          }}
+          onBlur={() => setFocused(false)}
           onPaste={(e) => {
             e.preventDefault();
             const text = e.clipboardData.getData("text/plain");
-            // Allow only plain text (no styles), then wrap it safely
-            document.execCommand(
-              "insertHTML",
-              false,
-              text.replace(/\n/g, "<br>")
-            );
+            // Plain text only; escape it before inserting as HTML.
+            const safe = text
+              .replace(/&/g, "&amp;")
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;")
+              .replace(/\n/g, "<br>");
+            document.execCommand("insertHTML", false, safe);
           }}
-          className="min-h-[180px] border border-gray-300 rounded p-3 md:pr-6 focus:outline-none text-sm text-gray-800 bg-white transition"
-          style={{ whiteSpace: "pre-wrap" }}
+          className="wf-rte-editor"
         />
       </div>
-
-      {/* Toolbar */}
-      <motion.div
-        layout
-        className="flex gap-2 bg-gray-100 p-1.5 justify-center rounded border border-gray-200 shadow-sm text-sm"
-      >
-        <button
-          onClick={() => format("bold")}
-          title="Bold"
-          className="p-2 rounded hover:bg-gray-200 transition"
-        >
-          <FaBold className="text-gray-700" />
-        </button>
-        <button
-          onClick={() => format("italic")}
-          title="Italic"
-          className="p-2 rounded hover:bg-gray-200 transition"
-        >
-          <FaItalic className="text-gray-700" />
-        </button>
-        <button
-          onClick={() => format("underline")}
-          title="Underline"
-          className="p-2 rounded hover:bg-gray-200 transition"
-        >
-          <FaUnderline className="text-gray-700" />
-        </button>
-        <button
-          onClick={() => format("insertOrderedList")}
-          title="Ordered List"
-          className="p-2 rounded hover:bg-gray-200 transition"
-        >
-          <FaListOl className="text-gray-700" />
-        </button>
-        <button
-          onClick={() => format("insertUnorderedList")}
-          title="Bullet List"
-          className="p-2 rounded hover:bg-gray-200 transition"
-        >
-          <FaListUl className="text-gray-700" />
-        </button>
-      </motion.div>
     </div>
   );
 };

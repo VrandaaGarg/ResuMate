@@ -4,7 +4,7 @@ import { hasText } from "./html.js";
 const MAX_RESUME_JSON = 100_000;
 const MAX_FIELD_CHARS = 20_000;
 const MAX_DEPTH = 6;
-const RESUME_SECTIONS = ["description", "skills", "experience", "projects", "education", "achievements"];
+const RESUME_SECTIONS = ["description", "skills", "experience", "projects", "education", "achievements", "certifications", "languages", "activities"];
 
 export function requireText(value, label, maxLength) {
   if (typeof value !== "string" || !value.trim()) {

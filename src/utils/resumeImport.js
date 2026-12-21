@@ -31,6 +31,7 @@ export function toResumeFormat(parsed = {}) {
 
   return {
     name: text(parsed.name),
+    professionalTitle: text(parsed.professionalTitle),
     description: richText(parsed.description),
     contact: {
       email: text(contact.email),
@@ -72,6 +73,16 @@ export function toResumeFormat(parsed = {}) {
       year: text(item?.year),
       month: text(item?.month),
     })),
-    certifications: [],
+    certifications: list(parsed.certifications).map((item) => ({
+      name: text(item?.name), issuer: text(item?.issuer), year: text(item?.year),
+    })),
+    languages: list(parsed.languages).map((item) => ({
+      name: text(item?.name), proficiency: text(item?.proficiency),
+    })),
+    references: list(parsed.references).map((item) => ({
+      name: text(item?.name), role: text(item?.role), contact: text(item?.contact),
+    })),
+    interests: text(parsed.interests),
+    activities: text(parsed.activities),
   };
 }
