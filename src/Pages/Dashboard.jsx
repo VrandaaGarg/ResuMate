@@ -22,6 +22,7 @@ import { motion } from "framer-motion";
 import { useResumeData } from "../Contexts/ResumeDataContext";
 import { useAuth } from "../Contexts/AuthContext";
 import { getUserUploadedResumes, deleteUploadedResume } from "../db/database";
+import { deleteFile, getFileLink } from "../services/fileStorage";
 import ResumeUploadModal from "../Components/ResumeUploadModal";
 import DeleteConfirmModal from "../Components/DeleteConfirmModal";
 import PdfActionsModal from "../Components/PdfActionsModal";
@@ -113,6 +114,8 @@ export default function Dashboard() {
 
     setIsDeleting(true);
     try {
+      // Storage first, so a failed delete never leaves a file the user can't see.
+      await deleteFile(deleteModal.resume.id);
       await deleteUploadedResume(deleteModal.resume.id);
       setUploadedResumes((prev) =>
         prev.filter((r) => r.id !== deleteModal.resume.id)
@@ -144,32 +147,39 @@ export default function Dashboard() {
     setPdfActionsModal({ isOpen: false, resume: null });
   };
 
-  // Handle view PDF
-  const handleViewPdf = (resume) => {
-    if (resume.fileUrl) {
-      window.open(resume.fileUrl, "_blank");
-    } else {
-      toast.error("File URL not available");
+  // Handle view PDF. The tab opens right away (so pop-up blockers allow it),
+  // then loads a private link that expires after 5 minutes.
+  const handleViewPdf = async (resume) => {
+    const tab = window.open("", "_blank");
+    try {
+      const url = await getFileLink(resume.id);
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = url;
+      } else {
+        window.location.assign(url);
+      }
+    } catch (error) {
+      tab?.close();
+      toast.error(error.message || "Could not open the file");
     }
   };
 
   // Handle download PDF
   const handleDownloadPdf = async (resume) => {
     try {
-      const response = await fetch(resume.fileUrl);
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
+      const url = await getFileLink(resume.id, { download: true });
       const link = document.createElement("a");
       link.href = url;
       link.download = resume.fileName;
+      link.rel = "noopener";
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
       toast.success("Download started!");
     } catch (error) {
       console.error("Download error:", error);
-      toast.error("Failed to download file");
+      toast.error(error.message || "Failed to download file");
     }
   };
 

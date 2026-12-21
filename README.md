@@ -59,12 +59,12 @@ Switch between templates anytime with instant live preview!
 | Animations         | [Framer Motion](https://www.framer.com/motion/)                     |
 | Authentication     | [Firebase Auth](https://firebase.google.com/products/auth)          |
 | Database           | [Firebase Database](https://firebase.google.com/products/firestore) |
-| File Storage       | [Appwrite](https://appwrite.io/)                                    |
+| File Storage       | [Cloudinary](https://cloudinary.com/) (private résumés, signed links) |
 | State Management   | React Context API                                                   |
-| AI Engine          | OpenAI API (for resume optimization,ATS check & feedback)           |
+| AI Engine          | [OpenRouter](https://openrouter.ai/) with Anthropic Claude Sonnet 5.5 |
 | PDF Download       | [react-to-print](https://www.npmjs.com/package/react-to-print)      |
 | Color Picker       | react-color (optional for user theme customization)                 |
-| Hosting            | [Vercel](https://vercel.com/)                                       |
+| Hosting            | Docker on [Coolify](https://coolify.io/) (Express serves the app and API) |
 
 ---
 
@@ -95,6 +95,7 @@ Ready to build the resume of your dreams?
 git clone https://github.com/VrandaaGarg/resumate.git
 cd resumate
 npm install
+cp .env.example .env   # then add OPENROUTER_API_KEY, the CLOUDINARY_* values and the Firebase values
 npm run dev
 ```
 

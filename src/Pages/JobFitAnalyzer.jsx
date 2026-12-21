@@ -231,6 +231,7 @@ export default function JobFitAnalyzer() {
       projects: resume.projects,
       experience: resume.experience,
       achievements: resume.achievements,
+      education: resume.education,
       contact: resume.contact,
     };
 

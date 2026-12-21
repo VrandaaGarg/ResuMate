@@ -12,76 +12,18 @@ import {
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 
-import { uploadFile, validateResumeFile } from "../services/fileStorage";
+import { deleteFile, uploadFile, validateResumeFile } from "../services/fileStorage";
 import { saveUploadedFile, createResume } from "../db/database";
 import {
   parseResumeFromUpload,
   checkATSFromUpload,
   matchJDFromFile,
 } from "../utils/ai";
+import { toResumeFormat } from "../utils/resumeImport";
 import { useResumeData } from "../Contexts/ResumeDataContext";
 import ResumeCreationLoader from "./Loaders/ResumeCreationLoader";
 import ATSCheckingLoader from "./Loaders/ATSCheckingLoader";
 import JobMatchingLoader from "./Loaders/JobMatchingLoader";
-
-// Transform OpenAI parsed data to match the expected resume structure
-const transformParsedDataToResumeFormat = (parsedData) => {
-  return {
-    name: parsedData.name || "",
-    description: parsedData.description || "",
-    contact: {
-      email: parsedData.contact?.email || "",
-      phone: parsedData.contact?.phone || "",
-      location: parsedData.contact?.location || "",
-      linkedin: parsedData.contact?.linkedin || "",
-      github: parsedData.contact?.github || "",
-      websiteURL: parsedData.contact?.website || "",
-    },
-    skills: parsedData.skills?.map((skill) => ({
-      domain: typeof skill === "string" ? "General" : skill.domain || "General",
-      languages:
-        typeof skill === "string" ? [skill] : skill.languages || [skill],
-    })) || [{ domain: "General", languages: [] }],
-    experience:
-      parsedData.experience?.map((exp) => ({
-        company: exp.company || "",
-        role: exp.role || "",
-        technologies: exp.technologies || "",
-        years: exp.duration || "",
-        description: exp.description || "",
-      })) || [],
-    projects:
-      parsedData.projects?.map((proj) => ({
-        name: proj.name || "",
-        description: proj.description || "",
-        github: proj.link || "",
-        demo: proj.demo || "",
-      })) || [],
-    education: {
-      college: parsedData.education?.[0]?.institution || "",
-      degree: parsedData.education?.[0]?.degree || "",
-      specialization: parsedData.education?.[0]?.specialization || "",
-      location: parsedData.education?.[0]?.location || "",
-      startYear:
-        parsedData.education?.[0]?.duration?.split("-")?.[0]?.trim() || "",
-      endYear:
-        parsedData.education?.[0]?.duration?.split("-")?.[1]?.trim() || "",
-      cgpa:
-        parsedData.education?.[0]?.gpa || parsedData.education?.[0]?.cgpa || "",
-      school: parsedData.education?.[0]?.school || "",
-      tenth: parsedData.education?.[0]?.tenth || "",
-      twelfth: parsedData.education?.[0]?.twelfth || "",
-    },
-    achievements:
-      parsedData.achievements?.map((ach) => ({
-        title: ach.title || "",
-        description: ach.description || "",
-        year: ach.year || "",
-        month: ach.month || "",
-      })) || [],
-    certifications: parsedData.certifications || [],
-  };
-};
 
 const ResumeUploadModal = ({ isOpen, onClose, onUploadSuccess }) => {
   const [uploadedFile, setUploadedFile] = useState(null);
@@ -118,11 +60,16 @@ const ResumeUploadModal = ({ isOpen, onClose, onUploadSuccess }) => {
     const uploadToastId = toast.loading("Uploading your resume...");
 
     try {
-      // Upload to Appwrite
+      // Upload privately to Cloudinary
       const uploadResult = await uploadFile(file);
 
-      // Save metadata to Firestore
-      await saveUploadedFile(uploadResult);
+      // Save metadata to Firestore. If that fails, remove the file so it isn't left unlisted.
+      try {
+        await saveUploadedFile(uploadResult);
+      } catch (saveError) {
+        await deleteFile(uploadResult.fileId).catch(() => {});
+        throw saveError;
+      }
 
       setUploadedFile(uploadResult);
       toast.success("Resume uploaded successfully!", { id: uploadToastId });
@@ -214,18 +161,16 @@ const ResumeUploadModal = ({ isOpen, onClose, onUploadSuccess }) => {
         setShowResumeLoader(true);
         setProcessingStep("Creating resume...");
 
-        const parsedData = await parseResumeFromUpload(uploadedFile.fileUrl);
-        console.log("Parsed data from AI:", parsedData);
+        const parsedData = await parseResumeFromUpload(uploadedFile.fileId);
 
-        const transformedData = transformParsedDataToResumeFormat(parsedData);
-        console.log("Transformed data:", transformedData);
+        const transformedData = toResumeFormat(parsedData);
 
         // Ensure we have a name, use a fallback if needed
         if (!transformedData.name || transformedData.name.trim() === "") {
           transformedData.name = "User";
         }
 
-        await createResume(transformedData);
+        await createResume(transformedData, { expectedUid: uploadedFile.userId });
 
         // Update the context with the new resume data
         setResume(transformedData);
@@ -246,7 +191,7 @@ const ResumeUploadModal = ({ isOpen, onClose, onUploadSuccess }) => {
         setShowATSLoader(true);
         setProcessingStep("Checking ATS compatibility...");
 
-        const atsData = await checkATSFromUpload(uploadedFile.fileUrl);
+        const atsData = await checkATSFromUpload(uploadedFile.fileId);
 
         // Wait a bit for the loader to complete its animation
         setTimeout(() => {
@@ -267,7 +212,7 @@ const ResumeUploadModal = ({ isOpen, onClose, onUploadSuccess }) => {
         setProcessingStep("Analyzing job fit...");
 
         const jobFitResult = await matchJDFromFile(
-          uploadedFile.fileUrl,
+          uploadedFile.fileId,
           jobDescription,
           "concise"
         );

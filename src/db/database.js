@@ -12,9 +12,14 @@ import { getAuth } from "firebase/auth";
 
 const auth = getAuth();
 
-export const createResume = async (resumeData) => {
+// expectedUid: the account a slow operation (like AI parsing) started for. If the user switched
+// accounts meanwhile, nothing is written, so one person's résumé never lands in another's account.
+export const createResume = async (resumeData, { expectedUid } = {}) => {
   const user = auth.currentUser;
   if (!user) return;
+  if (expectedUid && user.uid !== expectedUid) {
+    throw new Error("You switched accounts while this was running. Please try again.");
+  }
 
   const resumeRef = doc(db, "users", user.uid, "resume", "data");
   const classicSettingsRef = doc(
@@ -148,45 +153,24 @@ export const getStandardSettings = async () => {
 };
 
 // File upload management functions
+// `id` is the Cloudinary file ID; links are created on demand because résumés are private.
 export const saveUploadedFile = async (fileData) => {
   const user = auth.currentUser;
-  if (!user) return;
-
-  // Only store in user document uploadedResumes array (no subcollection)
-  const userRef = doc(db, "users", user.uid);
-
-  // Check if user document exists, if not create it
-  const userDoc = await getDoc(userRef);
-  if (!userDoc.exists()) {
-    // Create user document with initial data
-    await setDoc(userRef, {
-      uploadedResumes: [
-        {
-          id: fileData.fileId,
-          fileName: fileData.fileName,
-          fileUrl: fileData.fileUrl,
-          uploadedAt: new Date().toISOString(),
-          fileSize: fileData.fileSize,
-          fileType: fileData.fileType,
-          userId: user.uid,
-        },
-      ],
-      createdAt: serverTimestamp(),
-    });
-  } else {
-    // Update existing user document
-    await updateDoc(userRef, {
-      uploadedResumes: arrayUnion({
-        id: fileData.fileId,
-        fileName: fileData.fileName,
-        fileUrl: fileData.fileUrl,
-        uploadedAt: new Date().toISOString(),
-        fileSize: fileData.fileSize,
-        fileType: fileData.fileType,
-        userId: user.uid,
-      }),
-    });
+  // The file belongs to the account that uploaded it; never attach it to whoever is signed in now.
+  if (!user || user.uid !== fileData.userId) {
+    throw new Error("You were signed out during the upload. Please sign in and upload again.");
   }
+
+  const entry = {
+    id: fileData.fileId,
+    fileName: fileData.fileName,
+    uploadedAt: fileData.uploadedAt,
+    fileSize: fileData.fileSize,
+    fileType: fileData.fileType,
+    userId: user.uid,
+  };
+  // One atomic write, so two first uploads at once can't overwrite each other.
+  await setDoc(doc(db, "users", user.uid), { uploadedResumes: arrayUnion(entry) }, { merge: true });
 };
 
 // These functions are no longer needed since we're using only the uploadedResumes array
@@ -242,6 +226,7 @@ export const deleteUploadedResume = async (resumeId) => {
 };
 
 // User profile image management functions
+// Returns the photo URL it replaced, if any.
 export const updateUserProfileImage = async (imgUrl) => {
   const user = auth.currentUser;
   if (!user) return;
@@ -251,22 +236,29 @@ export const updateUserProfileImage = async (imgUrl) => {
 
     // Check if user document exists, if not create it
     const userDoc = await getDoc(userRef);
-    if (!userDoc.exists()) {
-      await setDoc(userRef, {
-        imgUrl,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await updateDoc(userRef, {
-        imgUrl,
-        updatedAt: serverTimestamp(),
-      });
-    }
+    const previousImgUrl = userDoc.exists() ? userDoc.data().imgUrl ?? null : null;
+    // Merge, so a résumé upload saved at the same moment is never erased.
+    await setDoc(
+      userRef,
+      { imgUrl, updatedAt: serverTimestamp(), ...(userDoc.exists() ? {} : { createdAt: serverTimestamp() }) },
+      { merge: true }
+    );
+    return previousImgUrl;
   } catch (error) {
     console.error("Error updating user profile image:", error);
     throw error;
   }
+};
+
+// Photo URLs currently saved on the profile and the résumé.
+export const getSavedPhotoUrls = async () => {
+  const user = auth.currentUser;
+  if (!user) return null;
+  const [profile, resume] = await Promise.all([
+    getDoc(doc(db, "users", user.uid)),
+    getDoc(doc(db, "users", user.uid, "resume", "data")),
+  ]);
+  return [profile, resume].map((snap) => (snap.exists() ? snap.data().imgUrl ?? null : null));
 };
 
 // Get user profile data including image URL

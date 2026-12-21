@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
@@ -38,10 +38,10 @@ import {
 } from "react-icons/fa";
 import { TbWorld } from "react-icons/tb";
 import showSuccessToast from "../Components/showSuccessToast";
-import { createResume, updateUserProfileImage } from "../db/database"; // 🔥 Firestore function
+import { createResume, getSavedPhotoUrls, updateUserProfileImage } from "../db/database"; // 🔥 Firestore function
 import { enhance } from "../utils/ai";
 import { FaWandMagicSparkles } from "react-icons/fa6"; // AI icon
-import { uploadProfileImage } from "../services/fileStorage";
+import { deleteReplacedPhoto, isCopiedPhoto, uploadProfileImage } from "../services/fileStorage";
 
 const steps = [
   "Personal Info",
@@ -81,6 +81,21 @@ const ResumeForm = () => {
     setAiLoadingField(null);
   };
 
+  // Copied photos the user replaced. Deleted only after the résumé is saved, because the
+  // saved résumé keeps pointing at the old photo until then.
+  const replacedPhotos = useRef(new Set());
+  const removeReplacedPhotos = async () => {
+    const candidates = [...replacedPhotos.current];
+    replacedPhotos.current.clear();
+    if (!candidates.length) return;
+    // Re-read what's saved right now, so a photo still in use (e.g. from another tab) is kept.
+    const inUse = await getSavedPhotoUrls().catch(() => null);
+    if (!inUse) return;
+    for (const url of candidates) {
+      if (!inUse.includes(url)) deleteReplacedPhoto(url);
+    }
+  };
+
   const handleImageUpload = async (event) => {
     const file = event.target.files[0];
     if (!file) return;
@@ -93,14 +108,18 @@ const ResumeForm = () => {
       reader.onload = (e) => setImagePreview(e.target.result);
       reader.readAsDataURL(file);
 
-      // Upload to Appwrite
+      // Upload to Cloudinary (replaces the previous photo)
       const uploadResult = await uploadProfileImage(file);
 
       // Update form data with image URL
-      setFormData((prev) => ({ ...prev, imgUrl: uploadResult.fileUrl }));
+      const previousResumePhoto = formData.imgUrl;
+      setFormData((prev) => ({ ...prev, imgUrl: uploadResult.imgUrl }));
 
       // Save to Firebase user profile
-      await updateUserProfileImage(uploadResult.fileUrl);
+      const previousProfilePhoto = await updateUserProfileImage(uploadResult.imgUrl);
+      for (const url of [previousResumePhoto, previousProfilePhoto]) {
+        if (isCopiedPhoto(url)) replacedPhotos.current.add(url);
+      }
 
       toast.success("Profile image uploaded successfully!");
     } catch (error) {
@@ -258,6 +277,7 @@ const ResumeForm = () => {
   const saveResumeToFirebase = async () => {
     try {
       await createResume(formData);
+      removeReplacedPhotos();
       setResume(formData);
       showSuccessToast("Resume saved successfully!");
       navigate("/resume");
@@ -1506,6 +1526,7 @@ const ResumeForm = () => {
               onClick={async () => {
                 try {
                   await createResume(formData);
+                  removeReplacedPhotos();
                   setResume(formData);
                   showSuccessToast("Resume saved successfully!");
                   navigate("/resume");
