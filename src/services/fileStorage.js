@@ -53,6 +53,43 @@ export async function getFileLink(fileId, { download = false } = {}) {
 }
 
 /**
+ * Opens the user's résumé in a new tab. The tab opens right away (so pop-up blockers allow it),
+ * then loads a private link that expires after 5 minutes.
+ * @param {string} fileId
+ */
+export async function openFile(fileId) {
+  const tab = window.open("", "_blank");
+  try {
+    const url = await getFileLink(fileId);
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = url;
+    } else {
+      window.location.assign(url);
+    }
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
+}
+
+/**
+ * Downloads the user's résumé through a private link that expires after 5 minutes.
+ * @param {string} fileId
+ * @param {string} fileName
+ */
+export async function downloadFile(fileId, fileName) {
+  const url = await getFileLink(fileId, { download: true });
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+/**
  * Deletes a résumé from storage. A file that's already gone counts as deleted.
  * @param {string} fileId
  */

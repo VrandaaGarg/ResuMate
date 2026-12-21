@@ -22,7 +22,7 @@ import { motion } from "framer-motion";
 import { useResumeData } from "../Contexts/ResumeDataContext";
 import { useAuth } from "../Contexts/AuthContext";
 import { getUserUploadedResumes, deleteUploadedResume } from "../db/database";
-import { deleteFile, getFileLink } from "../services/fileStorage";
+import { deleteFile, downloadFile, openFile } from "../services/fileStorage";
 import ResumeUploadModal from "../Components/ResumeUploadModal";
 import DeleteConfirmModal from "../Components/DeleteConfirmModal";
 import PdfActionsModal from "../Components/PdfActionsModal";
@@ -147,20 +147,11 @@ export default function Dashboard() {
     setPdfActionsModal({ isOpen: false, resume: null });
   };
 
-  // Handle view PDF. The tab opens right away (so pop-up blockers allow it),
-  // then loads a private link that expires after 5 minutes.
+  // Handle view PDF
   const handleViewPdf = async (resume) => {
-    const tab = window.open("", "_blank");
     try {
-      const url = await getFileLink(resume.id);
-      if (tab) {
-        tab.opener = null;
-        tab.location.href = url;
-      } else {
-        window.location.assign(url);
-      }
+      await openFile(resume.id);
     } catch (error) {
-      tab?.close();
       toast.error(error.message || "Could not open the file");
     }
   };
@@ -168,14 +159,7 @@ export default function Dashboard() {
   // Handle download PDF
   const handleDownloadPdf = async (resume) => {
     try {
-      const url = await getFileLink(resume.id, { download: true });
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = resume.fileName;
-      link.rel = "noopener";
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      await downloadFile(resume.id, resume.fileName);
       toast.success("Download started!");
     } catch (error) {
       console.error("Download error:", error);

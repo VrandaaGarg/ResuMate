@@ -28,6 +28,7 @@ import {
 } from "../db/database";
 import ResumeUploadModal from "../Components/ResumeUploadModal";
 import DeleteConfirmModal from "../Components/DeleteConfirmModal";
+import { deleteFile, downloadFile, openFile } from "../services/fileStorage";
 import toast from "react-hot-toast";
 
 const Profile = () => {
@@ -110,6 +111,8 @@ const Profile = () => {
 
     setIsDeleting(true);
     try {
+      // Storage first, so a failed delete never leaves a file the user can't see.
+      await deleteFile(deleteModal.resume.id);
       await deleteUploadedResume(deleteModal.resume.id);
       setUploadedResumes((prev) =>
         prev.filter((r) => r.id !== deleteModal.resume.id)
@@ -121,6 +124,23 @@ const Profile = () => {
       toast.error("Failed to delete resume");
     } finally {
       setIsDeleting(false);
+    }
+  };
+
+  const handleViewResume = async (resume) => {
+    try {
+      await openFile(resume.id);
+    } catch (error) {
+      toast.error(error.message || "Could not open the file");
+    }
+  };
+
+  const handleDownloadResume = async (resume) => {
+    try {
+      await downloadFile(resume.id, resume.fileName);
+      toast.success("Download started!");
+    } catch (error) {
+      toast.error(error.message || "Failed to download file");
     }
   };
 
@@ -413,6 +433,8 @@ const Profile = () => {
                 <ProfileResumeItem
                   key={resume.id}
                   resume={resume}
+                  onView={handleViewResume}
+                  onDownload={handleDownloadResume}
                   onDelete={handleDeleteResume}
                   index={index}
                 />
@@ -463,7 +485,7 @@ const Profile = () => {
 };
 
 // ProfileResumeItem Component
-const ProfileResumeItem = ({ resume, onDelete, index }) => {
+const ProfileResumeItem = ({ resume, onView, onDownload, onDelete, index }) => {
   const formatFileSize = (bytes) => {
     if (bytes === 0) return "0 Bytes";
     const k = 1024;
@@ -505,6 +527,7 @@ const ProfileResumeItem = ({ resume, onDelete, index }) => {
           {/* View Button */}
           <button
             title="View Resume"
+            onClick={() => onView(resume)}
             className="p-2 text-gray-400 hover:text-sky-600 rounded-lg hover:bg-sky-50 transition-colors"
           >
             <FaEye size={16} />
@@ -513,6 +536,7 @@ const ProfileResumeItem = ({ resume, onDelete, index }) => {
           {/* Download Button */}
           <button
             title="Download Resume"
+            onClick={() => onDownload(resume)}
             className="p-2 text-gray-400 hover:text-green-600 rounded-lg hover:bg-green-50 transition-colors"
           >
             <FaDownload size={16} />
