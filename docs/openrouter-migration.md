@@ -90,27 +90,10 @@ Backend code lives in `src/server`. Vite never imports it, so it isn't part of t
 - **API key:** needs the **Master Admin** role (Settings → API Keys). A Viewer key can read but every upload fails with `403 missing permissions (actions=["create"])`.
 - **Free plan:** files are capped at 10 MB. Private PDF links work without "Allow delivery of PDF and ZIP files" (checked live).
 
-## Moving old files from Appwrite (`npm run migrate:storage`)
+## Moving old files from Appwrite (done)
 
-Runs on a developer machine only. It reads `VITE_APPWRITE_*`, `APPWRITE_API_KEY` (`files.read` + `files.write` only), the `CLOUDINARY_*` values and `GOOGLE_APPLICATION_CREDENTIALS` (a Firebase service account JSON kept outside the repo) from `.env`. `firebase-admin` is a dev dependency, so it isn't in the Docker image.
+A one-off backfill ran on 21 Dec 2026 and was verified file by file (MD5): 134 files moved (42 résumés for 27 users, 4 profile photos, 88 files not linked to any account) and 49 Firestore links updated. The script was removed afterwards; it's in git history (commit `02b8743`) if ever needed.
 
-| Command | What it does |
-|---|---|
-| `npm run migrate:storage` | Dry run. Lists Appwrite, reads every Firestore document, prints the plan. Changes nothing. |
-| `npm run migrate:storage -- --apply` | Copies files, then switches each user's Firestore links in one transaction. |
-| `npm run migrate:storage -- --verify` | Re-downloads every Cloudinary copy and compares its MD5 with Appwrite's checksum; checks every migrated Firestore link. |
-| `npm run migrate:storage -- --cleanup-appwrite` | Lists the Appwrite files that are safe to delete. Deletes nothing. |
-| `npm run migrate:storage -- --cleanup-appwrite --confirm` | Deletes those files from Appwrite. |
-
-- **Where files go:**
-  - Résumés: private `resumate/resumes/<uid>/appwrite-<appwriteId>.<ext>`. The Firestore entry keeps its fields, drops `fileUrl` and gains `legacyAppwriteId`.
-  - Profile photos: public `resumate/avatars/<uid>/appwrite-<appwriteId>`. `users/{uid}.imgUrl` and `users/{uid}/resume/data.imgUrl` are updated.
-  - Files no account links to: private `resumate/orphans/appwrite-<appwriteId>.<ext>`.
-- **Safety:**
-  - Every download is checked against Appwrite's size and MD5, and every stored copy is read back and compared before Firestore changes.
-  - Copies never overwrite, so re-running is safe. Failed files leave that user's Firestore untouched and are retried on the next run.
-  - Cleanup deletes an Appwrite file only when no Firestore field links to it, every Cloudinary copy matches its MD5, and every Firestore link to its copy works.
-- **Output:** reports and a backup of every Firestore value changed go to `.migration/` (gitignored, owner-only).
-- **Fails closed:** `--verify` fails, and cleanup refuses to delete anything, while any file is not migrated, any copy or link is broken, or any problem or unknown Appwrite link is reported.
-- **Status (21 Dec 2026):** applied and verified: 134 files (42 résumés for 27 users, 4 photos, 88 unlinked), 49 Firestore links. Appwrite cleanup not run yet.
-- **Order at cutover:** deploy → `--apply` → `--verify` → check the app → `--cleanup-appwrite` → `--cleanup-appwrite --confirm` → delete the Appwrite API key.
+- Old résumés live at private `resumate/resumes/<uid>/appwrite-<appwriteId>.<ext>`. Their Firestore entries keep a `legacyAppwriteId` field.
+- Old photos live at public `resumate/avatars/<uid>/appwrite-<appwriteId>` and are deleted once the user saves a résumé with a new photo.
+- Files no account linked to are kept privately in `resumate/orphans/` (Media Library folder `Resumate/unlinked`).

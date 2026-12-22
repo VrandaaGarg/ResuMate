@@ -1,6 +1,4 @@
 .env
-# Storage migration reports and Firestore backups (contain user IDs)
-.migration/
 
 # Logs
 logs
