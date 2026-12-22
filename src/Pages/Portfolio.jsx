@@ -1,6 +1,6 @@
 // src/Pages/Portfolio.jsx
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useOutletContext } from "react-router-dom";
+import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import {
   HiMiniAdjustmentsHorizontal,
   HiMiniArrowDownOnSquare,
@@ -10,7 +10,6 @@ import {
   HiMiniArrowsPointingIn,
   HiMiniArrowsPointingOut,
   HiMiniCheck,
-  HiMiniCloudArrowUp,
   HiMiniComputerDesktop,
   HiMiniDevicePhoneMobile,
   HiMiniDeviceTablet,
@@ -19,7 +18,6 @@ import {
   HiMiniEye,
   HiMiniGlobeAlt,
   HiMiniLockClosed,
-  HiMiniPencilSquare,
   HiMiniXMark,
 } from "react-icons/hi2";
 import { usePortfolioDraft } from "../hooks/usePortfolioDraft";
@@ -28,6 +26,8 @@ import PageLoader from "../Components/Loaders/PageLoader";
 import Canvas from "../Components/Portfolio/Canvas";
 import PortfolioEditor from "../Components/Portfolio/PortfolioEditor";
 import PublishDialog from "../Components/Portfolio/PublishDialog";
+import StartOptions, { StartPanel } from "../Components/StartOptions";
+import ResumeUploadModal from "../Components/ResumeUploadModal";
 import ImportWebsiteDialog from "../Components/Portfolio/ImportWebsiteDialog";
 import UnsavedChangesDialog from "../Components/Portrait/UnsavedChangesDialog";
 import { useAuth } from "../Contexts/AuthContext";
@@ -124,6 +124,7 @@ function PortfolioPage() {
   const [publishOpen, setPublishOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
   const publishBtnRef = useRef(null);
   const discardBtnRef = useRef(null);
   const discardOpener = useRef(null);
@@ -267,8 +268,8 @@ function PortfolioPage() {
         canCreate={canCreate}
         creating={creating}
         onCreate={create}
-        onCheckAgain={retry}
         onImport={openImport}
+        onUpload={() => setUploadOpen(true)}
         importBtnRef={importBtnRef}
         source={source}
       />
@@ -280,11 +281,7 @@ function PortfolioPage() {
       <header className="pf-head">
         <div className="pf-head-copy">
           <h1 className="pf-title">Portfolio</h1>
-          {draft && preview ? (
-            <StatusPill status={status} />
-          ) : (
-            <p className="pf-subtitle">A one-page website built from your résumé.</p>
-          )}
+          {draft && preview && <StatusPill status={status} />}
         </div>
         {draft && preview && (
           <div className="pf-head-actions pf-head-buttons" aria-busy={Boolean(busy) || undefined}>
@@ -395,6 +392,8 @@ function PortfolioPage() {
           onViewPortfolio={viewImported}
         />
       )}
+      {/* Stays on this page: the new résumé is loaded, ready to turn into a portfolio. */}
+      <ResumeUploadModal isOpen={uploadOpen} onClose={() => setUploadOpen(false)} onCreated={retry} />
       <UnsavedChangesDialog {...guardDialog} portfolio />
     </div>
   );
@@ -476,95 +475,74 @@ function DiscardDialog({ busy, problem, live, onConfirm, onClose }) {
 
 /* ───────── First visit ───────── */
 
-function Onboarding({ canCreate, creating, onCreate, onCheckAgain, onImport, importBtnRef, source }) {
+function Onboarding({ canCreate, creating, onCreate, onImport, onUpload, importBtnRef, source }) {
   const name = (canCreate && source?.name?.trim()) || "";
   const role = (canCreate && source?.professionalTitle?.trim()) || "";
-
-  const importButton = (
-    <button
-      ref={importBtnRef}
-      type="button"
-      className="ws-btn pf-btn pf-import-start"
-      onClick={onImport}
-      disabled={creating}
-      aria-haspopup="dialog"
-    >
-      <HiMiniArrowDownOnSquare aria-hidden="true" />
-      Import from a website
-    </button>
+  const art = <Miniature name={name} role={role} />;
+  const privacy = (
+    <p className="start-note" id="pf-privacy">
+      <HiMiniLockClosed aria-hidden="true" />
+      Private until you publish.
+    </p>
   );
 
+  if (!canCreate) {
+    return (
+      <StartOptions
+        id="pf-intro-title"
+        forPortfolio
+        onUpload={onUpload}
+        onImport={onImport}
+        importRef={importBtnRef}
+        className="pf-enter"
+        art={art}
+        footer={privacy}
+      />
+    );
+  }
+
   return (
-    <section className="pf-panel pf-intro pf-enter" aria-labelledby="pf-intro-title" aria-busy={creating || undefined}>
-      <div className="pf-intro-copy">
-        <p className="pf-eyebrow">{canCreate ? "Ready to create" : "Get started"}</p>
-        <h2 className="pf-intro-title" id="pf-intro-title">
-          {canCreate ? "Turn your résumé into a website" : "Start from your résumé or website"}
-        </h2>
-        <p className="pf-lede">
-          {canCreate
-            ? "Your saved résumé is laid out as a clean one-page site that reads well on any screen. Empty sections are left out."
-            : "Build your portfolio from a saved résumé, or import a website you already have. You review what we find before anything is saved."}
-        </p>
-
-        <div className="pf-actions">
-          {canCreate ? (
-            <>
-              <button
-                type="button"
-                className="ws-btn ws-primary pf-btn pf-create"
-                onClick={onCreate}
-                disabled={creating}
-                aria-describedby="pf-privacy"
-              >
-                {creating ? <span className="pf-spinner" aria-hidden="true" /> : null}
-                {creating ? "Creating draft…" : "Create portfolio"}
-                {!creating && <HiMiniArrowRight aria-hidden="true" className="pf-create-arrow" />}
-              </button>
-              {importButton}
-            </>
-          ) : (
-            <>
-              <Link to="/resume-form" className="ws-btn ws-primary pf-btn">
-                <HiMiniPencilSquare aria-hidden="true" />
-                Write résumé
-              </Link>
-              {importButton}
-            </>
-          )}
-        </div>
-        {!canCreate && (
-          <p className="pf-hint" id="pf-check-hint">
-            Have a résumé file?{" "}
-            <Link to="/dashboard" state={{ openUpload: true }} className="pf-hint-link">
-              <HiMiniCloudArrowUp aria-hidden="true" />
-              Import a file
-            </Link>
-            <span className="pf-hint-sep" aria-hidden="true">
-              ·
-            </span>
-            Saved it in another tab?{" "}
-            <button type="button" className="pf-hint-link" onClick={onCheckAgain}>
-              <HiMiniArrowPath aria-hidden="true" />
-              Check again
-            </button>
-          </p>
-        )}
-        <p className="sr-only" role="status">
-          {creating ? "Creating your portfolio draft" : ""}
-        </p>
-
-        <p className="pf-privacy" id="pf-privacy">
-          <HiMiniLockClosed aria-hidden="true" />
-          <span>
-            <strong>Private by default.</strong> Creating saves a snapshot of your résumé as a draft. Only you can see
-            this draft until you publish it.
-          </span>
-        </p>
+    <StartPanel
+      id="pf-intro-title"
+      title={
+        <>
+          Turn your résumé into a <em>website</em>
+        </>
+      }
+      lede="Create a draft you can edit separately from your résumé."
+      className="pf-enter"
+      busy={creating}
+      art={art}
+      footer={privacy}
+    >
+      <div className="pf-actions">
+        <button
+          type="button"
+          className="ws-btn ws-primary pf-btn pf-create"
+          onClick={onCreate}
+          disabled={creating}
+          aria-describedby="pf-privacy"
+        >
+          {creating ? <span className="pf-spinner" aria-hidden="true" /> : null}
+          {creating ? "Creating draft…" : "Create portfolio"}
+          {!creating && <HiMiniArrowRight aria-hidden="true" className="pf-create-arrow" />}
+        </button>
+        <button
+          ref={importBtnRef}
+          type="button"
+          className="ws-btn pf-btn"
+          onClick={onImport}
+          disabled={creating}
+          aria-haspopup="dialog"
+        >
+          <HiMiniArrowDownOnSquare aria-hidden="true" />
+          Import from a website
+        </button>
       </div>
-
-      <Miniature name={name} role={role} />
-    </section>
+      <p className="sr-only" role="status">
+        {creating ? "Creating your portfolio draft" : ""}
+      </p>
+    </StartPanel>
   );
 }
 

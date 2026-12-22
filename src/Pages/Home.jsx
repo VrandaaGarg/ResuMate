@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   HiArrowRight, HiArrowUpTray, HiCheckCircle, HiChevronDown, HiChevronLeft,
-  HiChevronRight, HiDocumentText, HiSparkles, HiSquares2X2, HiXMark,
+  HiChevronRight, HiDocumentText, HiGlobeAlt, HiSparkles, HiSquares2X2, HiXMark,
 } from "react-icons/hi2";
 import { useAuth } from "../Contexts/AuthContext";
 import TemplatePreview from "../Components/Portrait/TemplatePreview";
@@ -23,16 +23,17 @@ const samples = Object.fromEntries(layouts.map(({ id, accentColor }) => [
 ]));
 const wrap = index => (index + layouts.length) % layouts.length;
 
-function Start({ upload = false, template }) {
+function Start({ upload = false, website = false, template }) {
   const { user } = useAuth();
-  const destination = upload ? "/dashboard" : template ? "/resume" : "/resume-form";
-  const state = user ? { openUpload: upload } : { next: upload ? "/dashboard?upload=1" : "/resume-form" };
+  const destination = upload ? "/dashboard" : website ? "/portfolio" : template ? "/resume" : "/resume-form";
+  const state = user ? { openUpload: upload, openImport: website }
+    : { next: upload ? "/dashboard?upload=1" : website ? "/portfolio?import=1" : "/resume-form" };
   return (
-    <Link className={`lp-btn${upload ? " lp-outline" : ""}`} to={user ? destination : "/signup"}
+    <Link className={`lp-btn${upload || website ? " lp-outline" : ""}`} to={user ? destination : "/signup"}
       state={state} onClick={() => {
         if (template) writePreference("selectedTemplate", template.id);
       }}>
-      {upload ? <><HiArrowUpTray />Import résumé</> : <>
+      {upload ? <><HiArrowUpTray />Import résumé</> : website ? <><HiGlobeAlt />Use my website</> : <>
         {template ? `Use ${template.name}` : "Build my résumé"} <HiArrowRight />
       </>}
     </Link>
@@ -128,7 +129,7 @@ function Gallery() {
 const steps = [
   {
     title: "Start with what you have",
-    text: "Import a résumé or follow the guided builder through your experience, education and skills.",
+    text: "Import a résumé, link your existing portfolio website, or follow the guided builder through your experience, education and skills.",
     icon: HiDocumentText, label: "Work experience",
     example: <><strong>Lead Product Designer</strong>Northline Studio · 2023 – Present<hr />Redesigned onboarding after talking to customers.</>,
   },
@@ -180,6 +181,7 @@ function Tools() {
 
 const questions = [
   ["Can I upload my current résumé?", "Yes. Choose Import résumé and sign in or create an account. Uploading a PDF, DOC, DOCX or TXT file leaves your editable résumé intact. Choosing Create resume replaces it with the imported résumé and opens the designer."],
+  ["Can I start from my existing portfolio website?", "Yes. Choose Use my website, paste the link and review what ResuMate finds. You can use it to create a résumé, a portfolio or both. Nothing is saved until you confirm, and your portfolio stays private until you publish it."],
   ["Can I change templates after writing?", "Yes. Switch layouts in Design & export without retyping your content. Check the preview to see how your sections fit."],
   ["Do I need a profile photo?", "No. Every template lets you hide the portrait, show initials, use your profile picture or choose a separate image for your résumé."],
   ["Does an ATS check guarantee an interview?", "No. The check flags potential issues. Employers use different screening criteria, so use the feedback as a guide and keep every claim accurate."],
@@ -204,8 +206,8 @@ export default function Home() {
             <path d="M2 14Q104 -9 291 9Q306 12 293 13Q134 3 7 17Q0 18 2 14Z" />
           </svg>
         </em></h1>
-        <p>Turn your experience into a tailored résumé with guided writing, AI suggestions and a job match check.</p>
-        <div className="lp-actions"><Start /><Start upload /></div>
+        <p>Turn your experience into a tailored résumé and a portfolio site. Write it here, upload a file or link a website you already have.</p>
+        <div className="lp-actions"><Start /><Start upload /><Start website /></div>
       </div>
       <Gallery />
     </div>

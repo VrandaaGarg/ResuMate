@@ -221,10 +221,11 @@ export function watchProfile(uid, onChange, onError) {
     if (!current()) return;
     unsubscribe = onSnapshot(doc(db, "users", uid), (snapshot) => {
       if (!current()) return;
-      const { imgUrl, uploadedResumes } = snapshot.data() ?? {};
+      const { imgUrl, uploadedResumes, portfolioDraft } = snapshot.data() ?? {};
       onChange({
         photo: typeof imgUrl === "string" ? imgUrl : "",
         uploads: Array.isArray(uploadedResumes) ? uploadedResumes : [],
+        hasPortfolio: portfolioDraft != null,
       });
     }, fail);
   }).catch(fail);

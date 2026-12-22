@@ -48,13 +48,6 @@
     letter-spacing: -0.03em;
     color: var(--pf-ink);
   }
-  .pf-subtitle {
-    margin: 2px 0 0;
-    font-size: 14px;
-    line-height: 20px;
-    color: var(--ws-muted);
-    text-wrap: pretty;
-  }
   .pf-head-actions {
     display: flex;
     flex-wrap: wrap;
@@ -286,71 +279,17 @@
     }
   }
 
-  /* ───────── Onboarding ───────── */
-  .pf-intro {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    overflow: hidden;
-  }
-  @media (min-width: 900px) {
-    .pf-intro {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-    }
-  }
-  .pf-intro-copy {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    min-width: 0;
-    padding: 24px 20px;
-  }
-  @media (min-width: 768px) {
-    .pf-intro-copy {
-      justify-content: center;
-      padding: 40px;
-    }
-  }
-  .pf-eyebrow {
-    margin: 0 0 10px;
-    font-size: 12px;
-    line-height: 16px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--ws-teal);
-  }
-  .pf-intro-title {
-    margin: 0;
-    max-width: 18ch;
-    font-size: 26px;
-    line-height: 30px;
-    font-weight: 650;
-    letter-spacing: -0.035em;
-    color: var(--pf-ink);
-    text-wrap: balance;
-  }
-  @media (min-width: 768px) {
-    .pf-intro-title {
-      font-size: 32px;
-      line-height: 36px;
-    }
-  }
-  .pf-lede {
-    margin: 12px 0 0;
-    max-width: 46ch;
-    font-size: 15px;
-    line-height: 23px;
-    color: var(--ws-muted);
-    text-wrap: pretty;
-  }
+  /* ───────── Onboarding (saved résumé → portfolio); the shell is .start in workspace.css ───────── */
   .pf-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: 24px;
+    margin-top: 20px;
+  }
+  .pf-actions .pf-btn {
+    height: 40px;
   }
   .pf-create {
-    height: 40px;
     padding: 0 16px 0 18px;
   }
   .pf-create-arrow {
@@ -364,84 +303,9 @@
     opacity: 0.85;
     cursor: progress;
   }
-  .pf-hint {
-    margin: 10px 0 0;
-    font-size: 13px;
-    line-height: 19px;
-    color: var(--ws-muted);
-  }
-  .pf-actions + .pf-hint {
-    margin-top: 14px;
-  }
-  /* Quiet inline actions inside the onboarding hint. */
-  /* Inline (not inline-flex) so the label shares the sentence baseline. */
-  .pf-hint-link {
-    display: inline;
-    white-space: nowrap;
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--ws-teal-ink);
-    font: inherit;
-    font-weight: 600;
-    text-decoration: underline;
-    text-decoration-color: var(--ws-mint-line);
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 3px;
-    cursor: pointer;
-    outline: none;
-    transition: text-decoration-color var(--ws-dur) var(--pf-ease);
-  }
-  /* Preflight makes svg a block; keep the icon on the link's line. */
-  .pf-hint-link svg {
-    display: inline-block;
-    width: 14px;
-    height: 14px;
-    margin-right: 4px;
-    vertical-align: -2px;
-    color: var(--ws-teal);
-  }
-  .pf-hint-link:hover {
-    text-decoration-color: currentColor;
-  }
-  .pf-hint-link:focus-visible {
-    box-shadow: var(--ws-ring);
-  }
-  /* The separator becomes an empty block: each hint gets its own line. */
-  .pf-hint-sep {
-    display: block;
-    height: 0;
-    overflow: hidden;
-  }
-  .pf-actions .pf-btn {
-    height: 40px;
-  }
-  .pf-privacy {
-    display: flex;
-    gap: 8px;
-    max-width: 50ch;
-    margin: 24px 0 0;
-    padding-top: 16px;
-    border-top: 1px solid var(--pf-hair);
-    font-size: 13px;
-    line-height: 19px;
-    color: var(--ws-muted);
-  }
-  .pf-privacy svg {
-    flex: none;
-    width: 14px;
-    height: 14px;
-    margin-top: 2.5px;
-    color: var(--ws-teal);
-  }
-  .pf-privacy strong {
-    font-weight: 600;
-    color: var(--pf-ink);
-  }
 
   /* Miniature: a bespoke Canvas page in petrol & off-white, from the résumé's own name and title only.
-     Ink, page and hairlines are scoped here so the surrounding workspace stays neutral. */
+     Sits in .start-art; ink, page and hairlines are scoped here so the workspace stays neutral. */
   .pf-mini {
     --pf-ink: #14282c;
     --pf-petrol: #1d5662;
@@ -450,29 +314,14 @@
     --pf-hair-strong: rgba(20, 40, 44, 0.16);
     --pf-shadow: 0 1px 2px rgba(20, 40, 44, 0.05), 0 16px 36px -22px rgba(20, 40, 44, 0.3);
     position: relative;
-    display: flex;
-    align-items: flex-end;
-    min-height: 260px;
-    padding: 28px 0 0 20px;
-    background: var(--pf-stage);
-    border-top: 1px solid var(--pf-hair);
-    overflow: hidden;
-  }
-  @media (min-width: 900px) {
-    .pf-mini {
-      min-height: 360px;
-      padding: 44px 0 0 40px;
-      border-top: 0;
-      border-left: 1px solid var(--pf-hair);
-    }
+    width: min(100%, 264px);
+    padding: 0 22px 22px 0;
   }
   .pf-mini-page {
     display: flex;
     flex-direction: column;
-    width: min(100%, 460px);
-    min-height: 100%;
-    padding: 16px 22px 28px;
-    border-radius: 8px 0 0 0;
+    padding: 12px 16px 18px;
+    border-radius: 8px;
     background: var(--pf-page);
     box-shadow: 0 0 0 1px var(--pf-hair), var(--pf-shadow);
     animation: pf-rise 420ms var(--pf-ease) both;
@@ -501,8 +350,8 @@
   .pf-mini-hero {
     display: flex;
     align-items: center;
-    gap: 18px;
-    padding: 24px 0 22px;
+    gap: 12px;
+    padding: 16px 0 14px;
   }
   .pf-mini-hero-text {
     display: flex;
@@ -516,8 +365,8 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
-    font-size: 24px;
-    line-height: 1.08;
+    font-size: 18px;
+    line-height: 1.1;
     font-weight: 560;
     letter-spacing: -0.03em;
     color: var(--pf-ink);
@@ -541,7 +390,7 @@
   }
   .pf-sketch {
     flex: none;
-    width: 104px;
+    width: 68px;
     height: auto;
     aspect-ratio: 120 / 84;
     border-radius: 3px;
@@ -586,24 +435,17 @@
   }
   .pf-mini-phone {
     position: absolute;
-    right: 16px;
-    bottom: -14px;
+    right: 0;
+    bottom: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    width: 108px;
-    padding: 12px 11px 26px;
+    gap: 5px;
+    width: 92px;
+    padding: 10px 9px 16px;
     border-radius: 14px;
     background: var(--pf-page);
     box-shadow: 0 0 0 1px var(--pf-hair-strong), var(--pf-shadow);
     animation: pf-rise 420ms 90ms var(--pf-ease) both;
-  }
-  @media (min-width: 900px) {
-    .pf-mini-phone {
-      right: 24px;
-      bottom: 28px;
-      width: 120px;
-    }
   }
   .pf-mini-phone b {
     margin: 0 0 6px;
@@ -616,7 +458,7 @@
   }
   .pf-mini-phone .pf-mini-name {
     margin-bottom: 4px;
-    font-size: 15px;
+    font-size: 12px;
   }
   @keyframes pf-rise {
     from {
@@ -1338,8 +1180,7 @@
   @media (forced-colors: active) {
     .pf-edit-toggle:focus-visible,
     .pf-editor-close:focus-visible,
-    .pf-problem-x:focus-visible,
-    .pf-hint-link:focus-visible {
+    .pf-problem-x:focus-visible {
       outline: 2px solid Highlight;
       outline-offset: 2px;
     }

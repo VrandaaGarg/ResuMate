@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useBlocker, useOutletContext } from "react-router-dom";
 import { useAuth } from "../Contexts/AuthContext";
+import { useResumeData } from "../Contexts/ResumeDataContext";
+import { getResumeData } from "../db/database";
 import { createPortfolioDraft, loadPortfolio, PortfolioError, updatePortfolio } from "../db/portfolio";
 import { deletePortfolioImages, deleteUnsavedImages, uploadPortfolioImage } from "../services/fileStorage";
-import { portfolioImages, visiblePortfolio } from "../utils/portfolio";
+import { portfolioIdentity, portfolioImages, visiblePortfolio } from "../utils/portfolio";
 import { mergePortfolio } from "../utils/websiteImport";
 
 const initial = {
@@ -26,6 +28,7 @@ function portfolioError(error, action) {
 
 export function usePortfolioDraft() {
   const { user } = useAuth();
+  const { setResume } = useResumeData();
   const uid = user.uid;
   const [state, setState] = useState({ ...initial, uid });
   const [uploading, setUploading] = useState(false);
@@ -85,6 +88,27 @@ export function usePortfolioDraft() {
   const dirty = useMemo(() => draft !== saved && JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved]);
   const preview = useMemo(() => draft && visiblePortfolio(draft, uid), [draft, uid]);
   const canCreate = Boolean(current.source);
+
+  // Pick up a first résumé saved in another tab without interrupting an import.
+  useEffect(() => {
+    if (current.loading || current.error || draft || canCreate) return;
+    let cancelled = false;
+    const canRefresh = () => !cancelled && !document.hidden && !pending.current &&
+      !document.querySelector('dialog[open], [aria-modal="true"]');
+    async function refresh() {
+      if (!canRefresh()) return;
+      const resume = await getResumeData().catch(() => null);
+      const source = portfolioIdentity(resume);
+      if (!source.name || !canRefresh()) return;
+      setResume(resume);
+      setState((prev) => prev === current ? { ...prev, source } : prev);
+    }
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [current, draft, canCreate, setResume]);
 
   useEffect(() => {
     if (latest.current) latest.current.saved = saved;

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import toast from "react-hot-toast";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { HiArrowLeft, HiArrowRight, HiBolt, HiCheck, HiEye, HiEyeSlash, HiPlus, HiTrash, HiXMark } from "react-icons/hi2";
 import { FaSpinner } from "react-icons/fa6";
 import { useResumeData } from "../Contexts/ResumeDataContext";
@@ -367,6 +367,7 @@ const RichField = ({
 
 const ResumeFormInner = ({ uid }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   // The full record, hidden details included; the context's `resume` is the visible-only version.
   const { fullResume: resume, setResume } = useResumeData();
 
@@ -643,7 +644,7 @@ const ResumeFormInner = ({ uid }) => {
       if (!sameAccount()) return;
       setResume(data);
       showSuccessToast("Resume saved successfully!");
-      if (mountedRef.current) navigate("/resume");
+      if (mountedRef.current) navigate(location.state?.next === "/portfolio" ? "/portfolio" : "/resume");
     } catch (err) {
       console.error("Resume save error:", err?.message);
       if (!sameAccount()) return;

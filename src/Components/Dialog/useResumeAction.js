@@ -19,7 +19,8 @@ const SUBMIT_LABELS = {
   jobMatching: "Analyze job fit",
 };
 
-const useResumeAction = ({ onDone }) => {
+// onCreated replaces the usual move to the designer once a résumé is saved.
+const useResumeAction = ({ onDone, onCreated }) => {
   const navigate = useNavigate();
   const { resume, setResume } = useResumeData();
   const [running, setRunning] = useState(null);
@@ -83,7 +84,8 @@ const useResumeAction = ({ onDone }) => {
         release();
         toast.success("Resume created successfully!");
         onDone();
-        navigate("/resume");
+        if (onCreated) onCreated();
+        else navigate("/resume");
       } else if (action === "checkATS") {
         const atsData = await checkATSFromUpload(fileId);
         if (!isCurrent()) return release();

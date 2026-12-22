@@ -6,7 +6,7 @@
 
 The landing page and account forms share a warm paper background, dark ink, teal actions and Lato text. Use italic serif accents sparingly in display headings. Use the shared `Brand` mark and solid icons across routes. Only the landing page has the full public navigation and footer.
 
-Use fictional sample data for public template previews. Selecting a template writes `selectedTemplate` through `writePreference`. Signed-in visitors go to the designer. Guests go to signup with `state.next` set to `/resume-form`. Import links use `/dashboard?upload=1` as the authentication destination; `goToNext` converts it to dashboard state so the upload dialog opens.
+Use fictional sample data for public template previews. Selecting a template writes `selectedTemplate` through `writePreference`. Signed-in visitors go to the designer. Guests go to signup with `state.next` set to `/resume-form`. Import links use `/dashboard?upload=1` as the authentication destination; `goToNext` converts it to dashboard state so the upload dialog opens. Website links use `/portfolio?import=1` the same way.
 
 `AccountMenu` uses the profile photo supplied by `ProfileProvider`, with initials as a fallback. The subscription follows the signed-in account and supplies the uploaded file list too. Keep the account photo, résumé photo and each template’s custom image independent.
 

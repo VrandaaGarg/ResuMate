@@ -2,6 +2,16 @@
 
 Signed-in users open **My portfolio** at `/portfolio`. A draft starts as a one-time copy of the saved résumé or from an imported website. Edits to either copy leave the other unchanged. Only website import uses AI; editing and publishing never do.
 
+## Getting started
+
+Accounts without a résumé see the same three choices on **Overview**, **Design & export** and **My portfolio** (`StartOptions.jsx`):
+
+- **Upload a document:** choose a PDF, DOC, DOCX or TXT file and confirm **Create resume**. From **My portfolio**, the page then offers **Create portfolio**. Otherwise, the designer opens.
+- **Use my portfolio website:** review the imported details and choose where to add them. New accounts start with both the résumé and portfolio selected.
+- **Enter details manually:** opens the résumé form. When opened from **My portfolio**, saving returns there.
+
+Once a résumé is saved, the designer and **Overview** offer **Create portfolio** until a draft exists. Returning to an empty **My portfolio** tab checks for a résumé saved in another tab. On the landing page, **Use my website** sends guests to signup with `state.next` set to `/portfolio?import=1`, and the import opens after sign-in. **Get started** leads to **Overview**.
+
 ## Editing
 
 1. Choose **Edit**. Under **Content**, edit the profile, links, projects, experience, skills, education, awards and certifications. **Profile → Portrait** starts with the résumé snapshot. Choose **Use profile photo** if available, upload a custom image, hide it or remove it from the portfolio. The arrow controls reorder sections and individual entries.

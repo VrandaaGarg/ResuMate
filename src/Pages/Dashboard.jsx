@@ -1,7 +1,7 @@
 // src/Pages/Dashboard.jsx
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { HiArrowDownOnSquare, HiArrowDownTray, HiArrowTopRightOnSquare, HiChartBar, HiCheck, HiChevronRight, HiClipboardDocumentCheck, HiCloudArrowUp, HiDocumentArrowDown, HiDocumentText, HiGlobeAlt, HiPencilSquare, HiPlus, HiSquares2X2, HiTrash } from "react-icons/hi2";
+import { HiArrowDownOnSquare, HiArrowDownTray, HiArrowTopRightOnSquare, HiChartBar, HiCheck, HiChevronRight, HiClipboardDocumentCheck, HiCloudArrowUp, HiDocumentArrowDown, HiDocumentText, HiGlobeAlt, HiPencilSquare, HiSquares2X2, HiTrash } from "react-icons/hi2";
 import toast from "react-hot-toast";
 import { useResumeData } from "../Contexts/ResumeDataContext";
 import { useAuth } from "../Contexts/AuthContext";
@@ -14,6 +14,7 @@ import { usePortraitSettings } from "../hooks/usePortraitSettings";
 import useWorkspaceLoading from "../hooks/useWorkspaceLoading";
 import TemplatePreview from "../Components/Portrait/TemplatePreview.jsx";
 import PageLoader from "../Components/Loaders/PageLoader";
+import StartOptions from "../Components/StartOptions";
 import ResumeUploadModal from "../Components/ResumeUploadModal";
 import DeleteConfirmModal from "../Components/DeleteConfirmModal";
 import PdfActionsModal from "../Components/PdfActionsModal";
@@ -81,7 +82,7 @@ export default function Dashboard() {
   const portrait = usePortraitSettings(templateId);
   const template = templates.find((t) => t.id === templateId);
 
-  const { uploads, loading: loadingResumes } = useAccountProfile();
+  const { uploads, hasPortfolio, loading: loadingResumes } = useAccountProfile();
   const uploadedResumes = sortRecent(uploads);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, resume: null });
@@ -141,6 +142,99 @@ export default function Dashboard() {
     }
   };
 
+  const filesPanel = (
+    <section className="ws-panel" aria-labelledby="dash-files">
+      <div className="dash-panel-head">
+        <h2 className="ws-section-title" id="dash-files">
+          Recent files
+        </h2>
+        <div className="dash-panel-tools">
+          {uploadedResumes.length > 0 && (
+            <Link to="/profile" className="ws-btn ws-ghost">
+              View all
+            </Link>
+          )}
+          <button
+            type="button"
+            className="ws-icon-btn"
+            onClick={openUpload}
+            aria-label="Upload a file"
+            title="Upload a file"
+          >
+            <HiCloudArrowUp aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {loadingResumes ? (
+        <PageLoader fullScreen={false} compact label="Loading files" />
+      ) : uploadedResumes.length === 0 ? (
+        <div className="dash-empty">
+          <span className="dash-empty-icon" aria-hidden="true">
+            <HiDocumentText />
+          </span>
+          <p>Files you upload appear here, ready to view, analyse or import.</p>
+          <button type="button" className="ws-btn" onClick={openUpload}>
+            <HiCloudArrowUp aria-hidden="true" />
+            Upload a file
+          </button>
+        </div>
+      ) : (
+        <ul className="dash-list">
+          {uploadedResumes.map((file) => (
+            <li key={file.id} className="dash-file">
+              <button
+                type="button"
+                className="dash-file-main"
+                onClick={() => setPdfActionsModal({ isOpen: true, resume: file })}
+              >
+                <span className="dash-file-icon" aria-hidden="true">
+                  <HiDocumentText />
+                </span>
+                <span style={{ minWidth: 0 }}>
+                  <span className="dash-file-name">{file.fileName}</span>
+                  <span className="dash-file-meta">
+                    {formatFileSize(file.fileSize)} · {formatDate(file.uploadedAt)}
+                  </span>
+                  <span className="sr-only">, open actions</span>
+                </span>
+              </button>
+              <div className="dash-file-actions">
+                <button
+                  type="button"
+                  className="ws-icon-btn dash-optional"
+                  onClick={() => handleViewPdf(file)}
+                  aria-label={`Open ${file.fileName}`}
+                  title="Open"
+                >
+                  <HiArrowTopRightOnSquare aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="ws-icon-btn"
+                  onClick={() => handleDownloadPdf(file)}
+                  aria-label={`Download ${file.fileName}`}
+                  title="Download"
+                >
+                  <HiArrowDownTray aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="ws-icon-btn ws-danger"
+                  onClick={() => setDeleteModal({ isOpen: true, resume: file })}
+                  aria-label={`Delete ${file.fileName}`}
+                  title="Delete"
+                >
+                  <HiTrash aria-hidden="true" />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+
   const checks = contentChecks(resume);
   const doneCount = checks.filter((c) => c.done).length;
 
@@ -151,86 +245,62 @@ export default function Dashboard() {
           <h1 className="ws-title">
             {firstName ? (
               <>
-                Welcome back, <span className="ws-accent">{firstName}</span>
+                {hasResume ? "Welcome back" : "Welcome"}, <span className="ws-accent">{firstName}</span>
               </>
             ) : (
               "Overview"
             )}
           </h1>
-          <p className="ws-subtitle">
-            {hasResume ? "Your résumé, designs and files in one place." : "Set up your résumé to get started."}
-          </p>
+          {hasResume && <p className="ws-subtitle">Your résumé, designs and files in one place.</p>}
         </div>
       </header>
 
-      <section className="ws-panel dash-hero" aria-labelledby="dash-current">
-        <div className="dash-head">
-          <p className="dash-eyebrow">{hasResume ? "Current résumé" : "No résumé yet"}</p>
-          <h2 className="dash-name" id="dash-current">
-            {hasResume ? resume.name : "Start your résumé"}
-          </h2>
-          {hasResume && hasText(resume.professionalTitle) && <p className="dash-role">{resume.professionalTitle}</p>}
-        </div>
+      {hasResume ? (
+        <section className="ws-panel dash-hero" aria-labelledby="dash-current">
+          <div className="dash-head">
+            <p className="dash-eyebrow">Current résumé</p>
+            <h2 className="dash-name" id="dash-current">
+              {resume.name}
+            </h2>
+            {hasText(resume.professionalTitle) && <p className="dash-role">{resume.professionalTitle}</p>}
+          </div>
 
-        <div className="dash-actions">
-          {hasResume ? (
-            <>
-              <Link to="/resume-form" className="ws-btn ws-primary">
-                <HiPencilSquare aria-hidden="true" />
-                Edit content
-              </Link>
-              <Link to="/resume" className="ws-btn">
-                <HiDocumentArrowDown aria-hidden="true" />
-                Design &amp; export
-              </Link>
-              <Link to="/templates" className="ws-btn ws-ghost">
-                <HiSquares2X2 aria-hidden="true" />
-                Change template
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link to="/resume-form" className="ws-btn ws-primary">
-                <HiPlus aria-hidden="true" />
-                Create résumé
-              </Link>
-              <button type="button" className="ws-btn" onClick={openUpload}>
-                <HiCloudArrowUp aria-hidden="true" />
-                Import a file
-              </button>
-              <Link to="/templates" className="ws-btn ws-ghost">
-                <HiSquares2X2 aria-hidden="true" />
-                Browse templates
-              </Link>
-            </>
-          )}
-        </div>
+          <div className="dash-actions">
+            <Link to="/resume-form" className="ws-btn ws-primary">
+              <HiPencilSquare aria-hidden="true" />
+              Edit content
+            </Link>
+            <Link to="/resume" className="ws-btn">
+              <HiDocumentArrowDown aria-hidden="true" />
+              Design &amp; export
+            </Link>
+            <Link to="/templates" className="ws-btn ws-ghost">
+              <HiSquares2X2 aria-hidden="true" />
+              Change template
+            </Link>
+          </div>
 
-        <div className="dash-stage">
-          {!hasResume && <span className="dash-sample">Sample</span>}
-          <div className="dash-paper">
-            <TemplatePreview
-              templateId={templateId}
-              resume={hasResume ? resume : undefined}
-              settings={hasResume && !portrait.loading && !portrait.error ? portrait.settings : undefined}
-              profileUrl={hasResume ? portrait.profileUrl : undefined}
-              eager
-            />
-            {hasResume && (
+          <div className="dash-stage">
+            <div className="dash-paper">
+              <TemplatePreview
+                templateId={templateId}
+                resume={resume}
+                settings={!portrait.loading && !portrait.error ? portrait.settings : undefined}
+                profileUrl={portrait.profileUrl}
+                eager
+              />
               <Link
                 to="/resume"
                 className="dash-paper-link"
                 aria-label={`Open the ${template?.name} design to customise and export`}
               />
-            )}
+            </div>
+            <span className="dash-caption">
+              <span className="dash-swatch" style={{ background: template?.accentColor }} aria-hidden="true" />
+              {template?.name} · A4
+            </span>
           </div>
-          <span className="dash-caption">
-            <span className="dash-swatch" style={{ background: template?.accentColor }} aria-hidden="true" />
-            {template?.name} · A4
-          </span>
-        </div>
 
-        {hasResume ? (
           <div className="dash-body">
             <dl className="dash-meta">
               <div>
@@ -261,208 +331,118 @@ export default function Dashboard() {
               </ul>
             </div>
           </div>
-        ) : (
-          <div className="dash-body">
-            <p className="dash-lede">
-              Write it here, or import an existing file and let ResuMate fill in the details. Your chosen design,{" "}
-              <strong style={{ color: "var(--ws-text)" }}>{template?.name}</strong>, is ready when you are.
-            </p>
-            <ol className="dash-steps">
-              <li>
-                <span>
-                  <strong>Add your details</strong> — contact, experience, education and skills.
-                </span>
-              </li>
-              <li>
-                <span>
-                  <strong>Pick a design</strong> — switch templates any time without retyping.
-                </span>
-              </li>
-              <li>
-                <span>
-                  <strong>Export</strong> — download a print-ready PDF.
-                </span>
-              </li>
-            </ol>
-          </div>
-        )}
-      </section>
+        </section>
+      ) : (
+        <StartOptions
+          id="dash-start"
+          onUpload={openUpload}
+          art={
+            <div className="start-paper">
+              <TemplatePreview templateId={templateId} eager />
+            </div>
+          }
+        />
+      )}
 
-      <section className="ws-panel dash-portfolio" aria-labelledby="dash-portfolio">
-        <span className="dash-portfolio-art" aria-hidden="true">
-          <span className="dash-portfolio-screen">
-            <i />
-            <i />
-            <i />
+      {(hasResume || hasPortfolio) && (
+        <section className="ws-panel dash-portfolio" aria-labelledby="dash-portfolio">
+          <span className="dash-portfolio-art" aria-hidden="true">
+            <span className="dash-portfolio-screen">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className="dash-portfolio-phone" />
           </span>
-          <span className="dash-portfolio-phone" />
-        </span>
-        <div className="dash-portfolio-text">
-          <p className="dash-eyebrow">Portfolio</p>
-          <h2 className="ws-section-title" id="dash-portfolio">
-            Your résumé as a web page
-          </h2>
-          <p className="dash-portfolio-desc">
-            {hasResume
-              ? "Turn it into a one-page site, customize its content and look, then publish it when you’re ready."
-              : "Once your résumé is ready, turn it into a one-page site you can customize and publish."}
-          </p>
-        </div>
-        <Link to="/portfolio" className="ws-btn dash-portfolio-action">
-          <HiGlobeAlt aria-hidden="true" />
-          Open portfolio
-        </Link>
-      </section>
-
-      <div className="dash-grid">
-        <section className="ws-panel" aria-labelledby="dash-tools">
-          <div className="dash-panel-head">
-            <h2 className="ws-section-title" id="dash-tools">
-              Tools
+          <div className="dash-portfolio-text">
+            <p className="dash-eyebrow">Portfolio</p>
+            <h2 className="ws-section-title" id="dash-portfolio">
+              {hasPortfolio ? "Your portfolio site" : "Your résumé as a web page"}
             </h2>
+            <p className="dash-portfolio-desc">
+              {hasPortfolio
+                ? "Edit its content and look, or manage what’s published."
+                : "Turn it into a site in one step, customize its content and look, then publish it when you’re ready."}
+            </p>
           </div>
-          <ul className="dash-list">
-            <li>
-              <Link to="/job-fit-analyzer" className="dash-tool">
-                <span className="dash-tool-icon" aria-hidden="true">
-                  <HiChartBar />
-                </span>
-                <span className="dash-tool-text">
-                  <span className="dash-tool-title">Job fit analyzer</span>
-                  <span className="dash-tool-desc">Compare your résumé with a job description.</span>
-                </span>
-                <HiChevronRight className="dash-tool-chev" aria-hidden="true" />
-              </Link>
-            </li>
-            <li>
-              <Link to="/ats-checker" className="dash-tool">
-                <span className="dash-tool-icon" aria-hidden="true">
-                  <HiClipboardDocumentCheck />
-                </span>
-                <span className="dash-tool-text">
-                  <span className="dash-tool-title">ATS check</span>
-                  <span className="dash-tool-desc">See how applicant tracking systems read it.</span>
-                </span>
-                <HiChevronRight className="dash-tool-chev" aria-hidden="true" />
-              </Link>
-            </li>
-            <li>
-              <button type="button" className="dash-tool" onClick={openUpload}>
-                <span className="dash-tool-icon" aria-hidden="true">
-                  <HiCloudArrowUp />
-                </span>
-                <span className="dash-tool-text">
-                  <span className="dash-tool-title">Import a résumé</span>
-                  <span className="dash-tool-desc">Upload a file to analyse or turn into your résumé.</span>
-                </span>
-                <HiChevronRight className="dash-tool-chev" aria-hidden="true" />
-              </button>
-            </li>
-            <li>
-              <Link to="/portfolio" state={{ openImport: true }} className="dash-tool">
-                <span className="dash-tool-icon" aria-hidden="true">
-                  <HiArrowDownOnSquare />
-                </span>
-                <span className="dash-tool-text">
-                  <span className="dash-tool-title">Import from a website</span>
-                  <span className="dash-tool-desc">Turn an existing site into your portfolio or résumé.</span>
-                </span>
-                <HiChevronRight className="dash-tool-chev" aria-hidden="true" />
-              </Link>
-            </li>
-          </ul>
+          <Link to="/portfolio" className="ws-btn dash-portfolio-action">
+            <HiGlobeAlt aria-hidden="true" />
+            {hasPortfolio === false && hasResume ? "Create portfolio" : "Open portfolio"}
+          </Link>
         </section>
+      )}
 
-        <section className="ws-panel" aria-labelledby="dash-files">
-          <div className="dash-panel-head">
-            <h2 className="ws-section-title" id="dash-files">
-              Recent files
-            </h2>
-            <div className="dash-panel-tools">
-              {uploadedResumes.length > 0 && (
-                <Link to="/profile" className="ws-btn ws-ghost">
-                  View all
-                </Link>
-              )}
-              <button type="button" className="ws-icon-btn" onClick={openUpload} aria-label="Upload a file" title="Upload a file">
-                <HiCloudArrowUp aria-hidden="true" />
-              </button>
+      {hasResume ? (
+        <div className="dash-grid">
+          <section className="ws-panel" aria-labelledby="dash-tools">
+            <div className="dash-panel-head">
+              <h2 className="ws-section-title" id="dash-tools">
+                Tools
+              </h2>
             </div>
-          </div>
-
-          {loadingResumes ? (
-            <PageLoader fullScreen={false} compact label="Loading files" />
-          ) : uploadedResumes.length === 0 ? (
-            <div className="dash-empty">
-              <span className="dash-empty-icon" aria-hidden="true">
-                <HiDocumentText />
-              </span>
-              <p>Files you upload appear here, ready to view, analyse or import.</p>
-              <button type="button" className="ws-btn" onClick={openUpload}>
-                <HiCloudArrowUp aria-hidden="true" />
-                Upload a file
-              </button>
-            </div>
-          ) : (
             <ul className="dash-list">
-              {uploadedResumes.map((file) => (
-                <li key={file.id} className="dash-file">
-                  <button
-                    type="button"
-                    className="dash-file-main"
-                    onClick={() => setPdfActionsModal({ isOpen: true, resume: file })}
-                  >
-                    <span className="dash-file-icon" aria-hidden="true">
-                      <HiDocumentText />
-                    </span>
-                    <span style={{ minWidth: 0 }}>
-                      <span className="dash-file-name">{file.fileName}</span>
-                      <span className="dash-file-meta">
-                        {formatFileSize(file.fileSize)} · {formatDate(file.uploadedAt)}
+              <li>
+                <Link to="/job-fit-analyzer" className="dash-tool">
+                  <span className="dash-tool-icon" aria-hidden="true">
+                    <HiChartBar />
+                  </span>
+                  <span className="dash-tool-text">
+                    <span className="dash-tool-title">Job fit analyzer</span>
+                    <span className="dash-tool-desc">Compare your résumé with a job description.</span>
+                  </span>
+                  <HiChevronRight className="dash-tool-chev" aria-hidden="true" />
+                </Link>
+              </li>
+              <li>
+                <Link to="/ats-checker" className="dash-tool">
+                  <span className="dash-tool-icon" aria-hidden="true">
+                    <HiClipboardDocumentCheck />
+                  </span>
+                  <span className="dash-tool-text">
+                    <span className="dash-tool-title">ATS check</span>
+                    <span className="dash-tool-desc">See how applicant tracking systems read it.</span>
+                  </span>
+                  <HiChevronRight className="dash-tool-chev" aria-hidden="true" />
+                </Link>
+              </li>
+              {hasResume && (
+                <>
+                  <li>
+                    <button type="button" className="dash-tool" onClick={openUpload}>
+                      <span className="dash-tool-icon" aria-hidden="true">
+                        <HiCloudArrowUp />
                       </span>
-                      <span className="sr-only">, open actions</span>
-                    </span>
-                  </button>
-                  <div className="dash-file-actions">
-                    <button
-                      type="button"
-                      className="ws-icon-btn dash-optional"
-                      onClick={() => handleViewPdf(file)}
-                      aria-label={`Open ${file.fileName}`}
-                      title="Open"
-                    >
-                      <HiArrowTopRightOnSquare aria-hidden="true" />
+                      <span className="dash-tool-text">
+                        <span className="dash-tool-title">Import a résumé</span>
+                        <span className="dash-tool-desc">Upload a file to analyse or turn into your résumé.</span>
+                      </span>
+                      <HiChevronRight className="dash-tool-chev" aria-hidden="true" />
                     </button>
-                    <button
-                      type="button"
-                      className="ws-icon-btn"
-                      onClick={() => handleDownloadPdf(file)}
-                      aria-label={`Download ${file.fileName}`}
-                      title="Download"
-                    >
-                      <HiArrowDownTray aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="ws-icon-btn ws-danger"
-                      onClick={() => setDeleteModal({ isOpen: true, resume: file })}
-                      aria-label={`Delete ${file.fileName}`}
-                      title="Delete"
-                    >
-                      <HiTrash aria-hidden="true" />
-                    </button>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                  <li>
+                    <Link to="/portfolio" state={{ openImport: true }} className="dash-tool">
+                      <span className="dash-tool-icon" aria-hidden="true">
+                        <HiArrowDownOnSquare />
+                      </span>
+                      <span className="dash-tool-text">
+                        <span className="dash-tool-title">Import from a website</span>
+                        <span className="dash-tool-desc">Turn an existing site into your portfolio or résumé.</span>
+                      </span>
+                      <HiChevronRight className="dash-tool-chev" aria-hidden="true" />
+                    </Link>
+                  </li>
+                </>
+              )}
             </ul>
-          )}
-        </section>
-      </div>
+          </section>
 
-      <ResumeUploadModal
-        isOpen={isUploadModalOpen}
-        onClose={() => setIsUploadModalOpen(false)}
-      />
+          {filesPanel}
+        </div>
+      ) : (
+        uploadedResumes.length > 0 && filesPanel
+      )}
+
+      <ResumeUploadModal isOpen={isUploadModalOpen} onClose={() => setIsUploadModalOpen(false)} />
       <DeleteConfirmModal
         isOpen={deleteModal.isOpen}
         onClose={closeDeleteModal}
