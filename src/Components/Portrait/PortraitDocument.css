@@ -649,19 +649,10 @@
   padding: calc(64 * var(--u) + var(--my)) calc(var(--pd-margin) * var(--u) + var(--mx)) calc(48 * var(--u) + var(--my)) calc(56 * var(--u) + var(--column-gap, 0px) / 2);
 }
 
+/* The timeline is a background, not a positioned box, so it stays inside the page margins when entries split. */
 .pd-tpl-azure .pd-main .pd-entries {
-  position: relative;
   padding-left: calc(24 * var(--u));
-}
-
-.pd-tpl-azure .pd-main .pd-entries::before {
-  content: "";
-  position: absolute;
-  top: 0.55em;
-  bottom: 0.3em;
-  left: calc(4 * var(--u));
-  width: calc(1.5 * var(--u));
-  background: var(--accent);
+  background: linear-gradient(var(--accent), var(--accent)) calc(4 * var(--u)) 0.55em / calc(1.5 * var(--u)) calc(100% - 0.85em) no-repeat;
 }
 
 .pd-tpl-azure .pd-main .pd-entry {

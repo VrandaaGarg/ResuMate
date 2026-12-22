@@ -204,9 +204,13 @@
   font-size: 0.92em;
 }
 
-/* Left column: dates in their own column, then a dot-and-rule timeline beside each entry. */
+/*
+ * Left column: dates in their own column, then a dot-and-rule timeline beside each entry. The rule is a background,
+ * not a positioned box, so it stays inside the page margins when an entry splits.
+ */
 .pd-tpl-ember .pd-col--left .pd-entry {
   position: relative;
+  background: linear-gradient(var(--ink), var(--ink)) calc(var(--dcol) + 1.75 * var(--u)) 0.75em / calc(1.5 * var(--u)) calc(100% - 0.75em) no-repeat;
   display: grid;
   grid-template-columns: var(--dcol) minmax(0, 1fr);
   column-gap: var(--dgap);
@@ -235,21 +239,10 @@
   margin-top: 0.4em;
 }
 
-.pd-tpl-ember .pd-col--left .pd-entry::before,
 .pd-tpl-ember .pd-col--left .pd-entry::after {
   content: "";
   position: absolute;
   background: var(--ink);
-}
-
-.pd-tpl-ember .pd-col--left .pd-entry::before {
-  top: 0.75em;
-  bottom: 0;
-  left: calc(var(--dcol) + 1.75 * var(--u));
-  width: calc(1.5 * var(--u));
-}
-
-.pd-tpl-ember .pd-col--left .pd-entry::after {
   top: calc(0.75em - 3.5 * var(--u));
   left: calc(var(--dcol) - 1 * var(--u));
   width: calc(7 * var(--u));

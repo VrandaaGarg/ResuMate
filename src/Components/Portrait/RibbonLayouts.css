@@ -873,7 +873,7 @@
   break-inside: avoid;
 }
 
-.paged-resume .pd-tpl-crest .pd-col--right .pd-entry--meta-below :is(.pd-entry__row, .pd-entry__when-below) {
+.paged-resume .pd-tpl-crest .pd-col--right .pd-entry--meta-below :is(.pd-entry__row, .pd-entry__when-below, .pd-entry__detail, .pd-entry__links) {
   break-after: auto;
 }
 

@@ -6,9 +6,9 @@ import "./PagedResume.css";
 const PAGE_W = 794;
 const PAGE_H = 1122;
 // Entries taller than this may split across sheets; shorter ones move whole.
-const LONG_ENTRY = 300;
+const LONG_ENTRY = 120;
 // Sections shorter than this stay on one sheet.
-const SHORT_SECTION = 170;
+const SHORT_SECTION = 120;
 
 const isTransparent = (color) => !color || color === "transparent" || /rgba\(.*,\s*0\)$/.test(color);
 

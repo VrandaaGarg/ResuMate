@@ -469,6 +469,8 @@
   grid-column: 1;
   grid-row: 1 / 3;
   align-self: center;
+  /* A percentage width here would let the photo's natural size stretch the auto column and crush the name. */
+  width: var(--size);
   margin: calc(12 * var(--u) + var(--my)) 0 calc(12 * var(--u)) calc(var(--pad) + 36 * var(--u));
   box-shadow: 0 0 0 calc(4 * var(--u)) #f4f4f4;
 }
