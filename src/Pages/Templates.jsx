@@ -1,111 +1,151 @@
-import React from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
-import { FaRegClock, FaStar } from "react-icons/fa";
-import { WiStars } from "react-icons/wi";
+import { AnimatePresence, motion as Motion, useReducedMotion } from "framer-motion";
+import { HiArrowRight, HiCamera, HiCheck } from "react-icons/hi2";
+import { FaFont } from "react-icons/fa6";
+import TemplatePreview from "../Components/Portrait/TemplatePreview.jsx";
+import { templates } from "../utils/portrait.js";
+import { readPreference, writePreference } from "../utils/workspacePreferences";
+import "../Components/Portrait/editor-ui.css";
+
+const FILTERS = [
+  { id: "all", label: "All", test: () => true },
+  { id: "portrait", label: "Portrait first", test: (t) => t.photoDefault },
+  { id: "text", label: "Text first", test: (t) => !t.photoDefault },
+];
+
+const EASE = [0.2, 0, 0, 1];
 
 export default function Templates() {
   const navigate = useNavigate();
+  const reduceMotion = useReducedMotion();
+  const [filter, setFilter] = useState("all");
+  const [current] = useState(() => readPreference("selectedTemplate"));
 
-  const Template = [
-    {
-      id: 1,
-      name: "Sidebar Template",
-      image: "/sidebar.jpg",
-      description: "A clean and modern template for a professional look.",
-      badge: "Popular",
-      badgeColor: "bg-gradient-to-r from-sky-500 to-cyan-400",
-    },
-    {
-      id: 2,
-      name: "Classic Template",
-      image: "/classic.jpg",
-      description: "A classic design that is timeless and effective.",
-      badge: "Timeless",
-      badgeColor: "bg-gradient-to-r from-green-500 to-emerald-400",
-    },
-    {
-      id: 3,
-      name: "Standard Template",
-      image: "/standard.jpg",
-      description: "A Standard layout that stands out from the crowd.",
-      badge: "Standard",
-      badgeColor: "bg-gradient-to-r from-blue-500 to-pink-400",
-    },
-  ];
+  const visible = useMemo(() => templates.filter(FILTERS.find((f) => f.id === filter).test), [filter]);
+
+  const choose = (id) => {
+    writePreference("selectedTemplate", id);
+    navigate("/resume");
+  };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="flex flex-col pt-10 py-5 pb-14 md:py-10 md:pb-32 items-center justify-center min-h-[60vh] text-center p-6 bg-gradient-to-br from-white via-sky-50 to-white "
-    >
-      <div className="py-7">
-        <div className="inline-flex items-center gap-2 bg-white/60 backdrop-blur-sm border border-white/40 rounded-full px-4 py-1.5 mb-3 shadow-lg">
-          <FaStar className="text-yellow-500 text-xs" />
-          <span className="text-[10px] md:text-xs font-medium text-slate-700">
-            Resume Templates
-          </span>
+    <div className="ed-root ws-page">
+      <header className="ws-header">
+        <div className="min-w-0 max-w-xl">
+          <h1 className="ws-title">Templates</h1>
+          <p className="ws-subtitle">
+            {templates.length} live layouts shown with sample content. Pick one, then tune the photo, type, colour and sections.
+          </p>
         </div>
 
-        <h1 className="text-2xl  md:text-4xl font-bold text-gray-800 mb-4">
-          Choose Your Perfect Resume Template
-        </h1>
-      </div>
-
-      <div className="grid sm:grid-cols-1 md:grid-cols-3 gap-8 md:px-20">
-        {Template.map((temp, index) => (
-          <motion.div
-            key={temp.id}
-            initial={{ opacity: 0, y: 40 }}
-            whileHover={{ scale: 1.03 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2 }}
-            viewport={{ once: true }}
-            className="group relative bg-white/80 rounded-md backdrop-blur-sm border border-white/20  shadow-lg hover:shadow-2xl transition-all duration-500 overflow-hidden"
-          >
-            {/* Badge */}
-            <div
-              className={`absolute top-4 right-4 ${temp.badgeColor} text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg z-10`}
-            >
-              {temp.badge}
-            </div>
-
-            {/* Template Image */}
-            <div className="relative overflow-hidden rounded-md mb-4 group-hover:transform transition-transform duration-500">
-              {" "}
-              <img
-                src={temp.image}
-                alt={temp.name}
-                className="w-full h-72 md:h-96 relative object-cover"
-                loading="lazy"
-              />
-              <motion.button
+        <div role="radiogroup" aria-label="Filter by default presentation" className="ed-seg w-full auto-cols-auto sm:w-auto">
+          {FILTERS.map((f) => {
+            const active = f.id === filter;
+            return (
+              <button
+                key={f.id}
                 type="button"
-                aria-label={`Try the ${temp.name} template`}
-                onClick={() => navigate("/resume")}
-                whileTap={{ scale: 0.98 }}
-                className="absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 px-2 md:px-3 py-2 md:py-2.5 rounded-full bg-gradient-to-r from-sky-500 to-sky-700 shadow-lg hover:shadow-xl text-white font-semibold text-base transition-all duration-300 cursor-pointer"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setFilter(f.id)}
+                className="ed-seg-opt ed-focus whitespace-nowrap px-2.5 sm:px-3.5"
               >
-                <WiStars className="text-sm md:text-xl" />
-                <span className="text-sm md:text-base">Try This</span>
-              </motion.button>
-              <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />{" "}
-            </div>
+                {f.label}
+                <span
+                  className={`hidden text-[12px] tabular-nums min-[400px]:inline ${active ? "text-[#0f766e]" : "text-[#57666a]"}`}
+                >
+                  {templates.filter(f.test).length}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </header>
 
-            <div className="space-y-2 p-4">
-              <h3 className="text-xl font-bold text-gray-900 group-hover:text-sky-600 transition-colors">
-                {temp.name}
-              </h3>
-              <p className="text-sm text-gray-600 leading-relaxed">
-                {temp.description}
-              </p>
-            </div>
+      <p className="-mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] leading-5 text-[#57666a]">
+        <span className="ed-chip">
+          <HiCamera aria-hidden="true" /> Portrait first
+        </span>
+        <span>starts with a photo.</span>
+        <span className="ed-chip">
+          <FaFont aria-hidden="true" /> Text first
+        </span>
+        <span>starts without. Every layout can add or hide one.</span>
+      </p>
 
-            {/* Decorative Elements */}
-          </motion.div>
-        ))}
-      </div>
-    </motion.div>
+      <Motion.ul
+        layout={!reduceMotion}
+        className="grid grid-cols-1 gap-x-6 gap-y-8 min-[560px]:grid-cols-2 xl:grid-cols-3"
+      >
+        <AnimatePresence mode="popLayout" initial={false}>
+          {visible.map((t, i) => {
+            const inUse = current === t.id;
+            return (
+              <Motion.li
+                key={t.id}
+                layout={!reduceMotion}
+                initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? undefined : { opacity: 0 }}
+                transition={{ duration: 0.18, ease: EASE, delay: reduceMotion ? 0 : Math.min(i, 5) * 0.025 }}
+                className="flex min-w-0 flex-col"
+              >
+                {/* Visual card; the overlay button below is the only interactive element. */}
+                <div className="ed-card relative">
+                  <div className="ed-card-frame">
+                    <div className="ed-card-sheet">
+                      <TemplatePreview templateId={t.id} />
+                    </div>
+                  </div>
+                  <span aria-hidden="true" className="ed-card-cta pointer-events-none absolute inset-x-0 bottom-7 flex justify-center">
+                    <span className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#132326] px-3 text-[13px] font-bold text-white">
+                      Use template <HiArrowRight />
+                    </span>
+                  </span>
+                  {inUse && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-5 top-5 inline-flex items-center gap-1 rounded-md bg-[#0f766e] px-2 py-0.5 text-[12px] font-bold leading-5 text-white"
+                    >
+                      <HiCheck /> In use
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => choose(t.id)}
+                    aria-label={`Use the ${t.name} template${inUse ? " (in use)" : ""}`}
+                    className="ed-card-hit ed-focus absolute inset-0 z-[1] cursor-pointer rounded-xl"
+                  />
+                </div>
+
+                <div className="mt-3 flex items-start justify-between gap-3 px-0.5">
+                  <div className="min-w-0">
+                    <h2 className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[15px] font-bold leading-[22px] text-[#132326]">
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 shrink-0 rounded-full ring-1 ring-black/10"
+                        style={{ backgroundColor: t.accentColor || "#8a979a" }}
+                      />
+                      {t.name}
+                      {t.original && <span className="ed-eyebrow">Original</span>}
+                    </h2>
+                    <p className="mt-0.5 text-[13px] leading-[19px] text-[#57666a]">{t.description}</p>
+                  </div>
+                  <span className="ed-chip mt-0.5 shrink-0">
+                    {t.photoDefault ? <HiCamera aria-hidden="true" /> : <FaFont aria-hidden="true" />}
+                    <span className="sr-only min-[400px]:not-sr-only">{t.photoDefault ? "Portrait first" : "Text first"}</span>
+                  </span>
+                </div>
+              </Motion.li>
+            );
+          })}
+        </AnimatePresence>
+      </Motion.ul>
+
+      {visible.length === 0 && (
+        <p className="ws-panel px-6 py-10 text-center text-sm text-[#57666a]">No templates match this filter yet.</p>
+      )}
+    </div>
   );
 }

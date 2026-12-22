@@ -1,0 +1,115 @@
+/*
+ * Design-control overrides. Imported last by PortraitDocument.jsx. Every rule is keyed to a data attribute
+ * that designStyles() only emits for customised controls, so untouched settings keep each template exact.
+ * Properties use !important because they must beat both template rules and the body font selectors
+ * (`.pd-page[data-font] *`), which are !important themselves.
+ *
+ * Surfaces painted with the accent colour (dark sidebars) remap heading/divider ink through
+ * --pd-heading-ink and --pd-divider-line; templates opt a region in with `.pd-surface-accent`
+ * (or the selectors below) and soft accent bands with `.pd-surface-soft`.
+ */
+
+/* ───────────── Accent surfaces ───────────── */
+.pd-surface-accent,
+.pd-page:is(.pd-tpl-sidebar, .pd-tpl-evergreen) .pd-side {
+  --pd-heading-ink: var(--heading-color-on-accent, var(--heading-color));
+  --pd-divider-line: var(--divider-color-on-accent, color-mix(in srgb, currentColor 45%, transparent));
+}
+
+.pd-surface-soft,
+.pd-page.pd-tpl-evergreen .pd-main .pd-h {
+  --pd-heading-ink: var(--heading-color-on-soft, var(--heading-color));
+}
+
+/* Tinted paper (designStyles checks --heading-color-on-paper at 4.5:1). */
+.pd-page:is(.pd-tpl-dusk, .pd-tpl-parchment),
+.pd-page.pd-tpl-mocha .pd-col--left {
+  --pd-heading-ink: var(--heading-color-on-paper, var(--heading-color));
+}
+
+/* ───────────── Section headings ───────────── */
+.pd-page[data-heading-font="serif"] :is(.pd-h, .pd-h *) {
+  font-family: var(--font-serif) !important;
+}
+
+.pd-page[data-heading-font="sans"] :is(.pd-h, .pd-h *) {
+  font-family: var(--font-sans) !important;
+}
+
+.pd-page[data-heading-font="mono"] :is(.pd-h, .pd-h *) {
+  font-family: var(--font-mono) !important;
+}
+
+.pd-page[data-heading-weight] .pd-h {
+  font-weight: var(--heading-weight) !important;
+}
+
+.pd-page[data-heading-case] .pd-h {
+  text-transform: var(--heading-case) !important;
+}
+
+/* Wide tracking belongs to capitals; mixed and lower case read better set close. */
+.pd-page:is([data-heading-case="none"], [data-heading-case="capitalize"], [data-heading-case="lowercase"]) .pd-h {
+  letter-spacing: 0.02em !important;
+}
+
+.pd-page[data-heading-color] .pd-h {
+  color: var(--pd-heading-ink, var(--heading-color)) !important;
+}
+
+/* Icons follow the (contrast-checked) heading colour, e.g. Azure. Axis icons sit on dark badges and stay white. */
+.pd-page[data-heading-color]:not(.pd-tpl-axis) .pd-h .pd-h__icon {
+  color: inherit !important;
+}
+
+/* ───────────── Section dividers ─────────────
+ * A customised divider replaces every template section separator (heading underlines, rules between
+ * sections, Classic's flanking rules). Header rules, column rules and timelines are left alone.
+ */
+.pd-page[data-divider] {
+  --pd-divider-line: var(--divider-color, var(--accent));
+}
+
+.pd-page[data-divider] .pd-sec {
+  border-top: 0 !important;
+  border-bottom: 0 !important;
+}
+
+.pd-page[data-divider].pd-tpl-classic .pd-h::before,
+.pd-page[data-divider].pd-tpl-classic .pd-h::after {
+  content: none;
+}
+
+.pd-page[data-divider] .pd-h {
+  border-top: 0 !important;
+  border-bottom: var(--divider-width, 1px) var(--divider-style, solid) var(--pd-divider-line) !important;
+}
+
+.pd-page[data-divider]:not([data-divider="none"]) .pd-h {
+  padding-bottom: 0.42em;
+}
+
+/* Evergreen's heading is a filled band; keep it balanced and let the rule sit beneath it. */
+.pd-page[data-divider]:not([data-divider="none"]).pd-tpl-evergreen .pd-main .pd-h {
+  padding-bottom: 0.28em;
+}
+
+/* ───────────── Column width and gap ───────────── */
+/* A wide portrait never spills out of a narrowed side column. */
+.pd-page[data-columns] :is(.pd-side, .pd-col--left) .pd-photo {
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* Prism's cut-paper header assumes a 36% rail; extend its white paper to the shifted rail edge. */
+.pd-page[data-columns].pd-tpl-prism .pd-col--left::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(36% + var(--column-shift, 0%));
+  height: calc(118 * var(--u));
+  background: #fff;
+  pointer-events: none;
+}

@@ -42,11 +42,10 @@ We've been busy cooking up some awesome new features to make your job hunt even 
 
 ## 🖼️ Templates Included
 
-- **Classic Template:** Traditional and formal, suitable for all industries.
-- **Sidebar Template:** Stylish left-sidebar layout with color accent, perfect for modern resumes.
-- **Standard Template:** Clean and minimal for broad, professional applications.
+- **With photo:** Amber, Azure, Carbon, Crest, Ember, Essential, Evergreen, Executive, Gild, Harbor, Mocha, Prestige, Prism, Saffron, Tide and Vector.
+- **Without photo:** Axis, Classic, Dusk, Editorial, Facet, Folio, Linen, Mist, Parchment, Press, Sidebar, Slate and Standard.
 
-Switch between templates anytime with instant live preview!
+Search all 29 layouts by name in the template dropdown. Each layout supports optional portraits, independent design settings and a live A4 preview. See the [template guide](docs/resume-templates.md) for customization and PDF export.
 
 ---
 
@@ -59,12 +58,12 @@ Switch between templates anytime with instant live preview!
 | Animations         | [Framer Motion](https://www.framer.com/motion/)                     |
 | Authentication     | [Firebase Auth](https://firebase.google.com/products/auth)          |
 | Database           | [Firebase Database](https://firebase.google.com/products/firestore) |
-| File Storage       | [Appwrite](https://appwrite.io/)                                    |
+| File Storage       | [Cloudinary](https://cloudinary.com/) (private résumés, signed links) |
 | State Management   | React Context API                                                   |
-| AI Engine          | OpenAI API (for resume optimization,ATS check & feedback)           |
+| AI Engine          | [OpenRouter](https://openrouter.ai/) with Anthropic Claude Sonnet 5.5 |
 | PDF Download       | [react-to-print](https://www.npmjs.com/package/react-to-print)      |
 | Color Picker       | react-color (optional for user theme customization)                 |
-| Hosting            | [Vercel](https://vercel.com/)                                       |
+| Hosting            | Docker on [Coolify](https://coolify.io/) (Express serves the app and API) |
 
 ---
 
@@ -95,6 +94,7 @@ Ready to build the resume of your dreams?
 git clone https://github.com/VrandaaGarg/resumate.git
 cd resumate
 npm install
+cp .env.example .env   # then add OPENROUTER_API_KEY, the CLOUDINARY_* values and the Firebase values
 npm run dev
 ```
 

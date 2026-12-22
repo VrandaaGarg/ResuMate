@@ -1,0 +1,125 @@
+/* Auth routes (/login, /signup, ...): shell and brand header (.pub-*).
+   Same layer order as Tailwind so page utilities can still override these. */
+@layer theme, base, components, utilities;
+
+:root {
+  --pub-ink: #132326;
+  --pub-muted: #57666a;
+  --pub-line: #e3e9e9;
+  --pub-surface: #f6f8f8;
+  --pub-panel: #ffffff;
+  --pub-ring: 0 0 0 3px rgba(15, 118, 110, 0.28);
+  --pub-paper: #fcfbf8;
+  --pub-header: 72px;
+  --pub-font: "Lato", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@layer components {
+  .pub-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--pub-paper);
+    color: var(--pub-ink);
+    font-family: var(--pub-font);
+    -webkit-font-smoothing: antialiased;
+  }
+  .pub-main {
+    flex: 1 0 auto;
+    min-width: 0;
+  }
+  .pub-main:focus {
+    outline: none;
+  }
+
+  .pub-skip {
+    position: absolute;
+    left: 12px;
+    top: -60px;
+    z-index: 70;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--pub-panel);
+    color: var(--pub-ink);
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: var(--pub-ring);
+  }
+  .pub-skip:focus {
+    top: 12px;
+  }
+
+  .pub-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(252, 251, 248, 0.88);
+    -webkit-backdrop-filter: saturate(160%) blur(10px);
+    backdrop-filter: saturate(160%) blur(10px);
+    border-bottom: 1px solid rgba(19, 35, 38, 0.06);
+  }
+  .pub-header a:focus-visible {
+    outline: none;
+    box-shadow: var(--pub-ring);
+  }
+
+  .pub-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    /* Same measure as the landing bar (.lp-width). */
+    width: min(1160px, 89%);
+    height: var(--pub-header);
+    margin: 0 auto;
+  }
+
+  .pub-home {
+    display: inline-flex;
+    align-items: center;
+    margin-left: -6px;
+    padding: 6px;
+    border-radius: 10px;
+    text-decoration: none;
+  }
+
+  .pub-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    margin-left: auto;
+    margin-right: -10px;
+    padding: 0 12px;
+    border-radius: 10px;
+    color: var(--pub-muted);
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .pub-back:hover {
+    color: var(--pub-ink);
+    background: #eef6f3;
+  }
+  .pub-back svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  /* Short laptops: a slimmer bar leaves room for the sign-up form. */
+  @media (min-width: 1024px) and (max-height: 820px) {
+    :root {
+      --pub-header: 64px;
+    }
+  }
+  @media (max-width: 400px) {
+    .pub-bar {
+      width: calc(100% - 28px);
+    }
+    .pub-bar .rm-brand {
+      --rm-brand-mark: 30px;
+      --rm-brand-text: 19px;
+    }
+  }
+}

@@ -1,22 +1,55 @@
 // src/Layouts/HomeLayout.jsx
-import { Outlet } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import { HiArrowLeft } from "react-icons/hi2";
 import Navbar from "../Components/Navbar";
 import Footer from "../Components/Footer";
-import { motion } from "framer-motion";
+import Brand from "../Components/Brand";
+import "./landing.css";
+import "./public.css";
+
+// Auth routes (/login, /signup, ...): brand header with a way home, no footer.
+const AuthLayout = () => (
+  <div className="pub-shell">
+    <a
+      href="#main"
+      className="pub-skip"
+      onClick={(e) => {
+        e.preventDefault();
+        document.getElementById("main")?.focus();
+      }}
+    >
+      Skip to content
+    </a>
+    <header className="pub-header">
+      <div className="pub-bar">
+        <Link to="/" className="pub-home" aria-label="ResuMate home">
+          <Brand size="lg" />
+        </Link>
+        <Link to="/" className="pub-back">
+          <HiArrowLeft aria-hidden="true" />
+          Back to home
+        </Link>
+      </div>
+    </header>
+
+    <main id="main" className="pub-main" tabIndex={-1}>
+      <Outlet />
+    </main>
+  </div>
+);
 
 const HomeLayout = () => {
+  const { pathname } = useLocation();
+  if (pathname !== "/") return <AuthLayout />;
+
   return (
-    <div className="min-h-screen flex flex-col bg-background text-primary">
+    <div className="landing" id="top">
+      <a className="pub-skip" href="#main">Skip to content</a>
       <Navbar />
 
-      <motion.main
-        className="flex-grow"
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-      >
+      <main id="main" tabIndex={-1}>
         <Outlet />
-      </motion.main>
+      </main>
 
       <Footer />
     </div>

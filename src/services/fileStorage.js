@@ -1,190 +1,184 @@
-// src/services/fileStorage.js
-import { storage, ID } from "../appwrite.js";
-import { auth } from "../firebase.js";
+import { auth } from "../firebase";
+import { getSavedPhotoUrls, updateUserProfileImage } from "../db/database";
+import { ApiError, postJson } from "../utils/api.js";
 
-const BUCKET_ID = import.meta.env.VITE_APPWRITE_BUCKET_ID;
+const MAX_RESUME_BYTES = 10 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const RESUME_EXTENSIONS = ["pdf", "doc", "docx", "txt"];
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+const extensionOf = (fileName) => fileName.split(".").pop().toLowerCase();
+
+// Sends the file straight to Cloudinary with the server-signed ticket.
+async function uploadWithTicket({ uploadUrl, fields }, file) {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) form.append(key, String(value));
+  form.append("file", file);
+
+  const res = await fetch(uploadUrl, { method: "POST", body: form });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.error?.message || "Upload failed. Please try again.");
+  return data;
+}
 
 /**
- * Upload a file to Appwrite storage
- * @param {File} file - The file to upload
- * @param {string} fileName - Custom filename (optional)
- * @returns {Promise<Object>} Upload result with file ID and URL
+ * Uploads a résumé as a private file. Returns the metadata saved in Firestore.
+ * @param {File} file
  */
-export const uploadFile = async (file, fileName = null) => {
+export async function uploadFile(file) {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Please sign in to upload files");
+
+  const ticket = await postJson("/files/resume-upload", { fileName: file.name });
+  await uploadWithTicket(ticket, file);
+  const { fileId, fileSize, uploadedAt } = await postJson("/files/resume-confirm", { uploadId: ticket.uploadId });
+
+  return {
+    fileId,
+    fileName: file.name,
+    fileSize,
+    fileType: file.type,
+    uploadedAt: uploadedAt || new Date().toISOString(),
+    userId: user.uid,
+  };
+}
+
+/**
+ * Returns a link to the user's own résumé that expires after 5 minutes.
+ * @param {string} fileId
+ * @param {{ download?: boolean }} options
+ */
+export async function getFileLink(fileId, { download = false } = {}) {
+  const { url } = await postJson("/files/resume-link", { fileId, download });
+  return url;
+}
+
+/**
+ * Opens the user's résumé in a new tab. The tab opens right away (so pop-up blockers allow it),
+ * then loads a private link that expires after 5 minutes.
+ * @param {string} fileId
+ */
+export async function openFile(fileId) {
+  const tab = window.open("", "_blank");
   try {
-    const user = auth.currentUser;
-    if (!user) {
-      throw new Error("User not authenticated");
+    const url = await getFileLink(fileId);
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = url;
+    } else {
+      window.location.assign(url);
     }
-
-    // Generate unique filename with user ID prefix
-    const fileId = fileName || `${user.uid}_${Date.now()}_${file.name}`;
-
-    // Upload file to Appwrite bucket
-    const result = await storage.createFile(BUCKET_ID, ID.unique(), file);
-
-    // Get file URL
-    const fileUrl = getFileUrl(result.$id);
-
-    return {
-      fileId: result.$id,
-      fileName: file.name,
-      fileUrl,
-      fileSize: file.size,
-      fileType: file.type,
-      uploadedAt: new Date().toISOString(),
-      userId: user.uid,
-    };
   } catch (error) {
-    console.error("File upload error:", error);
-    throw new Error(`Failed to upload file: ${error.message}`);
+    tab?.close();
+    throw error;
   }
-};
+}
 
 /**
- * Get file URL from Appwrite storage
- * @param {string} fileId - The file ID
- * @returns {string} File URL
+ * Downloads the user's résumé through a private link that expires after 5 minutes.
+ * @param {string} fileId
+ * @param {string} fileName
  */
-export const getFileUrl = (fileId) => {
-  try {
-    return storage.getFileView(BUCKET_ID, fileId);
-  } catch (error) {
-    console.error("Get file URL error:", error);
-    throw new Error(`Failed to get file URL: ${error.message}`);
-  }
-};
+export async function downloadFile(fileId, fileName) {
+  const url = await getFileLink(fileId, { download: true });
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
 
 /**
- * Delete a file from Appwrite storage
- * @param {string} fileId - The file ID to delete
- * @returns {Promise<void>}
+ * Deletes a résumé from storage. A file that's already gone counts as deleted.
+ * @param {string} fileId
  */
-export const deleteFile = async (fileId) => {
+export async function deleteFile(fileId) {
   try {
-    await storage.deleteFile(BUCKET_ID, fileId);
+    await postJson("/files/resume-delete", { fileId });
   } catch (error) {
-    console.error("File deletion error:", error);
-    throw new Error(`Failed to delete file: ${error.message}`);
+    if (!(error instanceof ApiError && error.status === 404)) throw error;
   }
-};
-
-/**
- * Get file metadata from Appwrite storage
- * @param {string} fileId - The file ID
- * @returns {Promise<Object>} File metadata
- */
-export const getFileMetadata = async (fileId) => {
-  try {
-    return await storage.getFile(BUCKET_ID, fileId);
-  } catch (error) {
-    console.error("Get file metadata error:", error);
-    throw new Error(`Failed to get file metadata: ${error.message}`);
-  }
-};
+}
 
 /**
  * Validate file type and size for resume uploads
- * @param {File} file - The file to validate
- * @returns {Object} Validation result
+ * @param {File} file
  */
-export const validateResumeFile = (file) => {
-  const allowedTypes = [
-    "application/pdf",
-    "application/msword",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "text/plain",
-  ];
-
-  const maxSize = 10 * 1024 * 1024; // 10MB
-
+export function validateResumeFile(file) {
   const errors = [];
-
-  if (!allowedTypes.includes(file.type)) {
-    errors.push(
-      "File type not supported. Please upload PDF, DOC, DOCX, or TXT files."
-    );
+  if (!RESUME_EXTENSIONS.includes(extensionOf(file.name))) {
+    errors.push("File type not supported. Please upload PDF, DOC, DOCX, or TXT files.");
   }
-
-  if (file.size > maxSize) {
+  if (file.size > MAX_RESUME_BYTES) {
     errors.push("File size too large. Please upload files smaller than 10MB.");
   }
-
-  return {
-    isValid: errors.length === 0,
-    errors,
-  };
-};
-
-/**
- * Upload an image file to Appwrite storage for user profile
- * @param {File} file - The image file to upload
- * @returns {Promise<Object>} Upload result with file ID and URL
- */
-export const uploadProfileImage = async (file) => {
-  try {
-    const user = auth.currentUser;
-    if (!user) {
-      throw new Error("User not authenticated");
-    }
-
-    // Validate image file
-    const validation = validateImageFile(file);
-    if (!validation.isValid) {
-      throw new Error(validation.errors.join(", "));
-    }
-
-    // Upload file to Appwrite bucket (Appwrite generates unique ID automatically)
-    const result = await storage.createFile(BUCKET_ID, ID.unique(), file);
-
-    // Get file URL
-    const fileUrl = getFileUrl(result.$id);
-
-    return {
-      fileId: result.$id,
-      fileName: file.name,
-      fileUrl,
-      fileSize: file.size,
-      fileType: file.type,
-      uploadedAt: new Date().toISOString(),
-      userId: user.uid,
-    };
-  } catch (error) {
-    console.error("Profile image upload error:", error);
-    throw new Error(`Failed to upload profile image: ${error.message}`);
-  }
-};
+  return { isValid: errors.length === 0, errors };
+}
 
 /**
  * Validate file type and size for image uploads
- * @param {File} file - The file to validate
- * @returns {Object} Validation result
+ * @param {File} file
  */
-export const validateImageFile = (file) => {
-  const allowedTypes = [
-    "image/jpeg",
-    "image/jpg",
-    "image/png",
-    "image/webp",
-    "image/gif",
-  ];
-
-  const maxSize = 5 * 1024 * 1024; // 5MB
-
+export function validateImageFile(file) {
   const errors = [];
-
-  if (!allowedTypes.includes(file.type)) {
-    errors.push(
-      "File type not supported. Please upload JPEG, PNG, WebP, or GIF images."
-    );
+  if (!IMAGE_TYPES.includes(file.type)) {
+    errors.push("File type not supported. Please upload JPEG, PNG, or WebP images.");
   }
-
-  if (file.size > maxSize) {
+  if (!file.size) errors.push("Choose a non-empty image.");
+  if (file.size > MAX_IMAGE_BYTES) {
     errors.push("File size too large. Please upload images smaller than 5MB.");
   }
+  return { isValid: errors.length === 0, errors };
+}
 
-  return {
-    isValid: errors.length === 0,
-    errors,
-  };
-};
+function checkAccount(expectedUid) {
+  if (!expectedUid || auth.currentUser?.uid !== expectedUid) {
+    throw new Error("Your account changed. Sign in again to upload a photo.");
+  }
+}
+
+export async function uploadResumeImage(file, slot, expectedUid) {
+  checkAccount(expectedUid);
+  const validation = validateImageFile(file);
+  if (!validation.isValid) throw new Error(validation.errors.join(", "));
+
+  const ticket = await postJson("/files/avatar-upload", { slot });
+  checkAccount(expectedUid);
+  const result = await uploadWithTicket(ticket, file);
+  checkAccount(expectedUid);
+  const imgUrl = result?.secure_url;
+  if (result?.public_id !== ticket.fields.public_id || typeof imgUrl !== "string" || !imgUrl.startsWith("https://res.cloudinary.com/")) {
+    throw new Error("Upload failed. Please try again.");
+  }
+  return { imgUrl };
+}
+
+export async function replaceProfilePhoto(file, expectedUid) {
+  const imgUrl = file ? (await uploadResumeImage(file, "avatar", expectedUid)).imgUrl : "";
+  try {
+    const previous = await updateUserProfileImage(imgUrl, expectedUid);
+    void cleanupUnusedPhoto(previous, expectedUid);
+    return imgUrl;
+  } catch (error) {
+    void cleanupUnusedPhoto(imgUrl, expectedUid);
+    throw error;
+  }
+}
+
+// Two legacy URLs can differ in file format/version but point to the same Cloudinary asset.
+const photoId = (url) => typeof url === "string" && url.match(/\/resumate\/(?:avatars|resume-photos)\/[\w-]+\/[\w-]+/)?.[0];
+
+export async function cleanupUnusedPhoto(url, expectedUid) {
+  const id = photoId(url);
+  if (!id) return;
+  try {
+    const inUse = await getSavedPhotoUrls(expectedUid);
+    if (inUse.some((value) => photoId(value) === id)) return;
+    checkAccount(expectedUid);
+    await postJson("/files/avatar-delete-old", { url });
+  } catch (error) {
+    console.error("Old photo cleanup failed:", error.message);
+  }
+}

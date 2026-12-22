@@ -1,0 +1,83 @@
+/* Pen-on-paper loader. index.html carries a copy of these rules for the pre-JS boot screen; keep both in sync. */
+.rm-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #57666a;
+  font: 400 14px/1.4 Lato, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.rm-loader--screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  box-sizing: border-box;
+  margin: 0;
+  padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+  background: #fcfbf8;
+}
+/* Paint the canvas too, so overscroll/safe areas never flash white behind the loader. */
+html:has(.rm-loader--screen) { background: #fcfbf8; }
+.rm-loader--block { width: 100%; min-height: 60vh; }
+.rm-loader--compact { display: inline-flex; flex-direction: row; gap: 10px; font-size: 13px; }
+.rm-doc { display: block; width: 116px; height: 116px; overflow: visible; }
+.rm-loader--block .rm-doc { width: 132px; height: 132px; }
+.rm-loader--compact .rm-doc { width: 30px; height: 30px; }
+
+.rm-doc__ink path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.rm-doc__ink,
+.rm-doc__ink path,
+.rm-doc__pen,
+.rm-doc__nib {
+  animation-duration: 6s;
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+  animation-delay: var(--rm-phase, 0s);
+}
+.rm-doc__ink { animation-name: rm-ink; }
+.rm-doc__l0 { animation-name: rm-l0; }
+.rm-doc__l1 { animation-name: rm-l1; }
+.rm-doc__l2 { animation-name: rm-l2; }
+.rm-doc__l3 { animation-name: rm-l3; }
+.rm-doc__l4 { animation-name: rm-l4; }
+.rm-doc__pen { animation-name: rm-pen; transform: translate(32px, 30px); }
+.rm-doc__nib {
+  transform-origin: 0 0;
+  animation: rm-nib 0.36s ease-in-out infinite alternate;
+}
+
+@keyframes rm-ink { 0%, 88% { opacity: 1; } 95%, 100% { opacity: 0; } }
+@keyframes rm-l0 { 0%, 3% { stroke-dashoffset: 1; } 17%, 100% { stroke-dashoffset: 0; } }
+@keyframes rm-l1 { 0%, 20% { stroke-dashoffset: 1; } 35%, 100% { stroke-dashoffset: 0; } }
+@keyframes rm-l2 { 0%, 38% { stroke-dashoffset: 1; } 53%, 100% { stroke-dashoffset: 0; } }
+@keyframes rm-l3 { 0%, 56% { stroke-dashoffset: 1; } 70%, 100% { stroke-dashoffset: 0; } }
+@keyframes rm-l4 { 0%, 73% { stroke-dashoffset: 1; } 84%, 100% { stroke-dashoffset: 0; } }
+@keyframes rm-pen {
+  0%, 3% { transform: translate(32px, 30px); }
+  17% { transform: translate(70px, 30px); }
+  20% { transform: translate(32px, 50px); }
+  35% { transform: translate(88.1px, 50px); }
+  38% { transform: translate(32px, 61px); }
+  53% { transform: translate(87.2px, 61px); }
+  56% { transform: translate(32px, 72px); }
+  70% { transform: translate(89px, 72px); }
+  73% { transform: translate(32px, 83px); }
+  84% { transform: translate(70.6px, 83px); }
+  90% { transform: translate(78px, 92px); }
+  100% { transform: translate(32px, 30px); }
+}
+@keyframes rm-nib { from { transform: rotate(-3deg); } to { transform: rotate(2deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-doc__ink,
+  .rm-doc__ink path,
+  .rm-doc__pen,
+  .rm-doc__nib { animation: none; }
+  .rm-doc__ink { opacity: 1; }
+  .rm-doc__ink path { stroke-dashoffset: 0; }
+  .rm-doc__pen { transform: translate(70.6px, 83px); }
+}

@@ -2,43 +2,43 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="https://res.cloudinary.com/dyetf2h9n/image/upload/v1757157818/logo_zskfw0.png"
-    />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0f766e" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- for h1 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter&family=Roboto&family=Poppins&family=Lato&family=Merriweather&display=swap"
-      rel="stylesheet"
-    />
-
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://res.cloudinary.com" />
 
+    <!-- Lato for the interface and additional typefaces for résumé templates. -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Ancizar+Sans:ital,wght@0,100..1000;1,100..1000&family=Cal+Sans&family=Cascadia+Mono:ital,wght@0,200..700;1,200..700&family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Lilita+One&family=Raleway:ital,wght@0,100..900;1,100..900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,100..900;1,100..900&family=Inter&family=Roboto&family=Poppins:wght@300;400;500;600;700&family=Lato:wght@300;400;700&family=Montserrat:wght@400;500;600;700;800&family=Josefin+Sans:wght@300;400;600&family=Merriweather&family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cal+Sans&family=Cascadia+Mono:ital,wght@0,200..700;1,200..700&family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Lilita+One&display=swap"
-      rel="stylesheet"
-    />
-    <title>ResuMate</title>
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,100..900;1,100..900&family=Inter&family=Roboto&family=Poppins:wght@300;400;500;600;700&family=Lato:wght@300;400;700&family=Montserrat:wght@400;500;600;700;800&family=Josefin+Sans:wght@300;400;600&family=Merriweather&family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
+    <title>ResuMate — Résumé builder, ATS check and job fit analysis</title>
     <meta
       name="description"
-      content="AI-powered resume builder for your career success"
+      content="Build or import your résumé, refine it with AI suggestions, compare it with a job description and export a PDF. Choose from 29 customizable templates."
     />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://resumate.vrandagarg.in/" />
-    <meta property="og:title" content="ResuMate - AI-Powered Resume Builder" />
+    <meta property="og:site_name" content="ResuMate" />
+    <meta property="og:title" content="ResuMate — Résumé builder, ATS check and job fit analysis" />
     <meta
       property="og:description"
-      content="AI-powered resume builder for your career success"
+      content="Build or import a résumé, explore 29 templates, check job fit and export a PDF."
     />
     <meta
       property="og:image"
@@ -48,46 +48,153 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="ResuMate - AI-Powered Resume Builder"
+      content="ResuMate résumé builder"
     />
 
     <!-- Twitter -->
 
-    <meta property="twitter:url" content="https://resumate.vrandagarg.in/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@vrandagarg" />
     <meta
-      property="twitter:title"
-      content="ResuMate - AI-Powered Resume Builder"
+      name="twitter:title"
+      content="ResuMate — Résumé builder, ATS check and job fit analysis"
     />
     <meta
-      property="twitter:description"
-      content="AI-powered resume builder for your career success"
+      name="twitter:description"
+      content="Build or import a résumé, explore 29 templates, check job fit and export a PDF."
     />
     <meta
-      property="twitter:image"
+      name="twitter:image"
       content="https://res.cloudinary.com/dyetf2h9n/image/upload/v1757157758/banner_nfih9z.png"
     />
     <meta
-      property="twitter:image:alt"
-      content="ResuMate - AI-Powered Resume Builder"
+      name="twitter:image:alt"
+      content="ResuMate résumé builder"
     />
 
     <!-- Additional SEO Meta Tags -->
-    <meta
-      name="keywords"
-      content="resume, builder, ai, career, success, job, application, hiring, recruiter, ATS, optimization, ATS compatibility, job matching, ATS check, ATS score, ATS feedback, ATS optimization, ATS compatibility, ATS friendliness, ATS readiness, ATS readiness score, ATS readiness feedback, ATS readiness optimization, ATS readiness compatibility, ATS readiness friendliness, ATS readiness optimization, ATS readiness compatibility, ATS readiness friendliness, ATS readiness optimization, ATS readiness compatibility, ATS readiness friendliness"
-    />
     <meta name="author" content="Vranda Garg" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://resumate.vrandagarg.in/" />
 
-    <script
-      defer
-      src="https://stats.ayush-sharma.in/script.js"
-      data-website-id="5774d150-7b49-4a69-9375-6c1363fe46c5"
-    ></script>
+    <!-- Pre-JS boot loader; mirrors src/Components/Loaders/PageLoader.jsx + loader.css -->
+    <style>
+      .rm-loader {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        color: #57666a;
+        font: 400 14px/1.4 Lato, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      .rm-loader--screen {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        box-sizing: border-box;
+        margin: 0;
+        padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+        background: #fcfbf8;
+      }
+      /* Paint the canvas too, so overscroll/safe areas never flash white behind the loader. */
+      html:has(.rm-loader--screen) { background: #fcfbf8; }
+      .rm-loader--block { width: 100%; min-height: 60vh; }
+      .rm-loader--compact { display: inline-flex; flex-direction: row; gap: 10px; font-size: 13px; }
+      .rm-doc { display: block; width: 116px; height: 116px; overflow: visible; }
+      .rm-loader--block .rm-doc { width: 132px; height: 132px; }
+      .rm-loader--compact .rm-doc { width: 30px; height: 30px; }
+
+      .rm-doc__ink path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+      }
+      .rm-doc__ink,
+      .rm-doc__ink path,
+      .rm-doc__pen,
+      .rm-doc__nib {
+        animation-duration: 6s;
+        animation-iteration-count: infinite;
+        animation-timing-function: linear;
+        animation-delay: var(--rm-phase, 0s);
+      }
+      .rm-doc__ink { animation-name: rm-ink; }
+      .rm-doc__l0 { animation-name: rm-l0; }
+      .rm-doc__l1 { animation-name: rm-l1; }
+      .rm-doc__l2 { animation-name: rm-l2; }
+      .rm-doc__l3 { animation-name: rm-l3; }
+      .rm-doc__l4 { animation-name: rm-l4; }
+      .rm-doc__pen { animation-name: rm-pen; transform: translate(32px, 30px); }
+      .rm-doc__nib {
+        transform-origin: 0 0;
+        animation: rm-nib 0.36s ease-in-out infinite alternate;
+      }
+
+      @keyframes rm-ink { 0%, 88% { opacity: 1; } 95%, 100% { opacity: 0; } }
+      @keyframes rm-l0 { 0%, 3% { stroke-dashoffset: 1; } 17%, 100% { stroke-dashoffset: 0; } }
+      @keyframes rm-l1 { 0%, 20% { stroke-dashoffset: 1; } 35%, 100% { stroke-dashoffset: 0; } }
+      @keyframes rm-l2 { 0%, 38% { stroke-dashoffset: 1; } 53%, 100% { stroke-dashoffset: 0; } }
+      @keyframes rm-l3 { 0%, 56% { stroke-dashoffset: 1; } 70%, 100% { stroke-dashoffset: 0; } }
+      @keyframes rm-l4 { 0%, 73% { stroke-dashoffset: 1; } 84%, 100% { stroke-dashoffset: 0; } }
+      @keyframes rm-pen {
+        0%, 3% { transform: translate(32px, 30px); }
+        17% { transform: translate(70px, 30px); }
+        20% { transform: translate(32px, 50px); }
+        35% { transform: translate(88.1px, 50px); }
+        38% { transform: translate(32px, 61px); }
+        53% { transform: translate(87.2px, 61px); }
+        56% { transform: translate(32px, 72px); }
+        70% { transform: translate(89px, 72px); }
+        73% { transform: translate(32px, 83px); }
+        84% { transform: translate(70.6px, 83px); }
+        90% { transform: translate(78px, 92px); }
+        100% { transform: translate(32px, 30px); }
+      }
+      @keyframes rm-nib { from { transform: rotate(-3deg); } to { transform: rotate(2deg); } }
+
+      @media (prefers-reduced-motion: reduce) {
+        .rm-doc__ink,
+        .rm-doc__ink path,
+        .rm-doc__pen,
+        .rm-doc__nib { animation: none; }
+        .rm-doc__ink { opacity: 1; }
+        .rm-doc__ink path { stroke-dashoffset: 0; }
+        .rm-doc__pen { transform: translate(70.6px, 83px); }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="rm-loader rm-loader--screen" role="status" aria-live="polite">
+        <svg class="rm-doc" viewBox="0 0 132 132" aria-hidden="true" focusable="false">
+          <rect x="24" y="11" width="80" height="112" rx="6" fill="#132326" opacity=".05" />
+          <path d="M27 8H90L102 20V115a5 5 0 0 1-5 5H27a5 5 0 0 1-5-5V13a5 5 0 0 1 5-5Z" fill="#fff" stroke="#dfe5e5" stroke-width="1.2" />
+          <path d="M90 8v8a4 4 0 0 0 4 4h8" fill="#f6f8f8" stroke="#dfe5e5" stroke-width="1.2" stroke-linejoin="round" />
+          <path d="M32 38.5H92" stroke="#dfe5e5" stroke-width="1" />
+          <path d="M32 51.8H92M32 62.8H92M32 73.8H92M32 84.8H92" stroke="#eef2f2" stroke-width="1" />
+          <g class="rm-doc__ink" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path class="rm-doc__l0" d="M32 30H70" pathLength="1" stroke="#0f766e" stroke-width="3.2" />
+            <path class="rm-doc__l1" d="M32 50q1.55 -3.7 3.1 0q1.45 -1.6 2.9 0q1.8 -2 3.6 0q1.35 -2.2 2.7 0q1.3 .6 2.6 0q1.5 -2.2 3 0q1.25 -2 2.5 0q1.25 -4.4 2.5 0q1.3 .6 2.6 0q1.2 -2.6 2.4 0q1.25 -2.1 2.5 0q1.65 -1.7 3.3 0q1.9 -1.8 3.8 0q1.55 -1.7 3.1 0q1.7 -1.9 3.4 0q1.3 .6 2.6 0q1.85 -2.5 3.7 0q1.5 -2.2 3 0q1.4 -2.2 2.8 0" pathLength="1" stroke="#132326" stroke-width="1.3" />
+            <path class="rm-doc__l2" d="M32 61q1.3 -1.6 2.6 0q1.15 -2.2 2.3 0q1.6 -1.9 3.2 0q1.3 .6 2.6 0q1.5 -2.4 3 0q1.45 -1.8 2.9 0q1.3 -1.6 2.6 0q1.3 -2.4 2.6 0q1.3 .6 2.6 0q1.85 -2.3 3.7 0q1.6 -1.5 3.2 0q1.35 -1.7 2.7 0q1.4 -2.3 2.8 0q1.3 -1.5 2.6 0q1.4 -2 2.8 0q1.3 .6 2.6 0q1.9 -2.5 3.8 0q1.55 -1.6 3.1 0q1.75 -1.8 3.5 0" pathLength="1" stroke="#132326" stroke-width="1.3" />
+            <path class="rm-doc__l3" d="M32 72q1.2 -2.3 2.4 0q1.65 -1.8 3.3 0q1.75 -3.4 3.5 0q1.3 .6 2.6 0q1.1 -2.4 2.2 0q1.75 -3.9 3.5 0q1.15 -2 2.3 0q1.3 .6 2.6 0q1.4 -1.8 2.8 0q1.75 -3.6 3.5 0q1.1 -1.6 2.2 0q1.3 .6 2.6 0q1.2 -2 2.4 0q1.1 -2 2.2 0q1.7 -2.5 3.4 0q1.65 -1.8 3.3 0q1.3 .6 2.6 0q1.15 -1.6 2.3 0q1.15 -3.7 2.3 0q1.1 -2 2.2 0q1.4 -2.5 2.8 0" pathLength="1" stroke="#132326" stroke-width="1.3" />
+            <path class="rm-doc__l4" d="M32 83q1.45 -4.4 2.9 0q1.65 -2.5 3.3 0q1.65 -2.6 3.3 0q1.8 -2 3.6 0q1.3 .6 2.6 0q1.75 -2.1 3.5 0q1.9 -2.4 3.8 0q1.45 -4.5 2.9 0q1.55 -1.9 3.1 0q1.7 -2.1 3.4 0q1.3 .6 2.6 0q1.8 -1.6 3.6 0" pathLength="1" stroke="#132326" stroke-width="1.3" />
+          </g>
+          <g class="rm-doc__pen">
+            <g class="rm-doc__nib">
+              <g transform="rotate(38)">
+                <path d="M0 0L-3 -7Q-3.4 -10 -2.6 -11H2.6Q3.4 -10 3 -7Z" fill="#57666a" />
+                <path d="M0 -1.6V-7" stroke="#fff" stroke-width=".6" stroke-linecap="round" />
+                <rect x="-3.2" y="-17" width="6.4" height="6.4" rx="1" fill="#132326" />
+                <rect x="-3.6" y="-19.4" width="7.2" height="2.4" fill="#0f766e" />
+                <rect x="-3.6" y="-41" width="7.2" height="22" rx="3.4" fill="#132326" />
+                <rect x="2.4" y="-38" width="1.6" height="12" rx=".8" fill="#0f766e" />
+              </g>
+            </g>
+          </g>
+        </svg>
+        <span>Loading…</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

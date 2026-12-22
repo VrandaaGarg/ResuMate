@@ -1,123 +1,115 @@
-// src/pages/Dashboard.jsx
-import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import {
-  FaPlus,
-  FaUpload,
-  FaPen,
-  FaFileAlt,
-  FaRocket,
-  FaStar,
-  FaChartLine,
-  FaClock,
-  FaRobot,
-  FaTrash,
-  FaEye,
-  FaDownload,
-  FaCheck,
-  FaCloudDownloadAlt,
-  FaChevronCircleRight,
-} from "react-icons/fa";
-import { motion } from "framer-motion";
+// src/Pages/Dashboard.jsx
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { HiArrowDownTray, HiArrowTopRightOnSquare, HiChartBar, HiCheck, HiChevronRight, HiClipboardDocumentCheck, HiCloudArrowUp, HiDocumentArrowDown, HiDocumentText, HiPencilSquare, HiPlus, HiSquares2X2, HiTrash } from "react-icons/hi2";
+import toast from "react-hot-toast";
 import { useResumeData } from "../Contexts/ResumeDataContext";
 import { useAuth } from "../Contexts/AuthContext";
-import { getUserUploadedResumes, deleteUploadedResume } from "../db/database";
+import { useAccountProfile } from "../Contexts/ProfilePhotoContext";
+import { deleteUploadedResume } from "../db/database";
+import { deleteFile, downloadFile, openFile } from "../services/fileStorage";
+import { templates } from "../utils/portrait.js";
+import { readPreference } from "../utils/workspacePreferences";
+import { usePortraitSettings } from "../hooks/usePortraitSettings";
+import useWorkspaceLoading from "../hooks/useWorkspaceLoading";
+import TemplatePreview from "../Components/Portrait/TemplatePreview.jsx";
+import PageLoader from "../Components/Loaders/PageLoader";
 import ResumeUploadModal from "../Components/ResumeUploadModal";
 import DeleteConfirmModal from "../Components/DeleteConfirmModal";
 import PdfActionsModal from "../Components/PdfActionsModal";
-import toast from "react-hot-toast";
+
+const RECENT_LIMIT = 5;
+
+const validTemplateId = (value) => {
+  const id = (value || "").toLowerCase();
+  return templates.some((t) => t.id === id) ? id : templates[0].id;
+};
+
+const toDate = (value) => {
+  if (!value) return null;
+  if (typeof value.toDate === "function") return value.toDate();
+  if (typeof value.seconds === "number") return new Date(value.seconds * 1000);
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+const formatDate = (value, withTime = false) => {
+  const date = toDate(value);
+  if (!date) return "—";
+  return date.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    ...(withTime ? { hour: "numeric", minute: "2-digit" } : {}),
+  });
+};
+
+const formatFileSize = (bytes) => {
+  if (!bytes) return "0 KB";
+  const units = ["B", "KB", "MB", "GB"];
+  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  return `${parseFloat((bytes / 1024 ** i).toFixed(i ? 1 : 0))} ${units[i]}`;
+};
+
+const hasText = (value) => Boolean(String(value ?? "").replace(/<[^>]*>/g, "").trim());
+const hasItems = (value) => Array.isArray(value) && value.some((item) => item && Object.values(item).some(hasText));
+
+// What the résumé actually contains, so the checklist reflects real data.
+const contentChecks = (resume) => [
+  { label: "Contact", done: Object.values(resume?.contact ?? {}).some(hasText) },
+  { label: "Summary", done: hasText(resume?.description) },
+  { label: "Experience", done: hasItems(resume?.experience) },
+  {
+    label: "Education",
+    done: Array.isArray(resume?.education)
+      ? hasItems(resume.education)
+      : Object.values(resume?.education ?? {}).some(hasText),
+  },
+  { label: "Skills", done: hasItems(resume?.skills) },
+  { label: "Projects", done: hasItems(resume?.projects) },
+];
+
+const sortRecent = (list) =>
+  [...list].sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt)).slice(0, RECENT_LIMIT);
 
 export default function Dashboard() {
-  const { resume, setResume } = useResumeData();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { resume } = useResumeData();
   const { user } = useAuth();
-  const [uploadedResumes, setUploadedResumes] = useState([]);
+  const [templateId] = useState(() => validTemplateId(readPreference("selectedTemplate")));
+  const portrait = usePortraitSettings(templateId);
+  const template = templates.find((t) => t.id === templateId);
+
+  const { uploads, loading: loadingResumes } = useAccountProfile();
+  const uploadedResumes = sortRecent(uploads);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
-  const [deleteModal, setDeleteModal] = useState({
-    isOpen: false,
-    resume: null,
-  });
-  const [pdfActionsModal, setPdfActionsModal] = useState({
-    isOpen: false,
-    resume: null,
-  });
+  const [deleteModal, setDeleteModal] = useState({ isOpen: false, resume: null });
+  const [pdfActionsModal, setPdfActionsModal] = useState({ isOpen: false, resume: null });
   const [isDeleting, setIsDeleting] = useState(false);
-  const [loadingResumes, setLoadingResumes] = useState(true);
-  const [selectedTemplate, setSelectedTemplate] = useState("Classic");
 
   useEffect(() => {
-    const storedTemplate = localStorage.getItem("selectedTemplate");
-    if (storedTemplate) {
-      setSelectedTemplate(
-        storedTemplate.charAt(0).toUpperCase() + storedTemplate.slice(1)
-      );
-    }
-  }, []);
-  // Format the creation date
-  const memberSince = user.metadata?.creationTime
-    ? new Date(user.metadata.creationTime).toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : "Unknown";
+    if (!location.state?.openUpload) return;
+    setIsUploadModalOpen(true);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location, navigate]);
 
-  // Load uploaded resumes
-  useEffect(() => {
-    const loadUploadedResumes = async () => {
-      try {
-        setLoadingResumes(true);
-        const resumes = await getUserUploadedResumes();
-        // Sort by upload date (newest first) and take only latest 5
-        const sortedResumes = resumes
-          .sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt))
-          .slice(0, 5);
-        setUploadedResumes(sortedResumes);
-      } catch (error) {
-        console.error("Error loading uploaded resumes:", error);
-        toast.error("Failed to load uploaded resumes");
-      } finally {
-        setLoadingResumes(false);
-      }
-    };
+  const hasResume = Boolean(resume?.name?.trim());
+  const waiting = useWorkspaceLoading(loadingResumes || (hasResume && portrait.loading));
+  if (waiting) return null;
+  const firstName = (user?.displayName || "").trim().split(/\s+/)[0];
 
-    if (user) {
-      loadUploadedResumes();
-    }
-  }, [user]);
+  const openUpload = () => setIsUploadModalOpen(true);
 
-  // Handle upload success
-  const handleUploadSuccess = (uploadedFile) => {
-    // Refresh uploaded resumes list
-    const loadUploadedResumes = async () => {
-      try {
-        const resumes = await getUserUploadedResumes();
-        const sortedResumes = resumes
-          .sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt))
-          .slice(0, 5);
-        setUploadedResumes(sortedResumes);
-      } catch (error) {
-        console.error("Error refreshing uploaded resumes:", error);
-      }
-    };
-    loadUploadedResumes();
-  };
-
-  // Handle delete resume - open confirmation modal
-  const handleDeleteResume = (resume) => {
-    setDeleteModal({ isOpen: true, resume });
-  };
-
-  // Confirm delete resume
   const confirmDeleteResume = async () => {
-    if (!deleteModal.resume) return;
-
+    const target = deleteModal.resume;
+    if (!target) return;
     setIsDeleting(true);
     try {
-      await deleteUploadedResume(deleteModal.resume.id);
-      setUploadedResumes((prev) =>
-        prev.filter((r) => r.id !== deleteModal.resume.id)
-      );
-      toast.success("Resume deleted successfully!");
+      // Storage first, so a failed delete never leaves a file the user can't see.
+      await deleteFile(target.id);
+      await deleteUploadedResume(target.id);
+      toast.success("Resume deleted");
       setDeleteModal({ isOpen: false, resume: null });
     } catch (error) {
       console.error("Error deleting resume:", error);
@@ -127,423 +119,312 @@ export default function Dashboard() {
     }
   };
 
-  // Close delete modal
   const closeDeleteModal = () => {
-    if (!isDeleting) {
-      setDeleteModal({ isOpen: false, resume: null });
-    }
+    if (!isDeleting) setDeleteModal({ isOpen: false, resume: null });
   };
 
-  // Handle PDF actions - open modal
-  const handlePdfActions = (resume) => {
-    setPdfActionsModal({ isOpen: true, resume });
-  };
-
-  // Close PDF actions modal
-  const closePdfActionsModal = () => {
-    setPdfActionsModal({ isOpen: false, resume: null });
-  };
-
-  // Handle view PDF
-  const handleViewPdf = (resume) => {
-    if (resume.fileUrl) {
-      window.open(resume.fileUrl, "_blank");
-    } else {
-      toast.error("File URL not available");
-    }
-  };
-
-  // Handle download PDF
-  const handleDownloadPdf = async (resume) => {
+  const handleViewPdf = async (file) => {
     try {
-      const response = await fetch(resume.fileUrl);
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = resume.fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-      toast.success("Download started!");
+      await openFile(file.id);
+    } catch (error) {
+      toast.error(error.message || "Could not open the file");
+    }
+  };
+
+  const handleDownloadPdf = async (file) => {
+    try {
+      await downloadFile(file.id, file.fileName);
+      toast.success("Download started");
     } catch (error) {
       console.error("Download error:", error);
-      toast.error("Failed to download file");
+      toast.error(error.message || "Failed to download file");
     }
   };
 
-  const quickActions = [
-    {
-      title: "Create New Resume",
-      description: "Start building your professional resume from scratch",
-      icon: FaPlus,
-      link: "/resume-form",
-      color: "from-sky-500 to-sky-500",
-      bgColor: "from-sky-50 to-sky-50",
-    },
-    {
-      title: "Upload Existing Resume",
-      description: "Upload your existing resume and enhance it with AI",
-      icon: FaUpload,
-      action: () => setIsUploadModalOpen(true),
-      color: "from-sky-500 to-sky-500",
-      bgColor: "from-sky-50 to-sky-50",
-    },
-    {
-      title: "ATS Compatibility Check",
-      description: "Ensure your resume passes ATS filters",
-      icon: FaRobot,
-      link: "/ats-checker",
-      color: "from-sky-500 to-blue-500",
-      bgColor: "from-sky-50 to-blue-50",
-    },
-    {
-      title: "Job Fit Analyzer",
-      description: "Check how well your resume matches job descriptions",
-      icon: FaChartLine,
-      link: "/job-fit-analyzer",
-      color: "from-sky-600 to-sky-600",
-      bgColor: "from-sky-50 to-sky-50",
-    },
-  ];
-
-  const formatDate = (date) => {
-    if (!date) return "No resume created";
-    if (typeof date === "object" && date.seconds)
-      date = new Date(date.seconds * 1000);
-    else date = new Date(date);
-    return date.toLocaleString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
-  const recentActivity = [
-    {
-      action: "Resume Created",
-      time: resume?.createdOn
-        ? formatDate(resume.createdOn)
-        : "No resume created",
-      icon: FaFileAlt,
-      color: "text-sky-600",
-      date: resume?.createdOn
-        ? new Date(resume.createdOn.seconds * 1000)
-        : new Date(0),
-    },
-    {
-      action: "Member since",
-      time: `${memberSince}`,
-      icon: FaStar,
-      color: "text-green-600",
-      date: user.metadata?.creationTime
-        ? new Date(user.metadata.creationTime)
-        : new Date(0),
-    },
-    ...uploadedResumes.map((r) => ({
-      action: "Resume Uploaded",
-      time: formatDate(r.uploadedAt),
-      icon: FaUpload,
-      color: "text-yellow-600",
-      date: new Date(r.uploadedAt),
-    })),
-  ]
-    .sort((a, b) => b.date - a.date)
-    .slice(0, 4);
+  const checks = contentChecks(resume);
+  const doneCount = checks.filter((c) => c.done).length;
 
   return (
-    <div className="min-h-screen pt-24 relative overflow-x-hidden bg-gradient-to-br from-white via-sky-50 to-sky-50 px-4 md:px-12 py-10 overflow-hidden">
-      {/* Background Elements */}
-      <div className="absolute -top-20 -left-20 w-80 h-80 bg-sky-200/20 blur-3xl rounded-full z-0" />
-      <div className="absolute -bottom-20 -right-20 w-96 h-96 bg-sky-200/15 blur-3xl rounded-full z-0" />
-
-      <div className="relative z-10 max-w-6xl mx-auto">
-        {/* Header Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-8"
-        >
-          <div className="inline-flex items-center gap-2 bg-sky-50 border border-sky-200 rounded-full px-4 py-1.5 mb-3 shadow-sm">
-            <FaRocket className="text-sky-600 text-xs" />
-            <span className="text-[10px] md:text-xs md:font-medium text-gray-800">
-              Welcome to your Dashboard
-            </span>
-          </div>
-
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-            Welcome Back! 👋
-          </h1>
-
-          <p className="text-sm md:text-base text-gray-600 max-w-2xl mx-auto">
-            {resume?.name
-              ? "Continue building your professional story with ResuMate"
-              : "Ready to create your first resume? Let's get started!"}
-          </p>
-        </motion.div>
-
-        {/* Quick Actions Grid */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.2 }}
-          className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8"
-        >
-          {quickActions.map((action, index) => (
-            <motion.div
-              key={action.title}
-              whileHover={{ scale: 1.03, y: -3 }}
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: index * 0.1 }}
-              className="group"
-            >
-              {action.link ? (
-                <Link to={action.link} className="block">
-                  <ActionCard action={action} />
-                </Link>
-              ) : (
-                <button
-                  onClick={action.action}
-                  className="block w-full text-left"
-                >
-                  <ActionCard action={action} />
-                </button>
-              )}
-            </motion.div>
-          ))}
-        </motion.div>
-
-        {/* Current Resume Status & Recent Activity */}
-        <div className="grid md:grid-cols-2 gap-6 md:gap-6">
-          {/* Current Resume Status */}
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="bg-white border border-gray-100 rounded-xl p-3 md:p-6 shadow-sm"
-          >
-            <div className="flex items-center gap-3 mb-1.5 md:mb-4">
-              <div className="p-1 md:p-2 bg-sky-600 rounded-lg text-white shadow-sm">
-                <FaFileAlt className="text-xs md:text-sm " />
-              </div>
-              <h2 className="text-md md:text-xl font-bold text-gray-900">
-                Resume Status
-              </h2>
-            </div>
-
-            {resume?.name ? (
-              <div className="space-y-4">
-                <div className="p-4 bg-gradient-to-r from-green-100 via-emerald-50 to-teal-50 border border-green-200 rounded-lg shadow-sm">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-white rounded-full shadow-md">
-                      <FaCheck className="text-green-500 text-sm md:text-lg" />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-green-800 text-sm md:text-lg">
-                        Your Resume is Ready!
-                      </h3>
-                      <p className="text-xs md:text-sm text-gray-600">
-                        "{resume.name}" is polished and ready for opportunities.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="text-sm text-gray-600 space-y-2">
-                  <div className="flex justify-between items-center p-2 bg-gray-50 rounded-md">
-                    <span className="font-semibold text-gray-700">
-                      Template:
-                    </span>
-                    <span className="font-medium text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
-                      {resume.template || selectedTemplate}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center p-2 bg-gray-50 rounded-md">
-                    <span className="font-semibold text-gray-700">
-                      Last Updated:
-                    </span>
-                    <span className="font-mono text-xs">
-                      {formatDate(resume.updatedOn || resume.createdOn)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-row gap-3 mt-4">
-                  <Link
-                    to="/resume-form"
-                    className="flex w-full items-center justify-center gap-2 px-2 md:px-5 py-2 md:py-3 bg-sky-600 hover:bg-sky-700 text-white rounded-lg hover:shadow-md transition-all duration-300 font-medium text-[16px] md:text-sm"
-                  >
-                    <FaPen />
-                    Edit <span className="hidden md:inline">Resume</span>
-                  </Link>
-                  <Link
-                    to="/resume"
-                    className="flex w-full items-center justify-center gap-2 px-2 md:px-5 py-2 md:py-3 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 hover:shadow-md transition-all duration-300 font-medium text-[16px] md:text-sm"
-                  >
-                    <FaEye />
-                    Preview
-                  </Link>
-                </div>
-              </div>
+    <div className="ws-page">
+      <header className="ws-header">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="ws-title">
+            {firstName ? (
+              <>
+                Welcome back, <span className="ws-accent">{firstName}</span>
+              </>
             ) : (
-              <div className="text-center py-8">
-                <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <FaFileAlt className="text-gray-400" size={32} />
-                </div>
-                <h3 className="text-lg font-semibold text-gray-700 mb-2">
-                  No Resume Yet
-                </h3>
-                <p className="text-gray-500 text-sm mb-4">
-                  Get started by creating your first resume or uploading an
-                  existing one.
-                </p>
-                <div className="flex flex-wrap gap-3 justify-center">
-                  <Link
-                    to="/resume-form"
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-sky-600 hover:bg-sky-700 text-white rounded-xl hover:shadow-md transition-all duration-300 font-medium"
-                  >
-                    <FaPlus size={16} />
-                    Create Resume
-                  </Link>
-                </div>
-              </div>
+              "Overview"
             )}
-          </motion.div>
+          </h1>
+          <p className="ws-subtitle">
+            {hasResume ? "Your résumé, designs and files in one place." : "Set up your résumé to get started."}
+          </p>
+        </div>
+      </header>
 
-          {/* Recent Activity */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 0.6 }}
-            className="bg-white border border-gray-100 rounded-xl p-3 md:p-6 shadow-sm"
-          >
-            <div className="flex items-center gap-3 mb-2 md:mb-4">
-              <div className="p-2 bg-sky-600 rounded-lg text-white shadow-sm">
-                <FaClock className="text-[12px] text-xl" />
-              </div>
-              <h2 className="text-sm md:text-xl font-bold text-gray-900">
-                Recent Activity
-              </h2>
-            </div>
-
-            <div className="space-y-3">
-              {recentActivity.map((activity, index) => (
-                <motion.div
-                  key={index}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.8 + index * 0.1 }}
-                  className="flex items-center gap-3 p-1.5 md:p-3 bg-gray-50/80 rounded-lg hover:bg-gray-100/80 transition-colors duration-200"
-                >
-                  <div
-                    className={`p-1.5 ${activity.color} bg-white rounded-md shadow-sm`}
-                  >
-                    <activity.icon size={14} />
-                  </div>
-                  <div className="flex justify-between w-full">
-                    <p className="font-medium text-gray-900 text-[16px] md:text-sm">
-                      {activity.action}
-                    </p>
-                    <p className="text-[12px] text-right md:text-xs text-gray-500">
-                      {activity.time}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
-
-              {recentActivity.length === 0 && (
-                <div className="text-center py-8">
-                  <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <FaClock className="text-gray-400" size={24} />
-                  </div>
-                  <p className="text-gray-500 text-sm">No recent activity</p>
-                </div>
-              )}
-            </div>
-          </motion.div>
+      <section className="ws-panel dash-hero" aria-labelledby="dash-current">
+        <div className="dash-head">
+          <p className="dash-eyebrow">{hasResume ? "Current résumé" : "No résumé yet"}</p>
+          <h2 className="dash-name" id="dash-current">
+            {hasResume ? resume.name : "Start your résumé"}
+          </h2>
+          {hasResume && hasText(resume.professionalTitle) && <p className="dash-role">{resume.professionalTitle}</p>}
         </div>
 
-        {/* Uploaded Resumes Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.4 }}
-          className="mt-8"
-        >
-          <div className="bg-white border border-gray-100 rounded-xl p-4 shadow-sm">
-            <div className="flex items-center justify-between mb-4 px-2 pt-2">
-              <h2 className="text-xl font-semibold text-gray-800">
-                Recent Uploads
-              </h2>
+        <div className="dash-actions">
+          {hasResume ? (
+            <>
+              <Link to="/resume-form" className="ws-btn ws-primary">
+                <HiPencilSquare aria-hidden="true" />
+                Edit content
+              </Link>
+              <Link to="/resume" className="ws-btn">
+                <HiDocumentArrowDown aria-hidden="true" />
+                Design &amp; export
+              </Link>
+              <Link to="/templates" className="ws-btn ws-ghost">
+                <HiSquares2X2 aria-hidden="true" />
+                Change template
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/resume-form" className="ws-btn ws-primary">
+                <HiPlus aria-hidden="true" />
+                Create résumé
+              </Link>
+              <button type="button" className="ws-btn" onClick={openUpload}>
+                <HiCloudArrowUp aria-hidden="true" />
+                Import a file
+              </button>
+              <Link to="/templates" className="ws-btn ws-ghost">
+                <HiSquares2X2 aria-hidden="true" />
+                Browse templates
+              </Link>
+            </>
+          )}
+        </div>
 
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setIsUploadModalOpen(true)}
-                  title="Upload Resume"
-                  className="inline-flex items-center gap-2 px-1.5 md:px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg hover:shadow-md transition-all duration-300 font-medium text-sm"
-                >
-                  <FaCloudDownloadAlt className="text-white text-sm" />
-                  <span className="hidden md:inline">Upload</span>
-                </button>
-                {uploadedResumes.length > 0 && (
-                  <Link
-                    to="/profile"
-                    className="inline-flex items-center gap-2 px-1.5 md:px-3 py-1.5 bg-gray-600 hover:bg-gray-700 text-white rounded-lg hover:shadow-md transition-all duration-300 font-medium text-sm"
-                  >
-                    <span className="hidden md:inline">View All</span>
-                    <FaChevronCircleRight className="text-xs" />
-                  </Link>
-                )}
-              </div>
-            </div>
-            {loadingResumes ? (
-              <div className="flex items-center justify-center py-8">
-                <FaClock className="animate-spin text-gray-400 mr-2" />
-                <span className="text-gray-500">Loading resumes...</span>
-              </div>
-            ) : uploadedResumes.length === 0 ? (
-              <div className="text-center py-8">
-                <FaFileAlt className="text-4xl text-gray-300 mx-auto mb-3" />
-                <p className="text-gray-500 mb-4">No resumes uploaded yet</p>
-                <button
-                  onClick={() => setIsUploadModalOpen(true)}
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-sky-600 hover:bg-sky-700 text-white rounded-xl hover:shadow-md transition-all duration-300 font-medium"
-                >
-                  Upload Resume
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {uploadedResumes.map((resume, index) => (
-                  <ResumeItem
-                    key={resume.id}
-                    resume={resume}
-                    onDelete={handleDeleteResume}
-                    onPdfActions={handlePdfActions}
-                    onView={handleViewPdf}
-                    onDownload={handleDownloadPdf}
-                    index={index}
-                  />
-                ))}
-              </div>
+        <div className="dash-stage">
+          {!hasResume && <span className="dash-sample">Sample</span>}
+          <div className="dash-paper">
+            <TemplatePreview
+              templateId={templateId}
+              resume={hasResume ? resume : undefined}
+              settings={hasResume && !portrait.loading && !portrait.error ? portrait.settings : undefined}
+              profileUrl={hasResume ? portrait.profileUrl : undefined}
+              eager
+            />
+            {hasResume && (
+              <Link
+                to="/resume"
+                className="dash-paper-link"
+                aria-label={`Open the ${template?.name} design to customise and export`}
+              />
             )}
           </div>
-        </motion.div>
+          <span className="dash-caption">
+            <span className="dash-swatch" style={{ background: template?.accentColor }} aria-hidden="true" />
+            {template?.name} · A4
+          </span>
+        </div>
+
+        {hasResume ? (
+          <div className="dash-body">
+            <dl className="dash-meta">
+              <div>
+                <dt>Design</dt>
+                <dd>{template?.name}</dd>
+              </div>
+              <div>
+                <dt>Updated</dt>
+                <dd>{formatDate(resume.updatedOn || resume.createdOn, true)}</dd>
+              </div>
+            </dl>
+
+            <div>
+              <div className="dash-checks-head">
+                <span className="dash-checks-title">Content</span>
+                <span className="dash-checks-count">
+                  {doneCount} of {checks.length} sections
+                </span>
+              </div>
+              <ul className="dash-checks">
+                {checks.map((c) => (
+                  <li key={c.label} className="dash-check" data-done={c.done}>
+                    <span className="dash-check-dot">{c.done && <HiCheck aria-hidden="true" />}</span>
+                    {c.label}
+                    <span className="sr-only">{c.done ? "added" : "not added yet"}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        ) : (
+          <div className="dash-body">
+            <p className="dash-lede">
+              Write it here, or import an existing file and let ResuMate fill in the details. Your chosen design,{" "}
+              <strong style={{ color: "var(--ws-text)" }}>{template?.name}</strong>, is ready when you are.
+            </p>
+            <ol className="dash-steps">
+              <li>
+                <span>
+                  <strong>Add your details</strong> — contact, experience, education and skills.
+                </span>
+              </li>
+              <li>
+                <span>
+                  <strong>Pick a design</strong> — switch templates any time without retyping.
+                </span>
+              </li>
+              <li>
+                <span>
+                  <strong>Export</strong> — download a print-ready PDF.
+                </span>
+              </li>
+            </ol>
+          </div>
+        )}
+      </section>
+
+      <div className="dash-grid">
+        <section className="ws-panel" aria-labelledby="dash-tools">
+          <div className="dash-panel-head">
+            <h2 className="ws-section-title" id="dash-tools">
+              Tools
+            </h2>
+          </div>
+          <ul className="dash-list">
+            <li>
+              <Link to="/job-fit-analyzer" className="dash-tool">
+                <span className="dash-tool-icon" aria-hidden="true">
+                  <HiChartBar />
+                </span>
+                <span className="dash-tool-text">
+                  <span className="dash-tool-title">Job fit analyzer</span>
+                  <span className="dash-tool-desc">Compare your résumé with a job description.</span>
+                </span>
+                <HiChevronRight className="dash-tool-chev" aria-hidden="true" />
+              </Link>
+            </li>
+            <li>
+              <Link to="/ats-checker" className="dash-tool">
+                <span className="dash-tool-icon" aria-hidden="true">
+                  <HiClipboardDocumentCheck />
+                </span>
+                <span className="dash-tool-text">
+                  <span className="dash-tool-title">ATS check</span>
+                  <span className="dash-tool-desc">See how applicant tracking systems read it.</span>
+                </span>
+                <HiChevronRight className="dash-tool-chev" aria-hidden="true" />
+              </Link>
+            </li>
+            <li>
+              <button type="button" className="dash-tool" onClick={openUpload}>
+                <span className="dash-tool-icon" aria-hidden="true">
+                  <HiCloudArrowUp />
+                </span>
+                <span className="dash-tool-text">
+                  <span className="dash-tool-title">Import a résumé</span>
+                  <span className="dash-tool-desc">Upload a file to analyse or turn into your résumé.</span>
+                </span>
+                <HiChevronRight className="dash-tool-chev" aria-hidden="true" />
+              </button>
+            </li>
+          </ul>
+        </section>
+
+        <section className="ws-panel" aria-labelledby="dash-files">
+          <div className="dash-panel-head">
+            <h2 className="ws-section-title" id="dash-files">
+              Recent files
+            </h2>
+            <div className="dash-panel-tools">
+              {uploadedResumes.length > 0 && (
+                <Link to="/profile" className="ws-btn ws-ghost">
+                  View all
+                </Link>
+              )}
+              <button type="button" className="ws-icon-btn" onClick={openUpload} aria-label="Upload a file" title="Upload a file">
+                <HiCloudArrowUp aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {loadingResumes ? (
+            <PageLoader fullScreen={false} compact label="Loading files" />
+          ) : uploadedResumes.length === 0 ? (
+            <div className="dash-empty">
+              <span className="dash-empty-icon" aria-hidden="true">
+                <HiDocumentText />
+              </span>
+              <p>Files you upload appear here, ready to view, analyse or import.</p>
+              <button type="button" className="ws-btn" onClick={openUpload}>
+                <HiCloudArrowUp aria-hidden="true" />
+                Upload a file
+              </button>
+            </div>
+          ) : (
+            <ul className="dash-list">
+              {uploadedResumes.map((file) => (
+                <li key={file.id} className="dash-file">
+                  <button
+                    type="button"
+                    className="dash-file-main"
+                    onClick={() => setPdfActionsModal({ isOpen: true, resume: file })}
+                  >
+                    <span className="dash-file-icon" aria-hidden="true">
+                      <HiDocumentText />
+                    </span>
+                    <span style={{ minWidth: 0 }}>
+                      <span className="dash-file-name">{file.fileName}</span>
+                      <span className="dash-file-meta">
+                        {formatFileSize(file.fileSize)} · {formatDate(file.uploadedAt)}
+                      </span>
+                      <span className="sr-only">, open actions</span>
+                    </span>
+                  </button>
+                  <div className="dash-file-actions">
+                    <button
+                      type="button"
+                      className="ws-icon-btn dash-optional"
+                      onClick={() => handleViewPdf(file)}
+                      aria-label={`Open ${file.fileName}`}
+                      title="Open"
+                    >
+                      <HiArrowTopRightOnSquare aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="ws-icon-btn"
+                      onClick={() => handleDownloadPdf(file)}
+                      aria-label={`Download ${file.fileName}`}
+                      title="Download"
+                    >
+                      <HiArrowDownTray aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="ws-icon-btn ws-danger"
+                      onClick={() => setDeleteModal({ isOpen: true, resume: file })}
+                      aria-label={`Delete ${file.fileName}`}
+                      title="Delete"
+                    >
+                      <HiTrash aria-hidden="true" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
 
-      {/* Upload Modal */}
       <ResumeUploadModal
         isOpen={isUploadModalOpen}
         onClose={() => setIsUploadModalOpen(false)}
-        onUploadSuccess={handleUploadSuccess}
       />
-
-      {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
         isOpen={deleteModal.isOpen}
         onClose={closeDeleteModal}
@@ -551,125 +432,11 @@ export default function Dashboard() {
         fileName={deleteModal.resume?.fileName}
         isDeleting={isDeleting}
       />
-
-      {/* PDF Actions Modal */}
       <PdfActionsModal
         isOpen={pdfActionsModal.isOpen}
-        onClose={closePdfActionsModal}
+        onClose={() => setPdfActionsModal({ isOpen: false, resume: null })}
         selectedResume={pdfActionsModal.resume}
       />
     </div>
   );
 }
-
-// ActionCard Component
-const ActionCard = ({ action }) => (
-  <div className="relative bg-white border border-gray-100 rounded-xl p-2.5 md:p-5 shadow-sm hover:shadow-md transition-all duration-300 group">
-    {/* Icon */}
-    <div
-      className={`md:w-12 md:h-12 w-7 h-7 bg-gradient-to-r ${action.color} rounded md:rounded-xl text-white flex items-center justify-center mb-1.5 md:mb-4 shadow-sm group-hover:shadow-md transition-shadow duration-300`}
-    >
-      <action.icon size={20} />
-    </div>
-
-    <div>
-      <h3 className="text-sm md:text-lg font-semibold text-gray-900 mb-2 group-hover:text-sky-700 transition-colors">
-        {action.title}
-      </h3>
-      <p className="text-xs md:text-sm text-gray-600 leading-relaxed">
-        {action.description}
-      </p>
-    </div>
-  </div>
-);
-
-// ResumeItem Component
-const ResumeItem = ({
-  resume,
-  onDelete,
-  onPdfActions,
-  onView,
-  onDownload,
-  index,
-}) => {
-  const formatFileSize = (bytes) => {
-    if (bytes === 0) return "0 Bytes";
-    const k = 1024;
-    const sizes = ["Bytes", "KB", "MB", "GB"];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
-  };
-
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  };
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: index * 0.1 }}
-      className="flex items-center justify-between p-1 md:p-3 bg-gray-50/50 rounded-lg hover:bg-gray-200/55  transition-colors"
-    >
-      <div
-        className="flex items-center gap-3 flex-1 cursor-pointer"
-        onClick={() => onPdfActions(resume)}
-        title="Click to process this resume"
-      >
-        <div className="md:w-10 w-7 h-7 md:h-10 bg-sky-100 rounded-lg flex items-center justify-center">
-          <FaFileAlt className="text-sky-600" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <h4 className="font-medium text-gray-900 break-all text-[16px] md:text-sm">
-            {resume.fileName}
-          </h4>
-          <p className="text-[12px] md:text-sm text-gray-500">
-            {formatFileSize(resume.fileSize)} • {formatDate(resume.uploadedAt)}
-          </p>
-        </div>
-      </div>
-
-      <div className="flex items-center md:gap-2">
-        {/* View Button */}
-        <button
-          title="View Resume"
-          onClick={(e) => {
-            e.stopPropagation();
-            onView(resume);
-          }}
-          className="p-1 md:p-2 text-gray-400 hover:text-sky-600 rounded-lg hover:bg-sky-50 transition-colors"
-        >
-          <FaEye size={16} />
-        </button>
-
-        {/* Download Button */}
-        <button
-          title="Download Resume"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDownload(resume);
-          }}
-          className="p-1 md:p-2 text-gray-400 hover:text-green-600 rounded-lg hover:bg-green-50 transition-colors"
-        >
-          <FaDownload size={16} />
-        </button>
-
-        {/* Delete Button */}
-        <button
-          title="Delete Resume"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(resume);
-          }}
-          className="p-1 md:p-2 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors"
-        >
-          <FaTrash size={16} />
-        </button>
-      </div>
-    </motion.div>
-  );
-};

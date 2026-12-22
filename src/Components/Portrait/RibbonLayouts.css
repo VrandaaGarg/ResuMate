@@ -1,0 +1,910 @@
+/*
+ * Saffron, harbor and crest. Lengths are authored at the 794px A4 width and scaled with --u (PortraitDocument.css).
+ * --pd-margin is each design's outer inset (PagedResume reuses it as the continuation gutter); --mx / --my are the
+ * user's margin deltas. Design controls: --sp (section gap), --entry-sp (entry gap), --line-scale (body line-height),
+ * --column-shift (left column width, applied once) and --column-gap (extra gutter, applied once).
+ * Accent-checked colours (--rb-*) come from RibbonLayouts.jsx.
+ */
+
+.pd-root[data-template="saffron"] { --pd-margin: 46; }
+.pd-root[data-template="harbor"] { --pd-margin: 50; }
+.pd-root[data-template="crest"] { --pd-margin: 57; }
+
+/* ───────────── Shared ───────────── */
+:is(.pd-tpl-saffron, .pd-tpl-harbor, .pd-tpl-crest) {
+  --pad: calc(var(--pd-margin) * var(--u) + var(--mx));
+  --cg: var(--column-gap, 0px);
+}
+
+/* Portraits never outgrow their region, whatever size is chosen. */
+:is(.pd-tpl-saffron, .pd-tpl-harbor, .pd-tpl-crest) .pd-portrait {
+  width: min(var(--size), 100%);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+:is(.pd-tpl-saffron, .pd-tpl-harbor, .pd-tpl-crest) .pd-skills--list .pd-skills__items li {
+  position: relative;
+  padding-left: 1.1em;
+}
+
+:is(.pd-tpl-saffron, .pd-tpl-harbor, .pd-tpl-crest) .pd-skills--list .pd-skills__items li::before {
+  content: "";
+  position: absolute;
+  top: 0.62em;
+  left: 0.1em;
+  width: 0.36em;
+  height: 0.36em;
+  background: currentColor;
+}
+
+/* ───────────── Saffron ─────────────
+ * Grid: [main column | yellow column | page margin] × [masthead | body]. The dark band spans the masthead row;
+ * the yellow cap (portrait) and column meet across the row line, so only the body column becomes a rail.
+ */
+.pd-tpl-saffron {
+  --ink: #232325;
+  --muted: #5d5d60;
+  --dark: #2a2a2c;
+  --gap: calc(30 * var(--sp, 1) * var(--u));
+  --egap: calc(26 * var(--entry-sp, var(--sp, 1)) * var(--u));
+  --left-w: 62.5%;
+  display: grid;
+  grid-template-columns: calc(var(--left-w) + var(--column-shift, 0%)) minmax(0, 1fr) calc(48 * var(--u) + var(--mx));
+  grid-template-rows: auto 1fr;
+  background: #efefef;
+  color: #46464a;
+  font-family: "Roboto", "Lato", ui-sans-serif, sans-serif;
+  line-height: calc(1.75 * var(--line-scale, 1));
+}
+
+.pd-tpl-saffron .pd-rb-band {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  background: var(--dark);
+}
+
+.pd-tpl-saffron .pd-rb-mast {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: calc(180 * var(--u) + var(--my));
+  padding: var(--my) calc(27 * var(--u)) calc(30 * var(--u)) var(--pad);
+  color: #fff;
+}
+
+/* Small pennant where the yellow column meets the name line. */
+.pd-tpl-saffron .pd-rb-mast::after {
+  content: "";
+  position: absolute;
+  top: calc(104 * var(--u) + var(--my));
+  right: 0;
+  border-style: solid;
+  border-width: calc(8 * var(--u)) calc(8 * var(--u)) calc(8 * var(--u)) 0;
+  border-color: transparent var(--accent) transparent transparent;
+}
+
+.pd-tpl-saffron .pd-rb-mono {
+  display: grid;
+  place-items: center;
+  grid-auto-flow: column;
+  width: calc(82 * var(--u));
+  height: calc(82 * var(--u));
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: "Montserrat", "Roboto", sans-serif;
+  font-size: calc(21 * var(--u));
+  font-weight: 600;
+  line-height: 1;
+}
+
+.pd-tpl-saffron .pd-rb-mono__sep {
+  margin: 0 0.14em;
+  font-weight: 400;
+  letter-spacing: -0.12em;
+}
+
+.pd-tpl-saffron .pd-rb-mast .pd-identity {
+  margin-top: calc(16 * var(--u));
+}
+
+.pd-tpl-saffron .pd-name {
+  color: inherit;
+  font-family: "Montserrat", "Roboto", sans-serif;
+  font-size: calc(2.45em * var(--pd-name-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  line-height: 1.12;
+  text-transform: uppercase;
+}
+
+.pd-tpl-saffron .pd-title {
+  margin-top: 0.6em;
+  color: inherit;
+  font-family: "Montserrat", "Roboto", sans-serif;
+  font-size: 0.8em;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  opacity: 0.92;
+  text-transform: uppercase;
+}
+
+.pd-tpl-saffron .pd-rb-cap {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: calc(48 * var(--u) + var(--my)) calc(20 * var(--u)) calc(5 * var(--u));
+  background: var(--accent);
+}
+
+.pd-tpl-saffron .pd-portrait {
+  box-shadow: 0 0 0 calc(5 * var(--u)) var(--dark);
+}
+
+.pd-tpl-saffron .pd-col--left {
+  grid-column: 1;
+  grid-row: 2;
+  padding: calc(46 * var(--u)) calc(27 * var(--u) + var(--cg)) 0 var(--pad);
+}
+
+.pd-tpl-saffron .pd-col--right {
+  --ink: var(--on-accent);
+  --muted: var(--on-accent);
+  grid-column: 2;
+  grid-row: 2;
+  padding: calc(46 * var(--u)) calc(20 * var(--u)) 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  line-height: calc(1.5 * var(--line-scale, 1));
+}
+
+/* Headings sit between two rules: right-aligned in the main column, left-aligned on yellow. */
+.pd-tpl-saffron .pd-h {
+  justify-content: flex-end;
+  margin-bottom: 1em;
+  padding: 0.55em 0;
+  border-top: calc(1.5 * var(--u)) solid var(--dark);
+  border-bottom: calc(1 * var(--u)) solid var(--dark);
+  color: var(--ink);
+  font-family: "Montserrat", "Roboto", sans-serif;
+  font-size: calc(1.05em * var(--pd-heading-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.pd-tpl-saffron .pd-col--right .pd-h {
+  justify-content: flex-start;
+  border-color: var(--ink);
+  text-align: left;
+}
+
+.pd-tpl-saffron :is(.pd-summary, .pd-entry__body .pd-rich, .pd-lines--activities) {
+  font-size: 0.86em;
+}
+
+/* Main column entries: date chip left, title flush right, italic company beneath. */
+.pd-tpl-saffron .pd-col--left .pd-entry__row {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pd-tpl-saffron .pd-col--left .pd-entry__title {
+  margin-left: auto;
+  color: var(--ink);
+  font-size: 1em;
+  font-weight: 700;
+  text-align: right;
+}
+
+.pd-tpl-saffron .pd-col--left .pd-entry__row--sub {
+  justify-content: flex-end;
+}
+
+.pd-tpl-saffron .pd-col--left .pd-entry__sub {
+  color: #4a4a4d;
+  font-size: 0.82em;
+  font-style: italic;
+  text-align: right;
+}
+
+.pd-tpl-saffron .pd-col--left .pd-entry__body > :is(.pd-rich, .pd-entry__detail) {
+  margin-top: 0.6em;
+}
+
+.pd-tpl-saffron .pd-col--left .pd-entry__links {
+  justify-content: flex-end;
+}
+
+.pd-tpl-saffron .pd-entry--meta-chip .pd-entry__when-inline {
+  padding: 0.22em 1em;
+  border: calc(1 * var(--u)) solid var(--dark);
+  border-radius: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.74em;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/* References: dark cards, two across. */
+.pd-tpl-saffron .pd-col--left .pd-refs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--egap) calc(20 * var(--u));
+}
+
+.pd-tpl-saffron .pd-refs__item {
+  padding: 1.05em 1.2em;
+  border-radius: calc(4 * var(--u));
+  background: var(--dark);
+  color: #d9d9db;
+  font-size: 0.86em;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.pd-tpl-saffron .pd-refs__name {
+  color: #fff;
+  font-size: 1.14em;
+  font-weight: 700;
+}
+
+.pd-tpl-saffron .pd-refs__role {
+  color: inherit;
+}
+
+/* Yellow column entries: a dark date tile beside the title and subtitle. */
+.pd-tpl-saffron .pd-col--right .pd-entry__body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+}
+
+.pd-tpl-saffron .pd-col--right .pd-entry__body > * {
+  grid-column: 2;
+}
+
+.pd-tpl-saffron .pd-col--right .pd-entry__body > .pd-entry__row:first-child {
+  display: contents;
+}
+
+.pd-tpl-saffron .pd-col--right .pd-entry__title {
+  grid-column: 2;
+  color: var(--ink);
+  font-size: 0.96em;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.pd-tpl-saffron .pd-col--right .pd-entry__when-inline {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  max-width: 4.8em;
+  margin: 0.15em 0.9em 0 0;
+  padding: 0.35em 0.45em;
+  border: 0;
+  background: var(--dark);
+  color: #fff;
+  font-size: 0.7em;
+  font-weight: 400;
+  line-height: 1.3;
+  text-align: center;
+  white-space: normal;
+}
+
+.pd-tpl-saffron .pd-col--right :is(.pd-entry__sub, .pd-entry__detail, .pd-entry__body .pd-rich) {
+  color: inherit;
+  font-size: 0.8em;
+}
+
+.pd-tpl-saffron .pd-col--right .pd-contact {
+  gap: 0.9em;
+  color: var(--ink);
+  font-size: 0.8em;
+}
+
+.pd-tpl-saffron .pd-col--right .pd-contact--badges .pd-contact__icon {
+  width: 2.2em;
+  height: 2.2em;
+  background: #fff;
+  color: var(--dark);
+}
+
+.pd-tpl-saffron .pd-col--right :is(.pd-skills__items, .pd-langs, .pd-pairs) {
+  font-size: 0.84em;
+}
+
+.pd-tpl-saffron .pd-skills__domain {
+  font-family: "Montserrat", "Roboto", sans-serif;
+  font-size: 0.84em;
+  font-weight: 700;
+}
+
+.pd-tpl-saffron .pd-col--right .pd-skills--list .pd-skills__items {
+  gap: 0.5em;
+}
+
+.pd-tpl-saffron .pd-col--right .pd-langs__level {
+  color: inherit;
+}
+
+/* Hobbies as white tiles. */
+.pd-tpl-saffron .pd-col--right .pd-lines--interests {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(12 * var(--u));
+  padding: 0;
+  list-style: none;
+  font-size: 0.8em;
+  text-align: center;
+}
+
+.pd-tpl-saffron .pd-col--right .pd-lines--interests li {
+  margin: 0;
+  padding: 0.95em 0.5em;
+  background: #fff;
+  color: var(--dark);
+  line-height: 1.35;
+}
+
+/* ───────────── Harbor ─────────────
+ * Rows: [portrait niche | about] · folded identity banner · [accent rail | main column].
+ */
+.pd-tpl-harbor {
+  --ink: #161a1d;
+  --muted: #5f666b;
+  --gap: calc(34 * var(--sp, 1) * var(--u));
+  --egap: calc(22 * var(--entry-sp, var(--sp, 1)) * var(--u));
+  --left-w: 32.7%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  background: #fafafb;
+  color: #4a4f53;
+  font-family: "Roboto", "Lato", ui-sans-serif, sans-serif;
+  line-height: calc(1.65 * var(--line-scale, 1));
+}
+
+.pd-tpl-harbor > .pd-cols {
+  grid-row: 3;
+}
+
+.pd-tpl-harbor .pd-rb-top {
+  display: grid;
+  grid-template-columns: calc(var(--left-w) + var(--column-shift, 0%)) minmax(0, 1fr);
+}
+
+.pd-tpl-harbor .pd-rb-top--solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pd-tpl-harbor .pd-rb-niche {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  padding: calc(24 * var(--u) + var(--my)) calc(12 * var(--u)) 0;
+  overflow: hidden;
+  background: var(--rb-niche);
+}
+
+/*
+ * A square portrait fills the niche edge to edge at the reference's 260:203 crop: size 160 spans the full width,
+ * smaller sizes shrink in proportion, and the height is capped so a long summary never stretches it.
+ */
+.pd-tpl-harbor .pd-rb-niche:has(.pd-photo--square) {
+  padding: var(--my) 0 0;
+}
+
+.pd-tpl-harbor .pd-rb-niche .pd-photo--square {
+  width: min(100%, calc(var(--photo) / 160 * 100%));
+  height: min(calc(var(--photo) * 1.27 * var(--u)), calc(300 * var(--u)));
+  aspect-ratio: auto;
+}
+
+.pd-tpl-harbor .pd-rb-about {
+  --pd-heading-ink: var(--heading-color-on-summary, var(--heading-color));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--gap);
+  min-width: 0;
+  padding: calc(46 * var(--u) + var(--my)) var(--pad) calc(30 * var(--u)) calc(27 * var(--u) + var(--cg));
+  background: #e3e4e9;
+}
+
+.pd-tpl-harbor .pd-rb-top--solo .pd-rb-about {
+  padding-left: var(--pad);
+}
+
+.pd-tpl-harbor .pd-rb-banner {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: calc(134 * var(--u));
+  padding: calc(22 * var(--u)) var(--pad);
+}
+
+.pd-tpl-harbor .pd-rb-banner--first {
+  min-height: calc(134 * var(--u) + var(--my));
+  padding-top: calc(22 * var(--u) + var(--my));
+}
+
+.pd-tpl-harbor .pd-rb-fold {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+
+.pd-tpl-harbor .pd-rb-fold__base {
+  fill: var(--accent);
+}
+
+.pd-tpl-harbor .pd-rb-fold__mid {
+  fill: color-mix(in srgb, var(--accent) 72%, #c9d0d6);
+}
+
+.pd-tpl-harbor .pd-rb-fold__light {
+  fill: color-mix(in srgb, var(--accent) 45%, #dfe3e8);
+}
+
+.pd-tpl-harbor .pd-rb-fold__gold {
+  fill: var(--rb-gold);
+}
+
+/* The name stays on the gold pennant; long names wrap rather than run onto the fold. */
+.pd-tpl-harbor .pd-rb-banner .pd-identity {
+  max-width: 64%;
+}
+
+.pd-tpl-harbor .pd-name {
+  color: var(--rb-name);
+  font-family: "Merriweather", Georgia, serif;
+  font-size: calc(3.3em * var(--pd-name-scale, 1));
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  line-height: 1.12;
+  text-transform: uppercase;
+}
+
+.pd-tpl-harbor .pd-title {
+  margin-top: 0.55em;
+  color: #1d2a30;
+  font-size: 1.12em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.pd-tpl-harbor .pd-col--left {
+  padding: calc(44 * var(--u)) calc(26 * var(--u)) 0 var(--pad);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.pd-tpl-harbor .pd-col--right {
+  padding: calc(44 * var(--u)) var(--pad) 0 calc(27 * var(--u) + var(--cg));
+}
+
+.pd-tpl-harbor .pd-h {
+  margin-bottom: 0.8em;
+  color: var(--accent-ink);
+  font-family: "Merriweather", Georgia, serif;
+  font-size: calc(1.32em * var(--pd-heading-scale, 1));
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.pd-tpl-harbor .pd-col--left .pd-h {
+  margin-bottom: 1em;
+  padding-bottom: 0.22em;
+  border-bottom: calc(2.5 * var(--u)) solid var(--rb-gold-on-accent);
+  color: var(--rb-gold-text);
+  letter-spacing: 0.1em;
+}
+
+.pd-tpl-harbor .pd-rb-about .pd-h {
+  color: var(--rb-summary-ink);
+  font-size: calc(1.4em * var(--pd-heading-scale, 1));
+  letter-spacing: 0.22em;
+}
+
+.pd-tpl-harbor :is(.pd-summary, .pd-entry__body .pd-rich) {
+  font-size: 0.9em;
+}
+
+.pd-tpl-harbor .pd-rb-about .pd-summary {
+  color: #3f4448;
+  font-size: 0.88em;
+  line-height: calc(1.85 * var(--line-scale, 1));
+}
+
+/* Accent rail: everything inherits the contrast-checked ink. */
+.pd-tpl-harbor .pd-col--left
+  :is(
+    .pd-entry__title,
+    .pd-entry__sub,
+    .pd-entry__when-below,
+    .pd-entry__when-inline,
+    .pd-skills__domain,
+    .pd-langs__name,
+    .pd-langs__level,
+    .pd-refs__name,
+    .pd-refs__role,
+    .pd-pairs__level,
+    .pd-entry__links a
+  ) {
+  color: inherit;
+}
+
+.pd-tpl-harbor .pd-col--left .pd-contact {
+  gap: 0.75em;
+  font-size: 0.92em;
+}
+
+.pd-tpl-harbor .pd-col--left .pd-contact--badges .pd-contact__icon {
+  width: 1.75em;
+  height: 1.75em;
+  background: var(--rb-gold-on-accent);
+  color: var(--rb-badge-ink);
+}
+
+/* Rail entries read: dates, then the title in caps, then the institution. */
+.pd-tpl-harbor .pd-col--left .pd-entry__body {
+  display: flex;
+  flex-direction: column;
+}
+
+.pd-tpl-harbor .pd-col--left .pd-entry__body > * {
+  margin-top: 0.15em;
+}
+
+.pd-tpl-harbor .pd-col--left .pd-entry__when-below {
+  order: -1;
+  margin-top: 0;
+  font-size: 0.84em;
+}
+
+.pd-tpl-harbor .pd-col--left .pd-entry__title {
+  font-size: 1.04em;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.pd-tpl-harbor .pd-col--left :is(.pd-entry__sub, .pd-entry__detail, .pd-langs__level) {
+  font-size: 0.84em;
+  opacity: 0.9;
+}
+
+.pd-tpl-harbor .pd-col--left .pd-skills--list .pd-skills__items {
+  gap: 0.55em;
+  font-size: 0.92em;
+}
+
+.pd-tpl-harbor .pd-skills--list .pd-skills__items li::before {
+  border-radius: 50%;
+}
+
+/* Main column: a gold year tab beside the role; the description runs under both. */
+.pd-tpl-harbor .pd-entry--dated {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.85em;
+  align-items: start;
+}
+
+.pd-tpl-harbor .pd-entry--dated .pd-entry__body {
+  display: contents;
+}
+
+.pd-tpl-harbor .pd-entry--dated .pd-entry__body > * {
+  grid-column: 1 / -1;
+}
+
+.pd-tpl-harbor .pd-entry--dated .pd-entry__body > .pd-entry__row {
+  grid-column: 2;
+}
+
+.pd-tpl-harbor .pd-entry--dated .pd-entry__body > :is(.pd-rich, .pd-entry__detail, .pd-entry__links) {
+  margin-top: 0.55em;
+}
+
+.pd-tpl-harbor .pd-entry__when {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: center;
+  padding: 0.3em 0.8em 0.3em 0.45em;
+  border-radius: 0 1.3em 1.3em 0;
+  background: var(--rb-gold);
+  color: #1d2a30;
+  font-size: 0.8em;
+  line-height: 1.4;
+}
+
+.pd-tpl-harbor .pd-entry__when > [aria-hidden] {
+  display: none;
+}
+
+.pd-tpl-harbor .pd-col--right .pd-entries--timeline .pd-entry + .pd-entry {
+  padding-top: var(--egap);
+  border-top: calc(1 * var(--u)) solid #b8c0c5;
+}
+
+.pd-tpl-harbor .pd-col--right .pd-entry__title {
+  font-size: 1.05em;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.pd-tpl-harbor .pd-col--right :is(.pd-entry__sub, .pd-entry__when-inline, .pd-entry__when-below) {
+  color: #33393d;
+  font-size: 0.86em;
+}
+
+.pd-tpl-harbor .pd-col--right .pd-rich ul {
+  padding-left: 2.4em;
+  color: #6a7075;
+}
+
+.pd-tpl-harbor .pd-col--right .pd-rich li::marker {
+  color: #8a9095;
+  font-size: 0.85em;
+}
+
+.pd-tpl-harbor .pd-col--right .pd-skills--list .pd-skills__items {
+  gap: 0.45em;
+}
+
+/* ───────────── Crest ───────────── */
+.pd-tpl-crest {
+  --ink: #232323;
+  --muted: #555;
+  --ribbon: #202124;
+  --gap: calc(34 * var(--sp, 1) * var(--u));
+  --egap: calc(22 * var(--entry-sp, var(--sp, 1)) * var(--u));
+  --left-w: 35.3%;
+  color: #4d4d4d;
+  font-family: "Montserrat", "Roboto", ui-sans-serif, sans-serif;
+  line-height: calc(1.65 * var(--line-scale, 1));
+}
+
+/* Inset header: the portrait sits flush against a charcoal nameplate of the same height. */
+.pd-tpl-crest .pd-rb-crown {
+  display: grid;
+  grid-template-columns: min(calc(var(--photo) * var(--u)), 45%) minmax(0, 1fr);
+  margin: var(--my) var(--pad) 0;
+  background: #3b3b3b;
+}
+
+.pd-tpl-crest .pd-rb-crown .pd-portrait {
+  grid-column: 1;
+  align-self: center;
+  width: 100%;
+}
+
+/* A square portrait spans the full nameplate height, so no charcoal shows beneath it if the plate grows. */
+.pd-tpl-crest .pd-rb-crown .pd-photo--square {
+  align-self: stretch;
+}
+
+.pd-tpl-crest .pd-rb-plate {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: calc(max(var(--photo), 150) * var(--u));
+  padding: calc(18 * var(--u)) calc(36 * var(--u)) calc(18 * var(--u)) 21%;
+  color: #fff;
+}
+
+.pd-tpl-crest:not(.pd-has-photo) .pd-rb-plate {
+  padding-left: calc(48 * var(--u));
+}
+
+.pd-tpl-crest .pd-name {
+  color: inherit;
+  font-size: calc(3.1em * var(--pd-name-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.pd-tpl-crest :is(.pd-name__first, .pd-name__last) {
+  display: block;
+}
+
+.pd-tpl-crest .pd-title {
+  margin-top: 0.6em;
+  color: inherit;
+  font-size: 1.08em;
+  font-weight: 600;
+}
+
+.pd-tpl-crest .pd-cols {
+  padding: calc(34 * var(--u)) var(--pad) 0;
+}
+
+.pd-tpl-crest .pd-col--right {
+  padding-left: calc(46 * var(--u) + var(--cg));
+}
+
+/* Gold medallion overlapping a black ribbon with a cut tail. */
+.pd-tpl-crest .pd-h {
+  --pd-heading-ink: var(--heading-color-on-dark, var(--heading-color));
+  gap: 0;
+  margin-bottom: 1em;
+  color: #fff;
+  font-size: calc(1.22em * var(--pd-heading-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.pd-tpl-crest .pd-h__icon {
+  position: relative;
+  z-index: 1;
+  width: 2.3em;
+  height: 2.3em;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--rb-badge-ink);
+}
+
+.pd-tpl-crest .pd-h__icon svg {
+  width: 1em;
+  height: 1em;
+}
+
+.pd-tpl-crest .pd-h__text {
+  margin-left: -0.6em;
+  padding: 0.32em 1.8em 0.32em 1.05em;
+  background: var(--ribbon);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.8em) 100%, 0 100%);
+}
+
+.pd-tpl-crest .pd-h:not(:has(.pd-h__icon)) .pd-h__text {
+  margin-left: 0;
+}
+
+/* The medallion glyph stays on its contrast-checked ink even when the heading colour is customised. */
+.pd-root .pd-page[data-heading-color].pd-tpl-crest .pd-h .pd-h__icon {
+  color: var(--rb-badge-ink) !important;
+}
+
+.pd-tpl-crest :is(.pd-summary, .pd-entry__body .pd-rich, .pd-lines, .pd-entry__detail) {
+  font-size: 0.86em;
+}
+
+.pd-tpl-crest .pd-col--left .pd-summary {
+  color: #3a3a3a;
+}
+
+.pd-tpl-crest .pd-contact {
+  gap: 0.7em;
+  font-size: 0.86em;
+}
+
+.pd-tpl-crest .pd-contact--badges .pd-contact__icon {
+  width: 1.9em;
+  height: 1.9em;
+  background: var(--accent);
+  color: var(--rb-badge-ink);
+}
+
+.pd-tpl-crest .pd-skills__items {
+  font-size: 0.88em;
+}
+
+.pd-tpl-crest .pd-skills--list .pd-skills__items {
+  gap: 0.45em;
+}
+
+.pd-tpl-crest .pd-skills--list .pd-skills__items li::before {
+  background: var(--accent);
+  transform: rotate(45deg);
+}
+
+.pd-tpl-crest .pd-skills__domain {
+  font-size: 0.9em;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.pd-tpl-crest .pd-col--left .pd-entry__title {
+  font-size: 0.92em;
+  font-weight: 700;
+}
+
+.pd-tpl-crest .pd-col--left :is(.pd-entry__sub, .pd-entry__when-below) {
+  font-size: 0.84em;
+}
+
+/* Main column entries sit under the ribbon text: role and years left, company and story right. */
+.pd-tpl-crest .pd-col--right .pd-entries {
+  padding-left: 2.9em;
+}
+
+.pd-tpl-crest .pd-col--right .pd-entry--meta-below .pd-entry__body {
+  display: grid;
+  grid-template-columns: minmax(0, 31%) minmax(0, 1fr);
+  column-gap: 1.3em;
+  align-items: start;
+}
+
+.pd-tpl-crest .pd-col--right .pd-entry--meta-below .pd-entry__body > * {
+  grid-column: 2;
+  margin-top: 0;
+}
+
+.pd-tpl-crest .pd-col--right .pd-entry--meta-below .pd-entry__body > .pd-entry__row:not(.pd-entry__row--sub) {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.pd-tpl-crest .pd-col--right .pd-entry--meta-below .pd-entry__body > .pd-entry__row--sub {
+  grid-row: 1;
+}
+
+.pd-tpl-crest .pd-col--right .pd-entry--meta-below .pd-entry__body > .pd-entry__when-below {
+  grid-column: 1;
+  grid-row: 2 / span 4;
+}
+
+/*
+ * Paged sheets: the ribbon heading stays whole. Role and dates are grid items beside the story, so the global
+ * break-after: avoid would chain across grid rows and push whole sections (or every entry) onto the next sheet.
+ */
+.pd-tpl-crest .pd-h {
+  break-inside: avoid;
+}
+
+.paged-resume .pd-tpl-crest .pd-col--right .pd-entry--meta-below :is(.pd-entry__row, .pd-entry__when-below) {
+  break-after: auto;
+}
+
+/* Education leads with the institution on the left and the qualification on the right. */
+.pd-tpl-crest .pd-col--right .pd-sec--education .pd-entry__body > .pd-entry__row:not(.pd-entry__row--sub) {
+  grid-column: 2;
+}
+
+.pd-tpl-crest .pd-col--right .pd-sec--education .pd-entry__body > .pd-entry__row--sub {
+  grid-column: 1;
+}
+
+.pd-tpl-crest .pd-col--right .pd-entry--meta-below .pd-entry__body > :is(.pd-rich, .pd-entry__detail, .pd-entry__links) {
+  margin-top: 0.3em;
+}
+
+.pd-tpl-crest .pd-col--right :is(.pd-entry__title, .pd-entry__sub) {
+  color: var(--ink);
+  font-size: 0.9em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.45;
+  text-transform: uppercase;
+}
+
+.pd-tpl-crest .pd-col--right :is(.pd-entry__when-below, .pd-entry__when-inline) {
+  color: #3a3a3a;
+  font-size: 0.86em;
+  letter-spacing: 0.04em;
+}
+
+.pd-tpl-crest .pd-col--right .pd-entry__body .pd-rich {
+  color: #666;
+}
