@@ -1,0 +1,860 @@
+/*
+ * Ember, vector and carbon. Lengths are authored at the 794px A4 width and scaled with --u (PortraitDocument.css).
+ * --pd-margin is each design's outer inset (PagedResume reuses it as the continuation gutter); --mx / --my are the
+ * user's margin deltas. Design controls: --sp (section gap), --entry-sp (entry gap), --line-scale (body line-height),
+ * --column-shift (left column width) and --column-gap (extra gutter length). Dark regions are a fixed charcoal, so
+ * custom heading/divider colours come from the on-dark values designStyles checks against #202124.
+ */
+
+.pd-root[data-template="ember"] { --pd-margin: 48; }
+.pd-root[data-template="vector"] { --pd-margin: 58; }
+.pd-root[data-template="carbon"] { --pd-margin: 56; }
+
+/* ───────────── Shared ───────────── */
+:is(.pd-tpl-ember, .pd-tpl-vector, .pd-tpl-carbon) {
+  --pad: calc(var(--pd-margin) * var(--u) + var(--mx));
+  --cg: var(--column-gap, 0px);
+  --S: calc(var(--photo) * var(--u));
+  --dark: #202124;
+}
+
+.pd-tpl-ember .pd-col--right,
+.pd-tpl-vector .pd-col--right,
+.pd-tpl-carbon :is(.pd-col--left, .pd-carbon-photo) {
+  --pd-heading-ink: var(--heading-color-on-dark, var(--heading-color));
+  --pd-divider-line: var(--divider-color-on-dark, currentColor);
+  --ink: #ffffff;
+  --muted: #c4c6ca;
+  background: var(--dark);
+  color: #e8e9eb;
+}
+
+/* Narrow dark columns stack references and keep list skills one per line. */
+:is(.pd-tpl-ember, .pd-tpl-vector) .pd-col--right .pd-refs {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:is(.pd-tpl-ember, .pd-tpl-vector, .pd-tpl-carbon) .pd-skills--list .pd-skills__items li {
+  position: relative;
+  padding-left: 1.15em;
+}
+
+:is(.pd-tpl-ember, .pd-tpl-vector) .pd-skills--list .pd-skills__items li::before {
+  content: "";
+  position: absolute;
+  top: 0.62em;
+  left: 0.1em;
+  width: 0.5em;
+  height: 0.22em;
+  background: var(--accent);
+  transform: skewX(-35deg);
+}
+
+:is(.pd-tpl-ember, .pd-tpl-vector) .pd-col--right :is(.pd-entry__sub, .pd-entry__when-inline, .pd-refs__role, .pd-refs__contact, .pd-pairs__level) {
+  color: var(--muted);
+}
+
+/* ───────────── Ember ───────────── */
+.pd-tpl-ember {
+  --ink: #141414;
+  --muted: #5c5c5c;
+  --dark: #111111;
+  --line-ink: #141414;
+  --gap: calc(26 * var(--sp, 1) * var(--u));
+  --egap: calc(14 * var(--entry-sp, var(--sp, 1)) * var(--u));
+  --dcol: calc(82 * var(--u));
+  --dgap: calc(25 * var(--u));
+  display: grid;
+  grid-template-columns: calc(58.7% + var(--column-shift, 0%)) minmax(0, 1fr);
+  color: #3b3b3b;
+  font-family: "Montserrat", "Fira Sans", ui-sans-serif, sans-serif;
+  line-height: calc(1.5 * var(--line-scale, 1));
+}
+
+.pd-tpl-ember .pd-col--left {
+  padding: calc(34 * var(--u) + var(--my)) calc(50 * var(--u) + var(--cg) / 2) 0 var(--pad);
+}
+
+.pd-tpl-ember:not(.pd-has-photo) .pd-col--left {
+  padding-top: calc(48 * var(--u) + var(--my));
+}
+
+/* Starts level with the portrait's middle, so both columns open together. */
+.pd-tpl-ember .pd-col--right {
+  --line-ink: #f2f2f2;
+  padding: calc(var(--S) * 0.55 + 34 * var(--u) + var(--my)) var(--pad) 0 calc(46 * var(--u) + var(--cg) / 2);
+}
+
+.pd-tpl-ember .pd-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* Tilted orange egg behind the portrait, over a black block that runs in from the page edge. */
+.pd-tpl-ember .pd-ember-stage {
+  position: relative;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  width: calc(var(--S) * 1.38);
+  height: calc(var(--S) * 1.42);
+  margin: 0 0 calc(24 * var(--u)) calc(29 * var(--u));
+  isolation: isolate;
+}
+
+.pd-tpl-ember .pd-ember-stage::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  top: 31%;
+  bottom: 0;
+  left: calc(-29 * var(--u) - var(--pad));
+  width: calc(29 * var(--u) + var(--pad) + 40%);
+  background: var(--dark);
+}
+
+.pd-tpl-ember .pd-ember-blob {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--accent);
+}
+
+/* Set low in the egg: a thin rim at the bottom, the broad lobe above and to the right. */
+.pd-tpl-ember .pd-portrait {
+  box-shadow: 0 0 0 calc(4 * var(--u)) #fff;
+  transform: translateY(calc(var(--S) * 0.11));
+}
+
+.pd-tpl-ember .pd-name {
+  color: var(--ink);
+  font-size: calc(3em * var(--pd-name-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.pd-tpl-ember .pd-title {
+  margin-top: 0.45em;
+  color: #262626;
+  font-size: 1.4em;
+  font-weight: 500;
+}
+
+/* Heading underline: a slanted accent tab, then a hairline. */
+.pd-tpl-ember .pd-h {
+  position: relative;
+  margin-bottom: 0.85em;
+  padding-bottom: 0.55em;
+  color: var(--ink);
+  font-size: calc(1.55em * var(--pd-heading-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.pd-tpl-ember .pd-h::before,
+.pd-tpl-ember .pd-h::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+}
+
+.pd-tpl-ember .pd-h::before {
+  left: 0;
+  width: calc(58 * var(--u));
+  height: calc(4.5 * var(--u));
+  background: var(--accent);
+  transform: skewX(-35deg);
+  transform-origin: bottom left;
+}
+
+.pd-tpl-ember .pd-h::after {
+  left: calc(64 * var(--u));
+  width: min(calc(162 * var(--u)), calc(100% - 64 * var(--u)));
+  height: calc(1.5 * var(--u));
+  background: var(--line-ink);
+}
+
+.pd-tpl-ember[data-divider] .pd-h {
+  padding-bottom: 0;
+}
+
+.pd-tpl-ember[data-divider] .pd-h::before,
+.pd-tpl-ember[data-divider] .pd-h::after {
+  content: none;
+}
+
+.pd-tpl-ember :is(.pd-summary, .pd-entry__body .pd-rich, .pd-entry__detail, .pd-lines) {
+  font-size: 0.86em;
+}
+
+.pd-tpl-ember .pd-entry__title {
+  color: var(--ink);
+  font-size: 0.94em;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.pd-tpl-ember .pd-entry__sub {
+  color: #4d4d4d;
+  font-size: 0.92em;
+}
+
+/* Left column: dates in their own column, then a dot-and-rule timeline beside each entry. */
+.pd-tpl-ember .pd-col--left .pd-entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--dcol) minmax(0, 1fr);
+  column-gap: var(--dgap);
+  align-items: start;
+}
+
+.pd-tpl-ember .pd-col--left .pd-entry__body {
+  display: contents;
+}
+
+.pd-tpl-ember .pd-col--left .pd-entry__body > * {
+  grid-column: 2;
+}
+
+.pd-tpl-ember .pd-col--left .pd-entry__body > .pd-entry__when-below {
+  grid-column: 1;
+  grid-row: 1;
+  margin-top: 0;
+  color: var(--ink);
+  font-size: 0.84em;
+  font-weight: 600;
+  line-height: 1.65;
+}
+
+.pd-tpl-ember .pd-col--left .pd-entry__body > .pd-rich {
+  margin-top: 0.4em;
+}
+
+.pd-tpl-ember .pd-col--left .pd-entry::before,
+.pd-tpl-ember .pd-col--left .pd-entry::after {
+  content: "";
+  position: absolute;
+  background: var(--ink);
+}
+
+.pd-tpl-ember .pd-col--left .pd-entry::before {
+  top: 0.75em;
+  bottom: 0;
+  left: calc(var(--dcol) + 1.75 * var(--u));
+  width: calc(1.5 * var(--u));
+}
+
+.pd-tpl-ember .pd-col--left .pd-entry::after {
+  top: calc(0.75em - 3.5 * var(--u));
+  left: calc(var(--dcol) - 1 * var(--u));
+  width: calc(7 * var(--u));
+  height: calc(7 * var(--u));
+  border-radius: 50%;
+}
+
+.pd-tpl-ember .pd-col--left .pd-pairs {
+  gap: 0.35em;
+}
+
+.pd-tpl-ember .pd-col--left .pd-pairs li {
+  display: grid;
+  grid-template-columns: var(--dcol) minmax(0, 1fr);
+  column-gap: var(--dgap);
+  font-size: 0.9em;
+}
+
+.pd-tpl-ember .pd-pairs__name {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.pd-tpl-ember .pd-pairs__level {
+  text-align: left;
+}
+
+.pd-tpl-ember .pd-col--right .pd-h {
+  color: #fff;
+}
+
+.pd-tpl-ember .pd-col--right .pd-summary {
+  color: #ececec;
+}
+
+.pd-tpl-ember .pd-contact {
+  gap: 0.85em;
+  font-size: 0.9em;
+}
+
+.pd-tpl-ember .pd-contact--boxed .pd-contact__icon {
+  width: 1.75em;
+  height: 1.75em;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.pd-tpl-ember .pd-col--right .pd-entry__title,
+.pd-tpl-ember .pd-refs__name {
+  color: #fff;
+  font-size: 1.1em;
+  font-weight: 600;
+}
+
+.pd-tpl-ember .pd-col--right .pd-entry__body > .pd-rich {
+  margin-top: 0.2em;
+  color: #e2e2e2;
+}
+
+.pd-tpl-ember :is(.pd-refs__role, .pd-refs__contact) {
+  font-size: 0.88em;
+}
+
+.pd-tpl-ember .pd-refs__contact {
+  margin-top: 0.7em;
+}
+
+.pd-tpl-ember .pd-skills__items {
+  font-size: 0.9em;
+}
+
+.pd-tpl-ember .pd-skills--list .pd-skills__items {
+  gap: 0.45em;
+}
+
+.pd-tpl-ember .pd-col--right .pd-entry__links a {
+  color: var(--accent);
+}
+
+/* ───────────── Vector ───────────── */
+.pd-tpl-vector {
+  --ink: #1b1b1b;
+  --muted: #5b5b5b;
+  --k: 0.6745; /* tan 34°, the slope every angled edge shares */
+  --left: calc(56.5% + var(--column-shift, 0%));
+  --top: calc(72 * var(--u) + var(--my));
+  --gap: calc(28 * var(--sp, 1) * var(--u));
+  --egap: calc(14 * var(--entry-sp, var(--sp, 1)) * var(--u));
+  display: grid;
+  grid-template-columns: var(--left) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  color: #2c2c2c;
+  font-family: "Montserrat", "Fira Sans", ui-sans-serif, sans-serif;
+  line-height: calc(1.42 * var(--line-scale, 1));
+}
+
+/*
+ * Header: a cut accent cap, the slanted portrait frame and a parallelogram band that runs off the right edge.
+ * The band's left edge is kept parallel to the frame's right edge (both use --k) whatever the photo size.
+ */
+.pd-tpl-vector .pd-vector-head {
+  --fh: calc(var(--S) + 14 * var(--u));
+  --fw: calc(var(--S) + 14 * var(--u));
+  --fslant: 0px;
+  --bh: max(calc(140 * var(--u)), calc(var(--fh) - 14 * var(--u)));
+  --bx: calc(var(--pad) + var(--fw) - var(--fslant) + 24 * var(--u) + var(--k) * var(--bh));
+  position: relative;
+  z-index: 0;
+  grid-column: 1 / -1;
+  padding: calc(var(--top) + 6 * var(--u)) 0 calc(46 * var(--u));
+  overflow: clip;
+  isolation: isolate;
+}
+
+.pd-tpl-vector .pd-vector-head--square {
+  --fw: calc(var(--S) * (1 + var(--k)) + 26 * var(--u));
+  --fslant: calc(var(--fh) * var(--k));
+}
+
+.pd-tpl-vector:not(.pd-has-photo) .pd-vector-head {
+  --bx: calc(var(--left) - 150 * var(--u) + var(--k) * var(--bh));
+}
+
+.pd-tpl-vector .pd-vector-head::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: calc(var(--left) * 0.69);
+  height: calc(37 * var(--u));
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 37 * var(--u)) 100%, 0 100%);
+}
+
+.pd-tpl-vector .pd-vector-head::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 var(--left);
+  background: var(--dark);
+}
+
+.pd-tpl-vector .pd-vector-frame {
+  position: absolute;
+  z-index: 1;
+  top: var(--top);
+  left: var(--pad);
+  width: var(--fw);
+  height: var(--fh);
+}
+
+.pd-tpl-vector .pd-vector-head--square .pd-vector-frame {
+  background: var(--accent);
+  clip-path: polygon(0 0, calc(100% - var(--fslant)) 0, 100% 100%, var(--fslant) 100%);
+}
+
+.pd-tpl-vector .pd-vector-frame .pd-portrait {
+  position: absolute;
+  top: calc(7 * var(--u));
+  left: calc(7 * var(--u));
+  box-shadow: 0 0 0 calc(7 * var(--u)) var(--accent);
+}
+
+.pd-tpl-vector .pd-vector-head--square .pd-vector-frame .pd-portrait {
+  left: calc(13 * var(--u));
+  width: calc(100% - 26 * var(--u));
+  height: var(--S);
+  box-shadow: none;
+  background: color-mix(in srgb, var(--accent) 14%, #f4f1ec);
+  clip-path: polygon(0 0, calc(100% - var(--k) * var(--S)) 0, 100% 100%, calc(var(--k) * var(--S)) 100%);
+}
+
+/*
+ * A real photo keeps a near-portrait 1.2:1 crop centred in the parallelogram (filling its full 1.67:1 width would cut
+ * off the chin); its sides fade into the tinted fill. Initials keep their own full-frame colour (inline style).
+ */
+.pd-tpl-vector .pd-vector-head--square .pd-vector-frame .pd-portrait img {
+  width: calc(var(--S) * 1.2);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+
+.pd-tpl-vector .pd-vector-band {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  min-height: var(--bh);
+  margin-left: var(--bx);
+  padding: calc(20 * var(--u)) var(--pad) calc(20 * var(--u)) max(calc(16 * var(--u)), calc(var(--left) + 4 * var(--u) - var(--bx)));
+  color: var(--vector-band-ink);
+}
+
+/* Skewed from the bottom-left corner, so the name never meets the slant and the band can grow. */
+.pd-tpl-vector .pd-vector-band::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(-400 * var(--u)) 0 0;
+  background: var(--accent);
+  transform: skewX(34deg);
+  transform-origin: bottom left;
+}
+
+.pd-tpl-vector .pd-vector-band::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 12 * var(--u));
+  left: calc(13 * var(--u));
+  width: calc(40 * var(--u));
+  height: calc(32 * var(--u));
+  background: var(--accent);
+  transform: skewX(34deg);
+  transform-origin: top left;
+}
+
+.pd-tpl-vector .pd-vector-band__shade {
+  position: absolute;
+  z-index: -1;
+  top: 100%;
+  right: calc(-200 * var(--u));
+  left: calc(90 * var(--u));
+  height: calc(25 * var(--u));
+  background: rgb(255 255 255 / 0.04);
+  transform: skewX(34deg);
+  transform-origin: top left;
+}
+
+.pd-tpl-vector .pd-vector-band .pd-identity {
+  position: relative;
+  min-width: 0;
+}
+
+.pd-tpl-vector .pd-name {
+  color: inherit;
+  font-size: calc(2.3em * var(--pd-name-scale, 1));
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.pd-tpl-vector .pd-name > span {
+  display: block;
+}
+
+.pd-tpl-vector .pd-title {
+  margin-top: 0.3em;
+  color: inherit;
+  font-size: 1.55em;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+/*
+ * A thin closing bar under the left column. On paged sheets the column ends with its content, so the bar moves to
+ * the last sheet's bottom edge (PagedResume sets --vector-footer-color / --vector-footer-width on that sheet).
+ */
+.pd-tpl-vector .pd-col--left {
+  padding: calc(20 * var(--u)) calc(72 * var(--u) + var(--cg) / 2) 0 var(--pad);
+  border-bottom: calc(21 * var(--u)) solid var(--accent);
+}
+
+.paged-resume .pd-tpl-vector .pd-col--left {
+  border-bottom: 0;
+}
+
+.paged-resume__page:last-child .paged-resume__sheet:has(.pd-tpl-vector)::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  left: 0;
+  width: var(--vector-footer-width, 0px);
+  height: 21px;
+  background: var(--vector-footer-color);
+  pointer-events: none;
+}
+
+.pd-tpl-vector .pd-col--right {
+  padding: calc(20 * var(--u)) var(--pad) 0 calc(77 * var(--u) + var(--cg) / 2);
+}
+
+.pd-tpl-vector .pd-h {
+  margin-bottom: 0.55em;
+  color: var(--vector-h-light);
+  font-size: calc(1.85em * var(--pd-heading-scale, 1));
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.pd-tpl-vector .pd-col--right .pd-h {
+  color: var(--vector-h-dark);
+}
+
+/* Entries read: dates, title, then the institution in small accent type. */
+.pd-tpl-vector .pd-entry__body {
+  display: flex;
+  flex-direction: column;
+}
+
+.pd-tpl-vector .pd-entry__body > * {
+  margin-top: 0;
+}
+
+.pd-tpl-vector .pd-entry__when-below {
+  order: -1;
+  color: var(--ink);
+  font-size: 0.9em;
+  line-height: 1.25;
+}
+
+.pd-tpl-vector .pd-entry__title {
+  color: var(--ink);
+  font-size: 1.1em;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.pd-tpl-vector .pd-entry__sub {
+  color: var(--accent-ink);
+  font-size: 0.8em;
+}
+
+.pd-tpl-vector .pd-entry__body > :is(.pd-rich, .pd-entry__detail, .pd-entry__links) {
+  margin-top: 0.4em;
+}
+
+.pd-tpl-vector .pd-col--right .pd-entry__title {
+  color: #fff;
+  font-weight: 600;
+}
+
+.pd-tpl-vector .pd-col--right .pd-entry__body > .pd-rich {
+  margin-top: 0.3em;
+}
+
+.pd-tpl-vector .pd-col--right .pd-summary {
+  color: #f3f3f3;
+  font-size: 1.04em;
+  line-height: calc(1.35 * var(--line-scale, 1));
+}
+
+/* Contact shows each field's label above its value, like the original. */
+.pd-tpl-vector .pd-contact {
+  gap: 0.8em;
+  font-size: 0.92em;
+}
+
+.pd-tpl-vector .pd-contact__item {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.pd-tpl-vector .pd-contact .pd-sr {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  color: #fff;
+  font-weight: 600;
+  white-space: normal;
+}
+
+.pd-tpl-vector .pd-col--right .pd-contact__value {
+  color: #dadada;
+}
+
+.pd-tpl-vector .pd-pairs {
+  gap: 0.5em;
+}
+
+.pd-tpl-vector .pd-pairs li {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 0.8em;
+  font-size: 0.92em;
+}
+
+.pd-tpl-vector .pd-pairs__name {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.pd-tpl-vector .pd-pairs__level {
+  text-align: left;
+}
+
+.pd-tpl-vector .pd-skills__items {
+  font-size: 0.92em;
+}
+
+.pd-tpl-vector .pd-skills--list .pd-skills__items {
+  gap: 0.4em;
+}
+
+.pd-tpl-vector .pd-refs__name {
+  color: var(--ink);
+  font-size: 1.04em;
+  font-weight: 600;
+}
+
+/* ───────────── Carbon ───────────── */
+.pd-tpl-carbon {
+  --ink: #151515;
+  --muted: #555555;
+  --rule: #c4c4c4;
+  --left: calc(34.4% + var(--column-shift, 0%));
+  --inner: calc(29 * var(--u));
+  --gap: calc(24 * var(--sp, 1) * var(--u));
+  --egap: calc(16 * var(--entry-sp, var(--sp, 1)) * var(--u));
+  display: grid;
+  grid-template-columns: var(--left) minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  color: #4a4a4a;
+  font-family: "Lato", "Fira Sans", ui-sans-serif, sans-serif;
+  line-height: calc(1.55 * var(--line-scale, 1));
+}
+
+.pd-tpl-carbon .pd-carbon-photo {
+  display: flex;
+  grid-column: 1;
+  grid-row: 1;
+  align-items: flex-start;
+  justify-content: center;
+  padding: calc(51 * var(--u) + var(--my)) calc(16 * var(--u)) calc(28 * var(--u)) calc(16 * var(--u) + var(--mx));
+}
+
+.pd-tpl-carbon .pd-portrait {
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.pd-tpl-carbon .pd-head {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  min-width: 0;
+  padding: calc(44 * var(--u) + var(--my)) var(--pad) calc(18 * var(--u)) calc(var(--inner) + var(--cg) / 2);
+}
+
+.pd-tpl-carbon .pd-name {
+  font-size: calc(5.2em * var(--pd-name-scale, 1));
+  line-height: 1.04;
+  text-transform: uppercase;
+}
+
+.pd-tpl-carbon .pd-name__first {
+  display: block;
+  color: #111;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.pd-tpl-carbon .pd-name__last {
+  display: block;
+  margin-top: 0.06em;
+  color: #8e9093;
+  font-size: 0.82em;
+  font-weight: 400;
+  letter-spacing: 0.07em;
+}
+
+/* Full-bleed title ribbon; its text lines up with the main column. */
+.pd-tpl-carbon .pd-carbon-ribbon {
+  display: flex;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  align-items: center;
+  min-height: calc(29 * var(--u));
+  padding: calc(3 * var(--u)) var(--pad) calc(3 * var(--u)) calc(var(--left) + var(--inner) + var(--cg) / 2);
+  background: var(--accent);
+  color: var(--ribbon-ink);
+  break-inside: avoid;
+}
+
+.pd-tpl-carbon .pd-title {
+  margin: 0;
+  color: inherit;
+  font-size: 1.2em;
+  letter-spacing: 0.26em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.pd-tpl-carbon .pd-col--left {
+  --rule: #6c7077;
+  grid-column: 1;
+  grid-row: 3;
+  padding: calc(34 * var(--u)) calc(var(--inner) + var(--cg) / 2) 0 var(--pad);
+}
+
+.pd-tpl-carbon .pd-col--right {
+  grid-column: 2;
+  grid-row: 3;
+  padding: calc(34 * var(--u)) var(--pad) 0 calc(var(--inner) + var(--cg) / 2);
+}
+
+.pd-tpl-carbon .pd-col .pd-sec + .pd-sec {
+  padding-top: calc(var(--gap) * 0.55);
+  border-top: calc(1.5 * var(--u)) solid var(--rule);
+}
+
+.pd-tpl-carbon[data-divider] .pd-col .pd-sec + .pd-sec {
+  padding-top: 0;
+}
+
+.pd-tpl-carbon .pd-h {
+  margin-bottom: 0.62em;
+  color: var(--ink);
+  font-size: calc(1.38em * var(--pd-heading-scale, 1));
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* Tracked capitals wrap between words only; the narrow rail tracks a little tighter. */
+.pd-tpl-carbon .pd-h__text {
+  overflow-wrap: break-word;
+}
+
+.pd-tpl-carbon .pd-col--left .pd-h {
+  letter-spacing: 0.15em;
+}
+
+.pd-tpl-carbon :is(.pd-summary, .pd-entry__body .pd-rich, .pd-lines) {
+  font-size: 0.92em;
+}
+
+.pd-tpl-carbon .pd-contact {
+  gap: 0.95em;
+  font-size: 0.9em;
+}
+
+.pd-tpl-carbon .pd-contact__icon {
+  width: 1.3em;
+  color: #fff;
+}
+
+.pd-tpl-carbon .pd-entry__title {
+  font-size: 0.95em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.pd-tpl-carbon .pd-entry__when-inline {
+  color: #333;
+  font-size: 0.92em;
+}
+
+.pd-tpl-carbon .pd-entry__sub {
+  color: #3a3a3a;
+  font-size: 0.95em;
+}
+
+.pd-tpl-carbon .pd-entry__body > * + * {
+  margin-top: 0.12em;
+}
+
+.pd-tpl-carbon .pd-rich ul {
+  padding-left: 2.4em;
+}
+
+/* Sidebar entries stack: title, dates, then the institution. */
+.pd-tpl-carbon .pd-col--left .pd-entry__row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.pd-tpl-carbon .pd-col--left :is(.pd-entry__title, .pd-entry__when-inline, .pd-entry__sub) {
+  color: #ececec;
+  font-size: 0.92em;
+  font-weight: 400;
+}
+
+.pd-tpl-carbon .pd-col--left .pd-entry__title {
+  color: #fff;
+  letter-spacing: 0.03em;
+}
+
+.pd-tpl-carbon .pd-skills__items {
+  font-size: 0.92em;
+}
+
+.pd-tpl-carbon .pd-skills--list .pd-skills__items {
+  gap: 0.35em;
+}
+
+.pd-tpl-carbon .pd-skills--list .pd-skills__items li {
+  padding-left: 0;
+}
+
+.pd-tpl-carbon .pd-langs__name {
+  font-weight: 400;
+}
+
+.pd-tpl-carbon .pd-refs__name {
+  font-size: 1em;
+  font-weight: 700;
+  text-transform: uppercase;
+}

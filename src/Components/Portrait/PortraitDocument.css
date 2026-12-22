@@ -11,6 +11,8 @@
  * Outer page margin per template, in design units (px at the 794px A4 width). Templates use it for their
  * right-hand page inset; PagedResume reuses it as the top/bottom gutter of continuation sheets.
  * Prestige's body text sits a further --pd-inset inside its outer margin.
+ * The user's --pd-margin-x / --pd-margin-y (set on .pd-root, design-unit deltas, default 0) become --mx / --my
+ * below; every template adds them to its own outer insets so its default proportions stay intact.
  */
 .pd-root[data-template="azure"] { --pd-margin: 48; }
 .pd-root[data-template="executive"] { --pd-margin: 44; }
@@ -24,8 +26,10 @@
 
 .pd-page {
   --u: calc(100cqw / 794);
+  --mx: calc(var(--pd-margin-x, 0) * var(--u));
+  --my: calc(var(--pd-margin-y, 0) * var(--u));
   --gap: calc(24 * var(--sp, 1) * var(--u));
-  --egap: calc(14 * var(--sp, 1) * var(--u));
+  --egap: calc(14 * var(--entry-sp, var(--sp, 1)) * var(--u));
   --rule: #d5d8dd;
   --muted: #6b7079;
   --ink: #1f2329;
@@ -43,7 +47,7 @@
   color: #3a3f47;
   font-family: "Fira Sans", ui-sans-serif, system-ui, sans-serif;
   font-size: calc(var(--fs, 13) * var(--u));
-  line-height: 1.5;
+  line-height: calc(1.5 * var(--line-scale, 1));
   text-align: left;
   overflow-wrap: break-word;
   -webkit-print-color-adjust: exact;
@@ -181,9 +185,10 @@
 /* Typography */
 .pd-name {
   color: var(--ink);
-  font-size: 2.9em;
+  font-size: calc(2.9em * var(--pd-name-scale, 1));
   font-weight: 700;
   line-height: 1.05;
+  overflow-wrap: anywhere;
 }
 
 .pd-title {
@@ -198,11 +203,17 @@
   gap: 0.6em;
   margin-bottom: 0.75em;
   color: var(--ink);
-  font-size: 1.35em;
+  font-size: calc(1.35em * var(--pd-heading-scale, 1));
   font-weight: 600;
   line-height: 1.2;
   break-after: avoid;
   page-break-after: avoid;
+}
+
+/* Lets long or enlarged headings wrap beside their icon instead of overflowing the column. */
+.pd-h__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .pd-h__icon {
@@ -249,6 +260,15 @@
 .pd-rich :is(p, div) + :is(p, div, ul, ol),
 .pd-rich :is(ul, ol) + :is(p, div) {
   margin-top: 0.4em;
+}
+
+/* Experience role and company, independently sized by the design controls (default ratio 1). */
+.pd-entry__job {
+  font-size: calc(1em * var(--pd-job-scale, 1));
+}
+
+.pd-entry__company {
+  font-size: calc(1em * var(--pd-company-scale, 1));
 }
 
 /* Entries */
@@ -553,7 +573,7 @@
 /* ───────────── Azure ───────────── */
 .pd-tpl-azure {
   display: grid;
-  grid-template-columns: 38.6% minmax(0, 1fr);
+  grid-template-columns: calc(38.6% + var(--column-shift, 0%)) minmax(0, 1fr);
   color: #5a6068;
   font-family: "Raleway", "Fira Sans", ui-sans-serif, sans-serif;
   font-variant-numeric: lining-nums;
@@ -561,7 +581,7 @@
 
 .pd-tpl-azure .pd-side {
   position: relative;
-  padding: calc(52 * var(--u)) calc(42 * var(--u)) calc(48 * var(--u));
+  padding: calc(52 * var(--u) + var(--my)) calc(42 * var(--u) + var(--column-gap, 0px) / 2) calc(48 * var(--u) + var(--my)) calc(42 * var(--u) + var(--mx));
   background: var(--tint);
 }
 
@@ -599,7 +619,7 @@
 
 .pd-tpl-azure .pd-name {
   color: var(--tint-ink);
-  font-size: 3.05em;
+  font-size: calc(3.05em * var(--pd-name-scale, 1));
   font-weight: 500;
   letter-spacing: 0.01em;
 }
@@ -617,7 +637,7 @@
   margin-bottom: 0.95em;
   border-bottom: calc(1.5 * var(--u)) solid var(--soft);
   color: #3a3f47;
-  font-size: 1.7em;
+  font-size: calc(1.7em * var(--pd-heading-scale, 1));
   font-weight: 500;
 }
 
@@ -626,7 +646,7 @@
 }
 
 .pd-tpl-azure .pd-main {
-  padding: calc(64 * var(--u)) calc(var(--pd-margin) * var(--u)) calc(48 * var(--u)) calc(56 * var(--u));
+  padding: calc(64 * var(--u) + var(--my)) calc(var(--pd-margin) * var(--u) + var(--mx)) calc(48 * var(--u) + var(--my)) calc(56 * var(--u) + var(--column-gap, 0px) / 2);
 }
 
 .pd-tpl-azure .pd-main .pd-entries {
@@ -676,7 +696,7 @@
 .pd-tpl-azure .pd-summary {
   color: #6b7079;
   letter-spacing: 0.015em;
-  line-height: 1.65;
+  line-height: calc(1.65 * var(--line-scale, 1));
 }
 
 .pd-tpl-azure .pd-contact__icon {
@@ -709,14 +729,15 @@
 
 .pd-tpl-executive .pd-band {
   display: grid;
-  grid-template-columns: 38% minmax(0, 1fr);
-  min-height: calc(196 * var(--u));
+  grid-template-columns: calc(38% + var(--column-shift, 0%)) minmax(0, 1fr);
+  min-height: calc(196 * var(--u) + var(--my));
   background: var(--accent);
   color: var(--on-accent);
 }
 
 .pd-tpl-executive .pd-band__photo {
   display: flex;
+  margin-left: var(--mx);
   align-items: flex-end;
   justify-content: center;
 }
@@ -730,12 +751,12 @@
 
 .pd-tpl-executive .pd-identity {
   align-self: end;
-  padding: calc(36 * var(--u)) calc(44 * var(--u)) calc(34 * var(--u)) calc(4 * var(--u));
+  padding: calc(36 * var(--u) + var(--my)) calc(44 * var(--u) + var(--mx)) calc(34 * var(--u)) calc(4 * var(--u) + var(--column-gap, 0px) / 2);
 }
 
 .pd-tpl-executive .pd-name {
   color: inherit;
-  font-size: 3em;
+  font-size: calc(3em * var(--pd-name-scale, 1));
   letter-spacing: 0.045em;
   text-transform: uppercase;
 }
@@ -749,11 +770,11 @@
 
 .pd-tpl-executive .pd-cols {
   display: grid;
-  grid-template-columns: 38% minmax(0, 1fr);
+  grid-template-columns: calc(38% + var(--column-shift, 0%)) minmax(0, 1fr);
 }
 
 .pd-tpl-executive .pd-side {
-  padding: calc(46 * var(--u)) calc(34 * var(--u)) calc(48 * var(--u)) calc(56 * var(--u));
+  padding: calc(46 * var(--u)) calc(34 * var(--u) + var(--column-gap, 0px) / 2) calc(48 * var(--u) + var(--my)) calc(56 * var(--u) + var(--mx));
 }
 
 /* Margin, not padding, so the portrait offset is not repeated on later printed pages. */
@@ -762,17 +783,17 @@
 }
 
 .pd-tpl-executive .pd-main {
-  padding: calc(22 * var(--u)) calc(var(--pd-margin) * var(--u)) calc(48 * var(--u)) calc(4 * var(--u));
+  padding: calc(22 * var(--u)) calc(var(--pd-margin) * var(--u) + var(--mx)) calc(48 * var(--u) + var(--my)) calc(4 * var(--u) + var(--column-gap, 0px) / 2);
 }
 
 .pd-tpl-executive .pd-side .pd-h {
   padding: 0.08em 0;
   background: linear-gradient(90deg, transparent 0 12%, var(--glow-a) 20%, var(--glow-b) 100%);
-  font-size: 1.5em;
+  font-size: calc(1.5em * var(--pd-heading-scale, 1));
 }
 
 .pd-tpl-executive .pd-main .pd-h {
-  font-size: 1.5em;
+  font-size: calc(1.5em * var(--pd-heading-scale, 1));
 }
 
 .pd-tpl-executive .pd-main .pd-h__icon svg {
@@ -843,13 +864,13 @@
 
 .pd-tpl-executive .pd-summary {
   color: #5f646c;
-  line-height: 1.65;
+  line-height: calc(1.65 * var(--line-scale, 1));
 }
 
 /* ───────────── Editorial ───────────── */
 .pd-tpl-editorial {
   --ink: #141414;
-  padding: calc(62 * var(--u)) calc(var(--pd-margin) * var(--u)) calc(52 * var(--u));
+  padding: calc(62 * var(--u) + var(--my)) calc(var(--pd-margin) * var(--u) + var(--mx)) calc(52 * var(--u) + var(--my));
   color: #2e2e2e;
 }
 
@@ -869,7 +890,7 @@
 .pd-tpl-editorial .pd-name {
   color: var(--accent-ink);
   font-family: "Raleway", "Fira Sans", sans-serif;
-  font-size: 3.2em;
+  font-size: calc(3.2em * var(--pd-name-scale, 1));
   font-weight: 800;
   letter-spacing: 0.015em;
   text-transform: uppercase;
@@ -906,20 +927,20 @@
   margin-bottom: 1em;
   color: var(--accent-ink);
   font-family: "Raleway", "Fira Sans", sans-serif;
-  font-size: 1.45em;
+  font-size: calc(1.45em * var(--pd-heading-scale, 1));
   font-weight: 700;
   letter-spacing: 0.26em;
   text-transform: uppercase;
 }
 
 .pd-tpl-editorial .pd-col--left .pd-h {
-  font-size: 1.3em;
+  font-size: calc(1.3em * var(--pd-heading-scale, 1));
   letter-spacing: 0.2em;
 }
 
 .pd-tpl-editorial .pd-cols {
   display: grid;
-  grid-template-columns: 35% minmax(0, 1fr);
+  grid-template-columns: calc(35% + var(--column-shift, 0%)) minmax(0, 1fr);
 }
 
 .pd-tpl-editorial .pd-col {
@@ -927,12 +948,12 @@
 }
 
 .pd-tpl-editorial .pd-col--left {
-  padding-right: calc(28 * var(--u));
+  padding-right: calc(28 * var(--u) + var(--column-gap, 0px) / 2);
   border-right: calc(1 * var(--u)) solid var(--accent);
 }
 
 .pd-tpl-editorial .pd-col--right {
-  padding-left: calc(34 * var(--u));
+  padding-left: calc(34 * var(--u) + var(--column-gap, 0px) / 2);
 }
 
 .pd-tpl-editorial .pd-col--left .pd-sec + .pd-sec {
@@ -958,37 +979,37 @@
 }
 
 .pd-tpl-editorial .pd-summary {
-  line-height: 1.6;
+  line-height: calc(1.6 * var(--line-scale, 1));
 }
 
 /* ───────────── Evergreen ───────────── */
 .pd-tpl-evergreen {
   display: grid;
-  grid-template-columns: 37.5% minmax(0, 1fr);
+  grid-template-columns: calc(37.5% + var(--column-shift, 0%)) minmax(0, 1fr);
   color: #2f3237;
 }
 
 .pd-tpl-evergreen .pd-side {
-  padding: 0 calc(32 * var(--u)) calc(44 * var(--u));
+  padding: 0 calc(32 * var(--u) + var(--column-gap, 0px) / 2) calc(44 * var(--u) + var(--my)) calc(32 * var(--u) + var(--mx));
   background: var(--accent);
   color: var(--on-accent);
 }
 
 .pd-tpl-evergreen .pd-side:not(:has(.pd-side__head)) {
-  padding-top: calc(40 * var(--u));
+  padding-top: calc(40 * var(--u) + var(--my));
 }
 
 .pd-tpl-evergreen .pd-side__head {
   display: flex;
   justify-content: center;
-  margin: 0 calc(-32 * var(--u));
-  padding: calc(30 * var(--u)) calc(32 * var(--u));
+  margin: 0 calc(-32 * var(--u) - var(--column-gap, 0px) / 2) 0 calc(-32 * var(--u) - var(--mx));
+  padding: calc(30 * var(--u) + var(--my)) calc(32 * var(--u) + var(--column-gap, 0px) / 2) calc(30 * var(--u)) calc(32 * var(--u) + var(--mx));
   background: var(--wash);
 }
 
 .pd-tpl-evergreen .pd-side .pd-h {
   color: inherit;
-  font-size: 1.4em;
+  font-size: calc(1.4em * var(--pd-heading-scale, 1));
   font-weight: 400;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -1003,7 +1024,7 @@
 }
 
 .pd-tpl-evergreen .pd-main {
-  padding: calc(34 * var(--u)) calc(var(--pd-margin) * var(--u)) calc(44 * var(--u)) calc(24 * var(--u));
+  padding: calc(34 * var(--u) + var(--my)) calc(var(--pd-margin) * var(--u) + var(--mx)) calc(44 * var(--u) + var(--my)) calc(24 * var(--u) + var(--column-gap, 0px) / 2);
   gap: calc(var(--gap) * 0.8);
 }
 
@@ -1013,7 +1034,7 @@
 
 .pd-tpl-evergreen .pd-name {
   font-family: "Raleway", "Fira Sans", sans-serif;
-  font-size: 3.3em;
+  font-size: calc(3.3em * var(--pd-name-scale, 1));
   font-weight: 800;
 }
 
@@ -1031,7 +1052,7 @@
   padding: 0.28em 0.6em;
   background: var(--soft);
   color: var(--on-soft);
-  font-size: 1.3em;
+  font-size: calc(1.3em * var(--pd-heading-scale, 1));
   font-weight: 500;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -1056,7 +1077,7 @@
 /* ───────────── Prestige ───────────── */
 .pd-tpl-prestige {
   --ink: #1d2233;
-  padding: calc(60 * var(--u)) calc(var(--pd-margin) * var(--u)) calc(40 * var(--u));
+  padding: calc(60 * var(--u) + var(--my)) calc(var(--pd-margin) * var(--u) + var(--mx)) calc(40 * var(--u) + var(--my));
   color: #262b38;
 }
 
@@ -1067,7 +1088,7 @@
 
 .pd-tpl-prestige .pd-name {
   color: var(--accent-ink);
-  font-size: 3.35em;
+  font-size: calc(3.35em * var(--pd-name-scale, 1));
   font-weight: 600;
   letter-spacing: -0.005em;
   text-transform: uppercase;
@@ -1092,28 +1113,28 @@
 
 .pd-tpl-prestige .pd-summary {
   font-size: 1.12em;
-  line-height: 1.6;
+  line-height: calc(1.6 * var(--line-scale, 1));
 }
 
 .pd-tpl-prestige .pd-h {
   color: var(--accent-ink);
-  font-size: 1.3em;
+  font-size: calc(1.3em * var(--pd-heading-scale, 1));
   text-transform: uppercase;
 }
 
 .pd-tpl-prestige .pd-cols {
   display: grid;
-  grid-template-columns: 40% minmax(0, 1fr);
+  grid-template-columns: calc(40% + var(--column-shift, 0%)) minmax(0, 1fr);
   border-bottom: calc(1.5 * var(--u)) solid var(--accent);
 }
 
 .pd-tpl-prestige .pd-col--left {
-  padding: calc(24 * var(--u)) calc(26 * var(--u)) calc(30 * var(--u)) 0;
+  padding: calc(24 * var(--u)) calc(26 * var(--u) + var(--column-gap, 0px) / 2) calc(30 * var(--u)) 0;
   border-right: calc(1.5 * var(--u)) solid var(--accent);
 }
 
 .pd-tpl-prestige .pd-col--right {
-  padding: calc(24 * var(--u)) calc(var(--pd-inset) * var(--u)) calc(30 * var(--u)) calc(34 * var(--u));
+  padding: calc(24 * var(--u)) calc(var(--pd-inset) * var(--u)) calc(30 * var(--u)) calc(34 * var(--u) + var(--column-gap, 0px) / 2);
 }
 
 .pd-tpl-prestige .pd-col--left .pd-sec > :not(.pd-h) {
@@ -1146,7 +1167,7 @@
 /* ───────────── Essential ───────────── */
 .pd-tpl-essential {
   --ink: #2b2d31;
-  padding: 0 calc(var(--pd-margin) * var(--u)) calc(36 * var(--u));
+  padding: 0 calc(var(--pd-margin) * var(--u) + var(--mx)) calc(36 * var(--u) + var(--my));
   color: #3b3e44;
 }
 
@@ -1155,7 +1176,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: calc(24 * var(--u));
-  padding: calc(24 * var(--u)) 0 calc(22 * var(--u));
+  padding: calc(24 * var(--u) + var(--my)) 0 calc(22 * var(--u));
   border-bottom: calc(1 * var(--u)) solid var(--rule);
 }
 
@@ -1165,11 +1186,11 @@
 }
 
 .pd-tpl-essential .pd-portrait {
-  margin-top: calc(-24 * var(--u));
+  margin-top: calc(-24 * var(--u) - min(0px, var(--my)));
 }
 
 .pd-tpl-essential .pd-name {
-  font-size: 2.55em;
+  font-size: calc(2.55em * var(--pd-name-scale, 1));
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1201,7 +1222,7 @@
 
 .pd-tpl-essential .pd-h {
   margin-bottom: 0.65em;
-  font-size: 1.4em;
+  font-size: calc(1.4em * var(--pd-heading-scale, 1));
   font-weight: 500;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1218,10 +1239,10 @@
 /* ───────────── Classic ───────────── */
 .pd-tpl-classic {
   --ink: #1c1c1c;
-  padding: calc(56 * var(--u)) calc(var(--pd-margin) * var(--u)) calc(52 * var(--u));
+  padding: calc(56 * var(--u) + var(--my)) calc(var(--pd-margin) * var(--u) + var(--mx)) calc(52 * var(--u) + var(--my));
   color: #2b2b2b;
   font-family: var(--font-serif);
-  line-height: 1.45;
+  line-height: calc(1.45 * var(--line-scale, 1));
 }
 
 .pd-tpl-classic .pd-head {
@@ -1240,7 +1261,7 @@
 
 .pd-tpl-classic .pd-name {
   color: var(--accent-ink);
-  font-size: 2.7em;
+  font-size: calc(2.7em * var(--pd-name-scale, 1));
   font-weight: 400;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -1284,7 +1305,7 @@
   gap: 0.9em;
   margin-bottom: 0.8em;
   color: var(--accent-ink);
-  font-size: 1.05em;
+  font-size: calc(1.05em * var(--pd-heading-scale, 1));
   font-weight: 600;
   letter-spacing: 0.24em;
   text-transform: uppercase;
@@ -1315,12 +1336,12 @@
 /* ───────────── Sidebar ───────────── */
 .pd-tpl-sidebar {
   display: grid;
-  grid-template-columns: 33% minmax(0, 1fr);
+  grid-template-columns: calc(33% + var(--column-shift, 0%)) minmax(0, 1fr);
   color: #384152;
 }
 
 .pd-tpl-sidebar .pd-side {
-  padding: calc(44 * var(--u)) calc(28 * var(--u)) calc(44 * var(--u)) calc(32 * var(--u));
+  padding: calc(44 * var(--u) + var(--my)) calc(28 * var(--u) + var(--column-gap, 0px) / 2) calc(44 * var(--u) + var(--my)) calc(32 * var(--u) + var(--mx));
   background: var(--accent);
   color: var(--on-accent);
 }
@@ -1339,7 +1360,7 @@
   padding-bottom: 0.45em;
   border-bottom: calc(1 * var(--u)) solid color-mix(in srgb, currentColor 30%, transparent);
   color: inherit;
-  font-size: 0.95em;
+  font-size: calc(0.95em * var(--pd-heading-scale, 1));
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
@@ -1384,7 +1405,7 @@
 }
 
 .pd-tpl-sidebar .pd-main {
-  padding: calc(46 * var(--u)) calc(var(--pd-margin) * var(--u)) calc(44 * var(--u)) calc(36 * var(--u));
+  padding: calc(46 * var(--u) + var(--my)) calc(var(--pd-margin) * var(--u) + var(--mx)) calc(44 * var(--u) + var(--my)) calc(36 * var(--u) + var(--column-gap, 0px) / 2);
 }
 
 .pd-tpl-sidebar .pd-main__head {
@@ -1393,7 +1414,7 @@
 }
 
 .pd-tpl-sidebar .pd-name {
-  font-size: 2.6em;
+  font-size: calc(2.6em * var(--pd-name-scale, 1));
   letter-spacing: -0.01em;
 }
 
@@ -1409,7 +1430,7 @@
 .pd-tpl-sidebar .pd-main .pd-h {
   gap: 0.7em;
   color: var(--accent-ink);
-  font-size: 1.05em;
+  font-size: calc(1.05em * var(--pd-heading-scale, 1));
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1432,10 +1453,10 @@
 .pd-tpl-standard {
   --ink: #111827;
   --gap: calc(16 * var(--sp, 1) * var(--u));
-  --egap: calc(9 * var(--sp, 1) * var(--u));
-  padding: calc(40 * var(--u)) calc(var(--pd-margin) * var(--u));
+  --egap: calc(9 * var(--entry-sp, var(--sp, 1)) * var(--u));
+  padding: calc(40 * var(--u) + var(--my)) calc(var(--pd-margin) * var(--u) + var(--mx));
   color: #1f2937;
-  line-height: 1.42;
+  line-height: calc(1.42 * var(--line-scale, 1));
 }
 
 .pd-tpl-standard .pd-head {
@@ -1453,7 +1474,7 @@
 }
 
 .pd-tpl-standard .pd-name {
-  font-size: 2.4em;
+  font-size: calc(2.4em * var(--pd-name-scale, 1));
   font-weight: 800;
   letter-spacing: -0.015em;
 }
@@ -1478,7 +1499,7 @@
   margin-bottom: 0.55em;
   padding-bottom: 0.3em;
   border-bottom: calc(2 * var(--u)) solid var(--ink);
-  font-size: 1em;
+  font-size: calc(1em * var(--pd-heading-scale, 1));
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1523,11 +1544,15 @@
   }
 
   .pd-root:not(.paged-resume .pd-root) .pd-tpl-essential {
-    padding-top: calc(28 * var(--u));
+    padding-top: calc(28 * var(--u) + var(--my));
+  }
+
+  .pd-root:not(.paged-resume .pd-root) .pd-tpl-essential .pd-head {
+    padding-top: calc(24 * var(--u));
   }
 
   .pd-root:not(.paged-resume .pd-root) .pd-tpl-essential .pd-portrait {
-    margin-top: calc(-52 * var(--u));
+    margin-top: calc(-52 * var(--u) - min(0px, var(--my)));
   }
 
   /* Fixed elements repeat on every printed page, so side panels reach the bottom of each sheet. */
@@ -1541,17 +1566,17 @@
   }
 
   .pd-root:not(.paged-resume .pd-root) .pd-tpl-azure .pd-rail-print {
-    width: 38.6%;
+    width: calc(38.6% + var(--column-shift, 0%));
     background: var(--tint);
   }
 
   .pd-root:not(.paged-resume .pd-root) .pd-tpl-evergreen .pd-rail-print {
-    width: 37.5%;
+    width: calc(37.5% + var(--column-shift, 0%));
     background: var(--accent);
   }
 
   .pd-root:not(.paged-resume .pd-root) .pd-tpl-sidebar .pd-rail-print {
-    width: 33%;
+    width: calc(33% + var(--column-shift, 0%));
     background: var(--accent);
   }
 

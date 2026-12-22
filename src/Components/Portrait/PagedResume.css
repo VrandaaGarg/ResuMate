@@ -87,11 +87,12 @@
 }
 
 /*
- * Continuation gutters equal the template's outer page margin (--pd-margin, from PortraitDocument.css) and
- * repeat at every break; the first sheet pulls the page back up so its header keeps its own spacing.
+ * Continuation gutters equal the template's outer page margin (--pd-margin, from PortraitDocument.css) plus the
+ * user's vertical delta (--pd-margin-y) and repeat at every break; the first sheet pulls the page back up so its
+ * header keeps its own spacing (templates add the same delta to their first-sheet top inset).
  */
 .paged-resume .pd-root {
-  --pr-gutter: calc(var(--pd-margin, 24) * 1px);
+  --pr-gutter: calc((var(--pd-margin, 24) + var(--pd-margin-y, 0)) * 1px);
   width: var(--pr-w);
   max-width: none;
   margin: 0;
@@ -102,7 +103,7 @@
 
 /* Prestige columns already repeat their 24px top padding, so the gutter supplies only the rest of the inset. */
 .paged-resume .pd-root[data-template="prestige"] {
-  --pr-gutter: calc((var(--pd-margin) + var(--pd-inset) - 24) * 1px);
+  --pr-gutter: calc((var(--pd-margin) + var(--pd-inset) - 24 + var(--pd-margin-y, 0)) * 1px);
 }
 
 .paged-resume .pd-page {
@@ -139,11 +140,11 @@
 }
 
 .paged-resume .pd-root[data-template="tide"] {
-  padding-bottom: calc(var(--pr-wave) + 18px);
+  padding-bottom: calc(var(--pr-wave) + 18px + var(--pd-margin-y, 0) * 1px);
 }
 
 .paged-resume .pd-page.pd-tpl-tide {
-  min-height: calc(var(--pr-h) - var(--pr-wave) - 20px);
+  min-height: calc(var(--pr-h) - var(--pr-wave) - 20px - var(--pd-margin-y, 0) * 1px);
 }
 
 .paged-resume .pd-tpl-tide :is(.pd-wave--bottom, .pd-foot--bare) {

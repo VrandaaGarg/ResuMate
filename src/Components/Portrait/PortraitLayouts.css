@@ -2,6 +2,7 @@
  * Layouts for amber, slate, linen, tide, prism, facet and folio. Lengths are authored at the 794px A4 width
  * and scaled with --u (see PortraitDocument.css). --pd-margin is each layout's outer page inset; PagedResume
  * reuses it as the top/bottom gutter of continuation sheets, so columns never set their own block-end padding.
+ * --mx / --my (user margin deltas, PortraitDocument.css) are added to every outer inset.
  */
 
 .pd-root[data-template="amber"] { --pd-margin: 44; }
@@ -15,7 +16,7 @@
 /* ───────────── Shared structures ───────────── */
 .pd-lx .pd-cols {
   display: grid;
-  grid-template-columns: var(--left-w, 34%) minmax(0, 1fr);
+  grid-template-columns: calc(var(--left-w, 34%) + var(--column-shift, 0%)) minmax(0, 1fr);
   align-items: stretch;
 }
 
@@ -238,9 +239,9 @@
   --ink: #141414;
   --muted: #8a8a8a;
   --gap: calc(34 * var(--sp, 1) * var(--u));
-  --egap: calc(20 * var(--sp, 1) * var(--u));
+  --egap: calc(20 * var(--entry-sp, var(--sp, 1)) * var(--u));
   --left-w: calc(189 * var(--u));
-  padding-top: calc(64 * var(--u));
+  padding-top: calc(64 * var(--u) + var(--my));
   background: #f2f2f2;
   color: #646464;
   font-family: "Lato", "Fira Sans", ui-sans-serif, sans-serif;
@@ -251,8 +252,8 @@
   position: absolute;
   top: 0;
   right: 0;
-  width: calc(78 * var(--u));
-  height: calc((var(--photo) + 102) * var(--u));
+  width: calc(78 * var(--u) + var(--mx));
+  height: calc((var(--photo) + 102) * var(--u) + var(--my));
   background: var(--accent);
 }
 
@@ -262,7 +263,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: calc(40 * var(--u));
-  padding: 0 calc(var(--pd-margin) * var(--u)) 0 calc(69 * var(--u));
+  padding: 0 calc(var(--pd-margin) * var(--u) + var(--mx)) 0 calc(69 * var(--u) + var(--mx));
 }
 
 .pd-tpl-amber .pd-portrait {
@@ -272,7 +273,7 @@
 .pd-tpl-amber .pd-name {
   color: var(--ink);
   font-family: "Montserrat", "Raleway", sans-serif;
-  font-size: 4.2em;
+  font-size: calc(4.2em * var(--pd-name-scale, 1));
   font-weight: 800;
   letter-spacing: 0.015em;
   line-height: 0.98;
@@ -300,12 +301,12 @@
 .pd-tpl-amber .pd-summary {
   color: #707070;
   font-size: 0.92em;
-  line-height: 1.75;
+  line-height: calc(1.75 * var(--line-scale, 1));
 }
 
 .pd-tpl-amber .pd-cols {
-  column-gap: calc(52 * var(--u));
-  padding: calc(56 * var(--u)) calc(var(--pd-margin) * var(--u)) 0 calc(69 * var(--u));
+  column-gap: calc(52 * var(--u) + var(--column-gap, 0px));
+  padding: calc(56 * var(--u)) calc(var(--pd-margin) * var(--u) + var(--mx)) 0 calc(69 * var(--u) + var(--mx));
 }
 
 .pd-tpl-amber .pd-h {
@@ -314,7 +315,7 @@
   border-bottom: calc(1.5 * var(--u)) solid #2b2b2b;
   color: var(--ink);
   font-family: "Montserrat", "Raleway", sans-serif;
-  font-size: 1.28em;
+  font-size: calc(1.28em * var(--pd-heading-scale, 1));
   font-weight: 700;
   letter-spacing: 0.035em;
   text-transform: uppercase;
@@ -362,7 +363,7 @@
 .pd-tpl-amber .pd-entry__body .pd-rich {
   color: #7a7a7a;
   font-size: 0.92em;
-  line-height: 1.7;
+  line-height: calc(1.7 * var(--line-scale, 1));
 }
 
 .pd-tpl-amber .pd-skills__domain {
@@ -406,16 +407,16 @@
   --muted: #6d7179;
   --rule: #cbc9c4;
   --gap: calc(22 * var(--sp, 1) * var(--u));
-  --egap: calc(16 * var(--sp, 1) * var(--u));
+  --egap: calc(16 * var(--entry-sp, var(--sp, 1)) * var(--u));
   --left-w: 33%;
-  padding-top: calc(48 * var(--u));
+  padding-top: calc(48 * var(--u) + var(--my));
   background: #f7f6f3;
   color: #4a4e55;
   font-family: "Lato", "Fira Sans", ui-sans-serif, sans-serif;
 }
 
 .pd-tpl-slate .pd-head {
-  padding: 0 calc(var(--pd-margin) * var(--u));
+  padding: 0 calc(var(--pd-margin) * var(--u) + var(--mx));
 }
 
 .pd-tpl-slate .pd-band {
@@ -443,7 +444,7 @@
   padding-left: 0.22em;
   color: inherit;
   font-family: "Josefin Sans", "Raleway", sans-serif;
-  font-size: 2.5em;
+  font-size: calc(2.5em * var(--pd-name-scale, 1));
   font-weight: 400;
   letter-spacing: 0.22em;
   line-height: 1.15;
@@ -465,16 +466,16 @@
 }
 
 .pd-tpl-slate .pd-cols {
-  padding: calc(30 * var(--u)) calc(var(--pd-margin) * var(--u)) 0;
+  padding: calc(30 * var(--u)) calc(var(--pd-margin) * var(--u) + var(--mx)) 0;
 }
 
 .pd-tpl-slate .pd-col--left {
-  padding-right: calc(24 * var(--u));
+  padding-right: calc(24 * var(--u) + var(--column-gap, 0px) / 2);
   border-right: calc(1 * var(--u)) solid var(--rule);
 }
 
 .pd-tpl-slate .pd-col--right {
-  padding-left: calc(26 * var(--u));
+  padding-left: calc(26 * var(--u) + var(--column-gap, 0px) / 2);
 }
 
 .pd-tpl-slate .pd-col .pd-sec + .pd-sec {
@@ -485,7 +486,7 @@
 .pd-tpl-slate .pd-h {
   margin-bottom: 1em;
   color: var(--ink);
-  font-size: 0.88em;
+  font-size: calc(0.88em * var(--pd-heading-scale, 1));
   font-weight: 700;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -517,7 +518,7 @@
 .pd-tpl-slate :is(.pd-summary, .pd-entry__body .pd-rich) {
   color: #50545b;
   font-size: 0.95em;
-  line-height: 1.6;
+  line-height: calc(1.6 * var(--line-scale, 1));
 }
 
 .pd-tpl-slate .pd-langs {
@@ -552,7 +553,7 @@
   --muted: #7d7d7d;
   --rule: #cdcdcd;
   --gap: calc(22 * var(--sp, 1) * var(--u));
-  --egap: calc(16 * var(--sp, 1) * var(--u));
+  --egap: calc(16 * var(--entry-sp, var(--sp, 1)) * var(--u));
   --left-w: 34%;
   color: #5c5c5c;
   font-family: "Lato", "Fira Sans", ui-sans-serif, sans-serif;
@@ -564,8 +565,8 @@
   flex-direction: column;
   align-items: center;
   gap: calc(18 * var(--u));
-  margin: 0 calc(var(--pd-margin) * var(--u));
-  padding: calc(66 * var(--u)) 0 calc(26 * var(--u));
+  margin: 0 calc(var(--pd-margin) * var(--u) + var(--mx));
+  padding: calc(66 * var(--u) + var(--my)) 0 calc(26 * var(--u));
   border-bottom: calc(1 * var(--u)) solid #9e9e9e;
   text-align: center;
 }
@@ -573,7 +574,7 @@
 .pd-tpl-linen .pd-name {
   padding-left: 0.3em;
   color: var(--accent-ink);
-  font-size: 2.45em;
+  font-size: calc(2.45em * var(--pd-name-scale, 1));
   font-weight: 500;
   letter-spacing: 0.3em;
   line-height: 1.15;
@@ -595,12 +596,12 @@
 }
 
 .pd-tpl-linen .pd-col--left {
-  padding: calc(28 * var(--u)) calc(28 * var(--u)) calc(40 * var(--u)) calc(var(--pd-margin) * var(--u));
+  padding: calc(28 * var(--u)) calc(28 * var(--u) + var(--column-gap, 0px) / 2) calc(40 * var(--u) + var(--my)) calc(var(--pd-margin) * var(--u) + var(--mx));
   background: #f1f1f1;
 }
 
 .pd-tpl-linen .pd-col--right {
-  padding: calc(28 * var(--u)) calc(var(--pd-margin) * var(--u)) calc(40 * var(--u)) calc(32 * var(--u));
+  padding: calc(28 * var(--u)) calc(var(--pd-margin) * var(--u) + var(--mx)) calc(40 * var(--u) + var(--my)) calc(32 * var(--u) + var(--column-gap, 0px) / 2);
 }
 
 .pd-tpl-linen .pd-col .pd-sec + .pd-sec {
@@ -611,7 +612,7 @@
 .pd-tpl-linen .pd-h {
   margin-bottom: 1.15em;
   color: var(--accent-ink);
-  font-size: 0.86em;
+  font-size: calc(0.86em * var(--pd-heading-scale, 1));
   font-weight: 600;
   letter-spacing: 0.32em;
   text-transform: uppercase;
@@ -640,7 +641,7 @@
 .pd-tpl-linen :is(.pd-summary, .pd-entry__body .pd-rich) {
   color: #626262;
   font-size: 0.93em;
-  line-height: 1.6;
+  line-height: calc(1.6 * var(--line-scale, 1));
 }
 
 .pd-tpl-linen :is(.pd-skills__items, .pd-langs) {
@@ -652,7 +653,7 @@
   --ink: #23303a;
   --muted: #6b7680;
   --gap: calc(22 * var(--sp, 1) * var(--u));
-  --egap: calc(13 * var(--sp, 1) * var(--u));
+  --egap: calc(13 * var(--entry-sp, var(--sp, 1)) * var(--u));
   display: flex;
   flex-direction: column;
   color: #5d6871;
@@ -668,7 +669,7 @@
   align-items: center;
   justify-content: space-between;
   gap: calc(28 * var(--u));
-  padding: calc(46 * var(--u)) calc(64 * var(--u)) 0 calc(var(--pd-margin) * var(--u));
+  padding: calc(46 * var(--u) + var(--my)) calc(64 * var(--u) + var(--mx)) 0 calc(var(--pd-margin) * var(--u) + var(--mx));
   background: var(--accent);
   color: var(--on-accent);
 }
@@ -679,7 +680,7 @@
 
 .pd-tpl-tide .pd-name {
   color: inherit;
-  font-size: 2.55em;
+  font-size: calc(2.55em * var(--pd-name-scale, 1));
   font-weight: 600;
   letter-spacing: 0.005em;
   line-height: 1.12;
@@ -718,17 +719,23 @@
   fill: var(--soft);
 }
 
+/* Two equal columns; the user's width shift moves the split off-centre. */
 .pd-tpl-tide .pd-cols {
-  --left-w: minmax(0, 1fr);
-  column-gap: calc(40 * var(--u));
-  padding: calc(14 * var(--u)) calc(var(--pd-margin) * var(--u)) 0;
+  --tide-gap: calc(40 * var(--u) + var(--column-gap, 0px));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--tide-gap);
+  padding: calc(14 * var(--u)) calc(var(--pd-margin) * var(--u) + var(--mx)) 0;
+}
+
+.pd-tpl-tide[data-columns] .pd-cols {
+  grid-template-columns: calc((100% - var(--tide-gap)) / 2 + var(--column-shift, 0%)) minmax(0, 1fr);
 }
 
 .pd-tpl-tide .pd-h {
   gap: 0.55em;
   margin-bottom: 0.75em;
   color: var(--accent-ink);
-  font-size: 1.05em;
+  font-size: calc(1.05em * var(--pd-heading-scale, 1));
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -761,7 +768,7 @@
 .pd-tpl-tide :is(.pd-summary, .pd-entry__body .pd-rich, .pd-lines, .pd-refs) {
   color: #66717a;
   font-size: 0.88em;
-  line-height: 1.6;
+  line-height: calc(1.6 * var(--line-scale, 1));
 }
 
 .pd-tpl-tide .pd-skills__domain {
@@ -777,7 +784,7 @@
 }
 
 .pd-tpl-tide .pd-foot__body {
-  padding: calc(8 * var(--u)) calc(var(--pd-margin) * var(--u)) 0;
+  padding: calc(8 * var(--u)) calc(var(--pd-margin) * var(--u) + var(--mx)) 0;
 }
 
 .pd-tpl-tide .pd-foot .pd-sec {
@@ -822,9 +829,9 @@
   --muted: #6a7080;
   --chip: var(--ink);
   --gap: calc(24 * var(--sp, 1) * var(--u));
-  --egap: calc(15 * var(--sp, 1) * var(--u));
+  --egap: calc(15 * var(--entry-sp, var(--sp, 1)) * var(--u));
   display: grid;
-  grid-template-columns: 36% minmax(0, 1fr);
+  grid-template-columns: calc(36% + var(--column-shift, 0%)) minmax(0, 1fr);
   color: #5b6172;
   font-family: "Poppins", "Fira Sans", ui-sans-serif, sans-serif;
 }
@@ -868,12 +875,12 @@
 }
 
 .pd-tpl-prism .pd-col--left {
-  padding: calc(38 * var(--u)) calc(26 * var(--u)) calc(40 * var(--u)) calc(36 * var(--u));
+  padding: calc(38 * var(--u) + var(--my)) calc(26 * var(--u) + var(--column-gap, 0px) / 2) calc(40 * var(--u) + var(--my)) calc(36 * var(--u) + var(--mx));
   background: var(--glow-a);
 }
 
 .pd-tpl-prism .pd-col--right {
-  padding: calc(46 * var(--u)) calc(var(--pd-margin) * var(--u)) calc(40 * var(--u)) calc(34 * var(--u));
+  padding: calc(46 * var(--u) + var(--my)) calc(var(--pd-margin) * var(--u) + var(--mx)) calc(40 * var(--u) + var(--my)) calc(34 * var(--u) + var(--column-gap, 0px) / 2);
 }
 
 /* Holds the portrait, or keeps content clear of the header shapes when there is none. */
@@ -895,7 +902,7 @@
 
 .pd-tpl-prism .pd-name {
   color: var(--ink);
-  font-size: 2.3em;
+  font-size: calc(2.3em * var(--pd-name-scale, 1));
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1.1;
@@ -914,7 +921,7 @@
   padding-bottom: 0.28em;
   border-bottom: calc(2 * var(--u)) solid var(--ink);
   color: var(--ink);
-  font-size: 1.2em;
+  font-size: calc(1.2em * var(--pd-heading-scale, 1));
   font-weight: 600;
 }
 
@@ -946,7 +953,7 @@
 .pd-tpl-prism :is(.pd-summary, .pd-entry__body .pd-rich, .pd-lines, .pd-refs) {
   color: #636a7a;
   font-size: 0.88em;
-  line-height: 1.6;
+  line-height: calc(1.6 * var(--line-scale, 1));
 }
 
 .pd-tpl-prism .pd-entry--dated {
@@ -991,7 +998,7 @@
   --muted: #7a7a7a;
   --rule: #b9b9b9;
   --gap: calc(22 * var(--sp, 1) * var(--u));
-  --egap: calc(16 * var(--sp, 1) * var(--u));
+  --egap: calc(16 * var(--entry-sp, var(--sp, 1)) * var(--u));
   --left-w: 33%;
   color: #5d5d5d;
   font-family: "Lato", "Fira Sans", ui-sans-serif, sans-serif;
@@ -1003,8 +1010,8 @@
   flex-direction: column;
   align-items: center;
   gap: calc(18 * var(--u));
-  margin: 0 calc(var(--pd-margin) * var(--u));
-  padding: calc(62 * var(--u)) 0 calc(24 * var(--u));
+  margin: 0 calc(var(--pd-margin) * var(--u) + var(--mx));
+  padding: calc(62 * var(--u) + var(--my)) 0 calc(24 * var(--u));
   border-bottom: calc(1 * var(--u)) solid #8f8f8f;
   text-align: center;
 }
@@ -1012,7 +1019,7 @@
 .pd-tpl-facet .pd-name {
   padding-left: 0.28em;
   color: var(--accent-ink);
-  font-size: 2.6em;
+  font-size: calc(2.6em * var(--pd-name-scale, 1));
   font-weight: 400;
   letter-spacing: 0.28em;
   line-height: 1.15;
@@ -1030,7 +1037,7 @@
 }
 
 .pd-tpl-facet .pd-cols {
-  padding: 0 calc(var(--pd-margin) * var(--u));
+  padding: 0 calc(var(--pd-margin) * var(--u) + var(--mx));
 }
 
 .pd-tpl-facet .pd-col {
@@ -1038,11 +1045,11 @@
 }
 
 .pd-tpl-facet .pd-col--left {
-  padding: calc(26 * var(--u)) calc(26 * var(--u)) 0 0;
+  padding: calc(26 * var(--u)) calc(26 * var(--u) + var(--column-gap, 0px) / 2) 0 0;
 }
 
 .pd-tpl-facet .pd-col--right {
-  padding: calc(26 * var(--u)) 0 0 calc(30 * var(--u));
+  padding: calc(26 * var(--u)) 0 0 calc(30 * var(--u) + var(--column-gap, 0px) / 2);
   border-left: calc(1 * var(--u)) solid #8f8f8f;
 }
 
@@ -1055,7 +1062,7 @@
   position: relative;
   margin-bottom: 1.1em;
   color: var(--ink);
-  font-size: 0.88em;
+  font-size: calc(0.88em * var(--pd-heading-scale, 1));
   font-weight: 600;
   letter-spacing: 0.3em;
   text-transform: uppercase;
@@ -1066,7 +1073,7 @@
   content: "";
   position: absolute;
   top: 50%;
-  right: calc(-32 * var(--u));
+  right: calc(-32 * var(--u) - var(--column-gap, 0px) / 2);
   width: calc(12 * var(--u));
   height: calc(20 * var(--u));
   background: var(--accent);
@@ -1097,7 +1104,7 @@
 .pd-tpl-facet :is(.pd-summary, .pd-entry__body .pd-rich) {
   color: #5f5f5f;
   font-size: 0.93em;
-  line-height: 1.6;
+  line-height: calc(1.6 * var(--line-scale, 1));
 }
 
 .pd-tpl-facet :is(.pd-skills__items, .pd-langs) {
@@ -1109,9 +1116,9 @@
   --ink: #242424;
   --muted: #7d7d7d;
   --gap: calc(36 * var(--sp, 1) * var(--u));
-  --egap: calc(26 * var(--sp, 1) * var(--u));
+  --egap: calc(26 * var(--entry-sp, var(--sp, 1)) * var(--u));
   --left-w: 38%;
-  padding: calc(84 * var(--u)) calc(var(--pd-margin) * var(--u)) 0 calc(76 * var(--u));
+  padding: calc(84 * var(--u) + var(--my)) calc(var(--pd-margin) * var(--u) + var(--mx)) 0 calc(76 * var(--u) + var(--mx));
   color: #707070;
   font-family: "Lato", "Fira Sans", ui-sans-serif, sans-serif;
   font-variant-numeric: lining-nums;
@@ -1130,7 +1137,7 @@
 
 .pd-tpl-folio .pd-name {
   color: var(--accent-ink);
-  font-size: 3em;
+  font-size: calc(3em * var(--pd-name-scale, 1));
   font-weight: 400;
   letter-spacing: 0.06em;
   line-height: 1.08;
@@ -1151,14 +1158,14 @@
 }
 
 .pd-tpl-folio .pd-cols {
-  column-gap: calc(40 * var(--u));
+  column-gap: calc(40 * var(--u) + var(--column-gap, 0px));
   padding-top: calc(44 * var(--u));
 }
 
 .pd-tpl-folio .pd-h {
   margin-bottom: 1.15em;
   color: var(--accent-ink);
-  font-size: 1.18em;
+  font-size: calc(1.18em * var(--pd-heading-scale, 1));
   font-weight: 500;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1167,7 +1174,7 @@
 .pd-tpl-folio .pd-summary {
   color: #7a7a7a;
   font-size: 0.95em;
-  line-height: 1.7;
+  line-height: calc(1.7 * var(--line-scale, 1));
 }
 
 .pd-tpl-folio .pd-contact {
@@ -1202,7 +1209,7 @@
 .pd-tpl-folio .pd-entry__body .pd-rich {
   color: #808080;
   font-size: 0.92em;
-  line-height: 1.65;
+  line-height: calc(1.65 * var(--line-scale, 1));
 }
 
 .pd-tpl-folio :is(.pd-skills__items, .pd-langs) {

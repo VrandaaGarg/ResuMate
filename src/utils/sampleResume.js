@@ -34,4 +34,5 @@ export const sampleResume = {
     { name: "City Access Map", description: "Mapped step-free routes with a local disability advocacy group." },
   ],
   achievements: [{ title: "Community Design Award", year: "2024", description: "Recognized for the City Access Map project." }],
+  certifications: [{ name: "Accessible Design", issuer: "Northwest Design Institute", year: "2022" }],
 };

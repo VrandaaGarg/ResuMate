@@ -144,8 +144,14 @@ const PagedResume = ({ onPageCount, onPhotoLoadingChange, ...docProps }) => {
     const box = flow.getBoundingClientRect();
     const s = box.height / PAGE_H || 1;
 
-    const entryFlags = Array.from(flow.querySelectorAll(".pd-entry"), (el) => totalHeight(fragments(el, box, s)) > LONG_ENTRY);
-    const sectionFlags = Array.from(flow.querySelectorAll(".pd-sec"), (el) => totalHeight(fragments(el, box, s)) <= SHORT_SECTION);
+    // Measure the original flow each time. A split grid entry can otherwise alternate
+    // across the height threshold and keep changing the number of sheets.
+    const entries = flow.querySelectorAll(".pd-entry");
+    const sections = flow.querySelectorAll(".pd-sec");
+    entries.forEach((el) => el.removeAttribute("data-pr-flow"));
+    sections.forEach((el) => el.removeAttribute("data-pr-keep"));
+    const entryFlags = Array.from(entries, (el) => totalHeight(fragments(el, box, s)) > LONG_ENTRY);
+    const sectionFlags = Array.from(sections, (el) => totalHeight(fragments(el, box, s)) <= SHORT_SECTION);
     const flows = root.querySelectorAll(".paged-resume__flow");
     applyPolicy(flows, entryFlags, sectionFlags);
 
@@ -173,7 +179,8 @@ const PagedResume = ({ onPageCount, onPhotoLoadingChange, ...docProps }) => {
       if (isTransparent(cs.backgroundColor) || cs.position === "absolute" || cs.position === "fixed" || cs.clipPath !== "none") return;
       const frags = fragments(el, box, s);
       const end = frags[frags.length - 1];
-      if (!end || end.col !== endCol || end.y + end.h < docEnd - 1) return;
+      // A grid column can continue past a subpixel final fragment of its parent.
+      if (!end || end.col < endCol || (end.col === endCol && end.y + end.h < docEnd - 1)) return;
       const first = frags[0];
       nextRails.push({
         left: Math.round(first.x * 100) / 100,
@@ -238,6 +245,10 @@ const PagedResume = ({ onPageCount, onPhotoLoadingChange, ...docProps }) => {
 
   const total = String(pageCount).padStart(2, "0");
   const [waveAccent, waveSoft] = wave.split("|");
+  const vectorFooter = docProps.templateId === "vector" ? {
+    "--vector-footer-color": docProps.settings.accentColor,
+    "--vector-footer-width": `${56.5 + docProps.settings.columnWidth}%`,
+  } : undefined;
 
   return (
     <div
@@ -263,7 +274,7 @@ const PagedResume = ({ onPageCount, onPhotoLoadingChange, ...docProps }) => {
             <span>of {total}</span>
           </div>
           <div className="paged-resume__frame">
-            <div className="paged-resume__sheet">
+            <div className="paged-resume__sheet" style={i === pageCount - 1 ? vectorFooter : undefined}>
               {rails.map((rail, r) =>
                 i < rail.from ? null : (
                   <span

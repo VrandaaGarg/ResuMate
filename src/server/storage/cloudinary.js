@@ -9,6 +9,8 @@ const AVATAR_FORMATS = "jpg,jpeg,png,webp";
 const PHOTO_SLOTS = new Set([
   "resume", "classic", "sidebar", "standard", "azure", "executive", "editorial", "evergreen", "prestige", "essential",
   "amber", "slate", "linen", "tide", "prism", "facet", "folio",
+  "mocha", "dusk", "gild", "press", "axis", "mist", "parchment",
+  "ember", "vector", "carbon", "saffron", "harbor", "crest",
 ]);
 const PHOTO_NAME = /^([a-z]+)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const LINK_TTL_S = 5 * 60;

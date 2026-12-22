@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   FaBookOpen,
   FaBriefcase,
@@ -18,8 +18,19 @@ import PortraitPhoto from "./PortraitPhoto.jsx";
 import { SECTION_REGIONS } from "./sectionRegions.js";
 import { ContactList, Section } from "./PortraitSections.jsx";
 import { hasData, mix, readableOn, sectionData, str, validHex } from "./portraitHelpers.js";
+import { COLLECTION_TEMPLATES, ensureCollectionFonts, renderCollectionPage } from "./PortraitCollection.jsx";
+import { CONTRAST_TEMPLATES, renderContrastPage } from "./ContrastLayouts.jsx";
+import { RIBBON_TEMPLATES, renderRibbonPage } from "./RibbonLayouts.jsx";
+import { designStyles } from "./designStyles.js";
 import "./PortraitDocument.css";
 import "./PortraitLayouts.css";
+import "./PortraitCollection.css";
+import "./ContrastLayouts.css";
+import "./RibbonLayouts.css";
+import "./DesignOverrides.css";
+
+const withRenderer = (layouts, renderPage) =>
+  Object.fromEntries(Object.entries(layouts).map(([id, config]) => [id, { ...config, renderPage }]));
 
 const TEMPLATES = {
   classic: {
@@ -181,6 +192,9 @@ const TEMPLATES = {
     metaOn: "below",
     experienceTitle: "company",
   },
+  ...withRenderer(COLLECTION_TEMPLATES, renderCollectionPage),
+  ...withRenderer(CONTRAST_TEMPLATES, renderContrastPage),
+  ...withRenderer(RIBBON_TEMPLATES, renderRibbonPage),
 };
 
 /*
@@ -217,11 +231,16 @@ const PrismShapes = () => (
 );
 
 const FONT_CHOICES = ["default", "serif", "sans", "mono"];
+const MM_TO_PX = 96 / 25.4;
 
 const PortraitDocument = ({ templateId, resume, settings, profileUrl, onPhotoLoadingChange }) => {
   const id = Object.hasOwn(TEMPLATES, templateId) ? templateId : "essential";
   const base = TEMPLATES[id];
   const data = useMemo(() => sectionData(resume), [resume]);
+
+  useEffect(() => {
+    if (Object.hasOwn(COLLECTION_TEMPLATES, id)) ensureCollectionFonts();
+  }, [id]);
 
   const tpl = useMemo(() => ({ ...base, labels: { ...sectionLabels, ...base.labels } }), [base]);
 
@@ -237,13 +256,22 @@ const PortraitDocument = ({ templateId, resume, settings, profileUrl, onPhotoLoa
   }, [id, data, settings.sectionOrder, settings.hiddenSections]);
 
   const accent = validHex(settings.accentColor, base.fallbackAccent);
+  const design = designStyles(settings, id);
   const name = str(resume?.name);
   const title = str(resume?.professionalTitle);
   const showPhoto = settings.photoMode !== "hidden";
   const src = showPhoto ? photoSource(settings, resume, profileUrl) : "";
 
+  // Name/heading sizes are independent of body size; CSS multiplies --fs by these ratios.
+  const rootVars = {
+    "--pd-margin-x": settings.marginX * MM_TO_PX,
+    "--pd-margin-y": settings.marginY * MM_TO_PX,
+  };
+
   const vars = {
     "--fs": settings.fontSize,
+    "--pd-name-scale": settings.nameSize / settings.fontSize,
+    "--pd-heading-scale": settings.headingSize / settings.fontSize,
     "--sp": settings.spacing,
     "--align": settings.alignment,
     "--photo": showPhoto ? settings.photoSize : 0,
@@ -258,6 +286,7 @@ const PortraitDocument = ({ templateId, resume, settings, profileUrl, onPhotoLoa
     "--glow-a": mix(accent, "#ffffff", 0.82),
     "--glow-b": mix(accent, "#ffffff", 0.55),
     "--glow-ink": readableOn(accent, mix(accent, "#ffffff", 0.82)),
+    ...design.style,
   };
 
   const photo = showPhoto ? (
@@ -295,7 +324,9 @@ const PortraitDocument = ({ templateId, resume, settings, profileUrl, onPhotoLoa
   );
 
   let page;
-  if (id === "amber") {
+  if (base.renderPage) {
+    page = base.renderPage(id, { photo, identity, headerContact, render, name, title, settings });
+  } else if (id === "amber") {
     const intro = render("top");
     page = (
       <>
@@ -448,11 +479,12 @@ const PortraitDocument = ({ templateId, resume, settings, profileUrl, onPhotoLoa
   }
 
   return (
-    <div className="pd-root" data-template={id}>
+    <div className="pd-root" data-template={id} style={rootVars}>
       <div
         className={`pd-page pd-tpl-${id}${base.layout ? " pd-lx" : ""}${photo ? " pd-has-photo" : ""}`}
         data-align={settings.alignment}
         data-font={FONT_CHOICES.includes(settings.fontFamily) ? settings.fontFamily : "default"}
+        {...design.attributes}
         style={vars}
       >
         {page}

@@ -54,6 +54,11 @@ export function anyHref(value) {
   return /\.[a-z]{2,}/i.test(raw) ? webHref(raw) : null;
 }
 
+export function splitName(name) {
+  const words = name.trim().split(/\s+/);
+  return words.length > 1 ? [words.slice(0, -1).join(" "), words.at(-1)] : [name, ""];
+}
+
 /* Colours */
 const HEX = /^#[\da-f]{6}$/i;
 const toRgb = (hex) => hex.slice(1).match(/../g).map((pair) => parseInt(pair, 16));

@@ -19,6 +19,19 @@ export const templates = [
   portrait("prism", "Prism", "Geometric blue header and a light sidebar", "#365DC8", "circle", 160),
   portrait("facet", "Facet", "Fine rules and a diamond divider", "#474747", "circle", 92, { photoDefault: false }),
   portrait("folio", "Folio", "Full-width summary above open columns", "#242424", "rounded", 96, { photoDefault: false }),
+  portrait("mocha", "Mocha", "Warm sidebar and an overlapping portrait", "#281F1C", "circle", 158),
+  portrait("dusk", "Dusk", "Centred navy banner and fine column rules", "#2B313D", "circle", 86, { photoDefault: false }),
+  portrait("gild", "Gild", "Gold serif name across a two-tone header", "#303D4E", "circle", 156),
+  portrait("press", "Press", "Condensed name and compact newspaper columns", "#273341", "rounded", 82, { photoDefault: false }),
+  portrait("axis", "Axis", "Section icons along a vertical timeline", "#293747", "circle", 92, { photoDefault: false }),
+  portrait("mist", "Mist", "Blue-grey headings and a single column of text", "#627F8C", "circle", 86, { photoDefault: false }),
+  portrait("parchment", "Parchment", "Warm paper and a split qualifications section", "#292820", "rounded", 84, { photoDefault: false }),
+  portrait("ember", "Ember", "Orange portrait frame and a black right column", "#FF9F00", "circle", 160),
+  portrait("vector", "Vector", "Angled orange banner and charcoal sidebar", "#E58121", "square", 160),
+  portrait("carbon", "Carbon", "Stacked name and a gold title stripe", "#FFC400", "circle", 152),
+  portrait("saffron", "Saffron", "Monogram and a yellow right column", "#E4C63E", "circle", 134),
+  portrait("harbor", "Harbor", "Teal sidebar and a folded gold banner", "#406370", "square", 160),
+  portrait("crest", "Crest", "Charcoal header and gold section badges", "#C79A3C", "square", 160),
 ];
 
 export const sectionLabels = {
@@ -44,20 +57,41 @@ const firstSections = {
   prism: ["contact", "education", "languages", "description", "experience", "skills"],
   facet: ["contact", "skills", "education", "languages", "description", "experience"],
   folio: ["description", "contact", "education", "skills", "experience"],
+  mocha: ["contact", "education", "skills", "languages", "description", "experience", "references"],
+  dusk: ["contact", "education", "languages", "skills", "description", "experience"],
+  gild: ["contact", "education", "skills", "description", "experience"],
+  press: ["contact", "skills", "education", "description", "experience"],
+  axis: ["contact", "skills", "languages", "education", "description", "experience"],
+  mist: ["contact", "description", "skills", "experience", "education"],
+  parchment: ["contact", "description", "skills", "experience", "education", "certifications"],
+  ember: ["experience", "education", "languages", "description", "contact", "achievements", "references", "skills"],
+  vector: ["education", "experience", "description", "contact", "languages", "skills"],
+  carbon: ["contact", "education", "skills", "description", "experience"],
+  saffron: ["description", "experience", "projects", "references", "contact", "education", "skills", "achievements", "interests"],
+  harbor: ["description", "contact", "education", "skills", "experience"],
+  crest: ["description", "skills", "languages", "contact", "experience", "education", "achievements"],
 };
+
+const initialsColors = {
+  azure: "#436F9F", essential: "#126FAE", amber: "#25272C", tide: "#E0F6F7",
+  ember: "#202124", vector: "#202124", saffron: "#272829",
+};
+const templateSpacing = { prestige: 0.85, vector: 0.9, harbor: 0.95 };
 
 const color = (value, fallback) => typeof value === "string" && /^#[\da-f]{6}$/i.test(value) ? value.toUpperCase() : fallback;
 const bounded = (n, min, max, fallback) => Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 const choice = (value, options, fallback) => options.includes(value) ? value : fallback;
+const fontFamilies = ["default", "serif", "sans", "mono"];
 const sections = (keys) => Array.isArray(keys) ? keys.filter((key) => typeof key === "string" && Object.hasOwn(sectionLabels, key)) : [];
 
 export function defaultSettings(templateId) {
   const template = templates.find((entry) => entry.id === templateId && entry.photo);
   if (!template) throw new Error("Unknown portrait template");
+  const spacing = templateSpacing[templateId] ?? 1;
   return {
     photoMode: template.photoDefault ? "initials" : "hidden",
     customImageUrl: "",
-    initialsBackground: { azure: "#436F9F", essential: "#126FAE", amber: "#25272C", tide: "#E0F6F7" }[templateId] || template.accentColor,
+    initialsBackground: initialsColors[templateId] || template.accentColor,
     photoShape: template.photoShape,
     photoSize: template.photoSize,
     photoPosition: { x: 50, y: 50 },
@@ -65,7 +99,24 @@ export function defaultSettings(templateId) {
     accentColor: template.accentColor,
     fontFamily: "default",
     fontSize: 13,
-    spacing: templateId === "prestige" ? 0.85 : 1,
+    nameSize: 13,
+    headingSize: 13,
+    jobTitleSize: 13,
+    companySize: 13,
+    headingFont: "default",
+    headingWeight: "default",
+    headingCase: "default",
+    headingColor: "",
+    dividerStyle: "default",
+    dividerWidth: 1,
+    dividerColor: "",
+    marginX: 0,
+    marginY: 0,
+    columnWidth: 0,
+    columnGap: 0,
+    spacing,
+    entrySpacing: spacing,
+    lineSpacing: 1,
     alignment: "left",
     sectionOrder: [...new Set([...firstSections[templateId], ...Object.keys(sectionLabels)])],
     hiddenSections: [],
@@ -79,6 +130,9 @@ function imageUrl(value) {
 export function normalizeSettings(templateId, saved) {
   const defaults = defaultSettings(templateId);
   if (!saved || typeof saved !== "object") return defaults;
+  // Preserve the proportions of older designs until each size or gap is edited.
+  const fontSize = bounded(saved.fontSize, 11, 17, defaults.fontSize);
+  const spacing = bounded(saved.spacing, 0.7, 1.6, defaults.spacing);
   return {
     photoMode: choice(saved.photoMode, ["initials", "hidden", "profile", "resume", "custom"], defaults.photoMode),
     customImageUrl: imageUrl(saved.customImageUrl),
@@ -91,9 +145,26 @@ export function normalizeSettings(templateId, saved) {
     },
     photoZoom: bounded(saved.photoZoom, 1, 2, 1),
     accentColor: color(saved.accentColor, defaults.accentColor),
-    fontFamily: choice(saved.fontFamily, ["default", "serif", "sans", "mono"], "default"),
-    fontSize: bounded(saved.fontSize, 11, 17, defaults.fontSize),
-    spacing: bounded(saved.spacing, 0.7, 1.6, defaults.spacing),
+    fontFamily: choice(saved.fontFamily, fontFamilies, defaults.fontFamily),
+    fontSize,
+    nameSize: bounded(saved.nameSize, 9, 20, fontSize),
+    headingSize: bounded(saved.headingSize, 9, 20, fontSize),
+    jobTitleSize: bounded(saved.jobTitleSize, 9, 20, fontSize),
+    companySize: bounded(saved.companySize, 9, 20, fontSize),
+    headingFont: choice(saved.headingFont, fontFamilies, defaults.headingFont),
+    headingWeight: choice(saved.headingWeight, ["default", "400", "500", "600", "700", "800"], defaults.headingWeight),
+    headingCase: choice(saved.headingCase, ["default", "none", "uppercase", "capitalize", "lowercase"], defaults.headingCase),
+    headingColor: color(saved.headingColor, defaults.headingColor),
+    dividerStyle: choice(saved.dividerStyle, ["default", "none", "solid", "dashed", "dotted"], defaults.dividerStyle),
+    dividerWidth: bounded(saved.dividerWidth, 0.5, 3, defaults.dividerWidth),
+    dividerColor: color(saved.dividerColor, defaults.dividerColor),
+    marginX: bounded(saved.marginX, -4, 6, defaults.marginX),
+    marginY: bounded(saved.marginY, -4, 6, defaults.marginY),
+    columnWidth: bounded(saved.columnWidth, -5, 5, defaults.columnWidth),
+    columnGap: bounded(saved.columnGap, -8, 20, defaults.columnGap),
+    spacing,
+    entrySpacing: bounded(saved.entrySpacing, 0.7, 1.6, spacing),
+    lineSpacing: bounded(saved.lineSpacing, 0.85, 1.35, defaults.lineSpacing),
     alignment: choice(saved.alignment, ["left", "center", "justify", "right"], "left"),
     sectionOrder: [...new Set([...sections(saved.sectionOrder), ...defaults.sectionOrder])],
     // Visibility is a set: toggling an item off and back on must restore the saved state.

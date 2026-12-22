@@ -8,7 +8,7 @@ import {
   FaPhone,
   FaSchool,
 } from "react-icons/fa6";
-import { anyHref, displayUrl, mailHref, splitYears, telHref, webHref } from "./portraitHelpers.js";
+import { anyHref, displayUrl, mailHref, splitName, splitYears, telHref, webHref } from "./portraitHelpers.js";
 
 const CONTACT_ICONS = {
   phone: FaPhone,
@@ -71,10 +71,29 @@ export const ContactList = ({ items, variant }) => (
   </ul>
 );
 
+// Name split into first name(s) and surname, so templates can stack or two-tone them.
+export const StackedName = ({ name }) => {
+  const [first, last] = splitName(name);
+  return (
+    <h1 className="pd-name">
+      <span className="pd-name__first">{first}</span>
+      {last && (
+        <>
+          {" "}
+          <span className="pd-name__last">{last}</span>
+        </>
+      )}
+    </h1>
+  );
+};
+
 // "pipe" and "chip" keep the date on the title row; templates restyle it as "Title | 2020" or a leading pill.
 const TITLE_META = ["title", "pipe", "chip"];
 
-const Entry = ({ title, sub, when, datesColumn, metaOn = "title", icon: Icon, children }) => {
+// Experience tags its role and company so the design controls can size them independently.
+const Tagged = ({ kind, children }) => (kind ? <span className={`pd-entry__${kind}`}>{children}</span> : children);
+
+const Entry = ({ title, sub, titleKind, subKind, when, datesColumn, metaOn = "title", icon: Icon, children }) => {
   const [start, end] = splitYears(when);
   const showColumn = datesColumn && when;
   const onTitle = when && !showColumn && TITLE_META.includes(metaOn);
@@ -96,13 +115,21 @@ const Entry = ({ title, sub, when, datesColumn, metaOn = "title", icon: Icon, ch
       <div className="pd-entry__body">
         {(title || onTitle) && (
           <div className="pd-entry__row">
-            {title && <h3 className="pd-entry__title">{title}</h3>}
+            {title && (
+              <h3 className="pd-entry__title">
+                <Tagged kind={titleKind}>{title}</Tagged>
+              </h3>
+            )}
             {onTitle && <span className="pd-entry__when-inline">{when}</span>}
           </div>
         )}
         {(sub || (when && !showColumn && metaOn === "sub")) && (
           <div className="pd-entry__row pd-entry__row--sub">
-            {sub && <p className="pd-entry__sub">{sub}</p>}
+            {sub && (
+              <p className="pd-entry__sub">
+                <Tagged kind={subKind}>{sub}</Tagged>
+              </p>
+            )}
             {when && !showColumn && metaOn === "sub" && <span className="pd-entry__when-inline">{when}</span>}
           </div>
         )}
@@ -144,8 +171,18 @@ function renderBody(key, data, tpl) {
             const companyFirst = tpl.experienceTitle === "company" && e.company;
             const title = companyFirst ? e.company : e.role || e.company;
             const sub = companyFirst ? e.role : e.role ? e.company : "";
+            const titleKind = companyFirst || !e.role ? "company" : "job";
             return (
-              <Entry key={i} title={title} sub={sub} when={e.years} datesColumn={tpl.datesColumn} metaOn={metaOn}>
+              <Entry
+                key={i}
+                title={title}
+                sub={sub}
+                titleKind={titleKind}
+                subKind={titleKind === "company" ? "job" : "company"}
+                when={e.years}
+                datesColumn={tpl.datesColumn}
+                metaOn={metaOn}
+              >
                 {e.technologies && (
                   <p className="pd-entry__detail">
                     <span className="pd-entry__label">Tech:</span> {e.technologies}

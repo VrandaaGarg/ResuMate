@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useReactToPrint } from "react-to-print";
 import { HiAdjustmentsHorizontal, HiArrowPath, HiArrowUturnLeft, HiCheck, HiExclamationCircle, HiPencilSquare, HiPhoto, HiPrinter, HiSquare3Stack3D } from "react-icons/hi2";
-import { FaAlignCenter, FaAlignJustify, FaAlignLeft, FaAlignRight, FaArrowRotateLeft, FaFloppyDisk, FaSpinner } from "react-icons/fa6";
+import { FaArrowRotateLeft, FaFloppyDisk, FaSpinner } from "react-icons/fa6";
 import PageLoader from "../Loaders/PageLoader";
 import PagedResume from "./PagedResume.jsx";
 import PhotoPanel from "./PhotoPanel.jsx";
 import SectionOrderList from "./SectionOrderList.jsx";
-import { PanelSection, RangeField, Segmented, SwatchPicker } from "./EditorControls.jsx";
+import DesignPanel from "./DesignPanel.jsx";
+import { PanelSection } from "./EditorControls.jsx";
 import { usePortraitSettings } from "../../hooks/usePortraitSettings.js";
 import useWorkspaceLoading from "../../hooks/useWorkspaceLoading";
 import { photoSource, sectionLabels, templates } from "../../utils/portrait.js";
@@ -14,21 +15,12 @@ import showSuccessToast from "../showSuccessToast";
 import showErrorToast from "../showErrorToast";
 import "./editor-ui.css";
 
-const ACCENTS = ["#0284c7", "#1d4ed8", "#0f766e", "#15803d", "#b45309", "#be123c", "#7c3aed", "#334155"];
-
 // PagedResume lays out whole A4 sheets, so print must use A4 with no extra margin.
 const PRINT_PAGE_STYLE = `
   @page { size: A4; margin: 0; }
   html, body { margin: 0; padding: 0; background: #fff; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 `;
-
-const FONT_OPTIONS = [
-  { value: "default", label: "Template", family: "inherit" },
-  { value: "serif", label: "Serif", family: "Georgia, 'Times New Roman', serif" },
-  { value: "sans", label: "Sans", family: "ui-sans-serif, system-ui, sans-serif" },
-  { value: "mono", label: "Mono", family: "ui-monospace, SFMono-Regular, Menlo, monospace" },
-];
 
 const preloadImage = (src, timeout = 8000) =>
   new Promise((resolve) => {
@@ -128,6 +120,9 @@ export default function PortraitEditor({ templateId, resume, onEditDetails, cont
 
   const template = useMemo(() => templates.find((t) => t.id === templateId), [templateId]);
   const [tab, setTab] = useState("photo");
+  // Lives here so open groups survive switching between inspector tabs.
+  const [openGroups, setOpenGroups] = useState({ colour: true });
+  const toggleGroup = useCallback((id) => setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] })), []);
   const [saveFailed, setSaveFailed] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [printing, setPrinting] = useState(false);
@@ -357,83 +352,14 @@ export default function PortraitEditor({ templateId, resume, onEditDetails, cont
               )}
 
               {tab === "design" && (
-                <>
-                  <PanelSection
-                    title="Accent colour"
-                    hint="Headings, rules and highlights."
-                    action={
-                      template?.accentColor && settings.accentColor !== template.accentColor ? (
-                        <button
-                          type="button"
-                          onClick={() => onChange({ accentColor: template.accentColor })}
-                          className="ws-btn ws-ghost -my-1.5 -mr-2 shrink-0"
-                        >
-                          <FaArrowRotateLeft aria-hidden="true" /> Default
-                        </button>
-                      ) : null
-                    }
-                  >
-                    <SwatchPicker
-                      label="Accent colour"
-                      value={settings.accentColor}
-                      defaultValue={template?.accentColor}
-                      swatches={[...new Set([template?.accentColor, ...ACCENTS].filter(Boolean))]}
-                      onChange={(c) => onChange({ accentColor: c })}
-                    />
-                  </PanelSection>
-
-                  <PanelSection title="Typography & rhythm">
-                    <div className="space-y-5">
-                      <Segmented
-                        label="Font family"
-                        stacked
-                        value={settings.fontFamily ?? "default"}
-                        onChange={(v) => onChange({ fontFamily: v })}
-                        options={FONT_OPTIONS.map((f) => ({
-                          value: f.value,
-                          label: f.label,
-                          icon: (
-                            <span aria-hidden="true" className="text-[15px] leading-none" style={{ fontFamily: f.family }}>
-                              Aa
-                            </span>
-                          ),
-                        }))}
-                      />
-                      <RangeField
-                        label="Font size"
-                        value={settings.fontSize}
-                        min={11}
-                        max={17}
-                        step={0.5}
-                        format={(v) => `${v}px`}
-                        onChange={(v) => onChange({ fontSize: v })}
-                      />
-                      <RangeField
-                        label="Spacing"
-                        value={settings.spacing}
-                        min={0.7}
-                        max={1.6}
-                        step={0.05}
-                        format={(v) => `${v.toFixed(2)}×`}
-                        onChange={(v) => onChange({ spacing: v })}
-                      />
-                    </div>
-                  </PanelSection>
-
-                  <PanelSection title="Text alignment">
-                    <Segmented
-                      label="Text alignment"
-                      value={settings.alignment}
-                      onChange={(v) => onChange({ alignment: v })}
-                      options={[
-                        { value: "left", ariaLabel: "Align left", icon: <FaAlignLeft aria-hidden="true" className="text-[15px]" /> },
-                        { value: "justify", ariaLabel: "Justify", icon: <FaAlignJustify aria-hidden="true" className="text-[15px]" /> },
-                        { value: "center", ariaLabel: "Align centre", icon: <FaAlignCenter aria-hidden="true" className="text-[15px]" /> },
-                        { value: "right", ariaLabel: "Align right", icon: <FaAlignRight aria-hidden="true" className="text-[15px]" /> },
-                      ]}
-                    />
-                  </PanelSection>
-                </>
+                <DesignPanel
+                  templateId={templateId}
+                  template={template}
+                  settings={settings}
+                  onChange={onChange}
+                  openGroups={openGroups}
+                  onToggleGroup={toggleGroup}
+                />
               )}
 
               {tab === "sections" && (

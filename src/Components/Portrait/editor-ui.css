@@ -136,6 +136,125 @@
   }
   .ed-swatch:disabled { opacity: 0.5; cursor: not-allowed; }
 
+  .ed-swatch--sm { width: 24px; height: 24px; }
+  /* "Template" choice: paper chip with a hairline slash, read as "no override". */
+  .ed-swatch--auto {
+    background:
+      linear-gradient(135deg, transparent calc(50% - 0.75px), var(--ed-line-strong) calc(50% - 0.75px), var(--ed-line-strong) calc(50% + 0.75px), transparent calc(50% + 0.75px)),
+      #fff;
+  }
+  .ed-swatch--auto[aria-checked="true"] { background: var(--ed-teal-soft); }
+
+  /* Five-way segmented rows (divider styles) in a 300px inspector. */
+  /* 260px track → ~43px per option; 11px labels ("Default", "Dashed", "Dotted") need ~38px. */
+  .ed-seg--dense { gap: 1px; }
+  .ed-seg--dense .ed-seg-opt { padding-inline: 1px; font-size: 11px; letter-spacing: -0.005em; }
+  .ed-rule-icon {
+    display: block;
+    width: 22px;
+    height: 0;
+    margin-block: 6px;
+    border-top: 2px solid currentColor;
+  }
+  .ed-rule-icon[style*="double"] { border-top-width: 3px; }
+
+  .ed-select {
+    width: 100%;
+    height: 34px;
+    padding: 0 24px 0 8px;
+    border: 1px solid var(--ed-line);
+    border-radius: 8px;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath stroke='%2357666a' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 8px center,
+      var(--ed-wash);
+    color: var(--ed-ink);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    appearance: none;
+    -webkit-appearance: none;
+    transition: border-color 150ms var(--ed-ease);
+  }
+  .ed-select:hover:not(:disabled) { border-color: var(--ed-line-strong); }
+  .ed-select:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Inline helper line under a control. */
+  .ed-note {
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--ed-wash);
+    color: var(--ed-muted);
+    font-size: 11.5px;
+    line-height: 16px;
+  }
+  .ed-note[data-tone="info"] { background: var(--ed-teal-soft); color: #0b5a54; }
+
+  /* Collapsible design groups */
+  .ed-groups { padding-block: 6px 10px; }
+  .ed-group { border-bottom: 1px solid #dfe5e5; }
+  .ed-group:last-child { border-bottom: 0; }
+  .ed-group-toggle {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 8px 4px 8px 0;
+    border-radius: 6px;
+    text-align: left;
+  }
+  .ed-group-toggle:hover .ed-group-chevron { color: var(--ed-ink); background: var(--ed-tint); }
+  .ed-group-chevron {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    padding: 4px;
+    border-radius: 6px;
+    color: var(--ed-muted);
+    transform: rotate(-90deg);
+    transition: transform 180ms var(--ed-ease), color 150ms var(--ed-ease), background-color 150ms var(--ed-ease);
+  }
+  .ed-group-toggle[aria-expanded="true"] .ed-group-chevron { transform: none; color: var(--ed-teal); }
+  /* Full inspector width (no indent) so five-way controls keep whole labels at 260px. */
+  .ed-group-body { padding: 2px 0 20px; }
+  .ed-group-body:not([hidden]) { animation: ed-group-in 160ms var(--ed-ease); }
+  @keyframes ed-group-in {
+    from { opacity: 0; transform: translateY(-3px); }
+    to { opacity: 1; transform: none; }
+  }
+  .ed-dot {
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: var(--ed-teal);
+    box-shadow: 0 0 0 3px var(--ed-teal-soft);
+  }
+
+  /* Parchment inset for column controls, with a live two-column schematic. */
+  .ed-inset {
+    padding: 12px;
+    border: 1px solid var(--ed-line);
+    border-radius: 10px;
+    background: var(--ed-wash);
+  }
+  .ed-col-diagram {
+    --ed-col: 0;
+    --ed-gap: 0;
+    display: flex;
+    width: 46px;
+    height: 34px;
+    flex-shrink: 0;
+    gap: calc(4px + var(--ed-gap) * 0.15px);
+    padding: 4px;
+    border: 1px solid var(--ed-line-strong);
+    border-radius: 3px;
+    background: #fff;
+  }
+  .ed-col-diagram > span { border-radius: 1px; background: var(--ed-line-strong); }
+  .ed-col-diagram > span:first-child { flex: 0 0 calc(34% + var(--ed-col) * 1.6%); background: var(--ed-teal); opacity: 0.55; }
+  .ed-col-diagram > span:last-child { flex: 1 1 auto; }
+
   /* Selectable list row (photo source) */
   .ed-choice {
     display: flex;
@@ -352,9 +471,12 @@
     .ed-tab::after,
     .ed-card-frame,
     .ed-card-sheet,
-    .ed-card-cta {
+    .ed-card-cta,
+    .ed-select,
+    .ed-group-chevron {
       transition: none;
     }
+    .ed-group-body:not([hidden]) { animation: none; }
     .ed-card:hover .ed-card-sheet,
     .ed-card:has(.ed-card-hit:focus-visible) .ed-card-sheet { transform: none; }
     .ed-dialog[open],

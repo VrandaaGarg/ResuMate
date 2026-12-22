@@ -42,10 +42,10 @@ We've been busy cooking up some awesome new features to make your job hunt even 
 
 ## 🖼️ Templates Included
 
-- **Text first:** Classic, Sidebar, Standard, Editorial, Slate, Linen, Facet and Folio.
-- **Portrait first:** Azure, Executive, Evergreen, Prestige, Essential, Amber, Tide and Prism.
+- **With photo:** Amber, Azure, Carbon, Crest, Ember, Essential, Evergreen, Executive, Gild, Harbor, Mocha, Prestige, Prism, Saffron, Tide and Vector.
+- **Without photo:** Axis, Classic, Dusk, Editorial, Facet, Folio, Linen, Mist, Parchment, Press, Sidebar, Slate and Standard.
 
-All 16 layouts support optional portraits, independent design settings and a live A4 preview. See the [template guide](docs/resume-templates.md) for customization and PDF export.
+Search all 29 layouts by name in the template dropdown. Each layout supports optional portraits, independent design settings and a live A4 preview. See the [template guide](docs/resume-templates.md) for customization and PDF export.
 
 ---
 

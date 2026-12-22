@@ -3,6 +3,11 @@ const profileColumns = {
   right: ["description", "experience", "projects", "achievements", "activities", "references"],
 };
 
+const careerColumns = {
+  left: ["contact", "education", "skills", "languages", "interests"],
+  right: ["experience", "projects", "achievements", "certifications", "activities", "references"],
+};
+
 // Single source for where each section renders per template; used by PortraitDocument and the editor.
 export const SECTION_REGIONS = {
   classic: {
@@ -102,6 +107,42 @@ export const SECTION_REGIONS = {
     left: profileColumns.left,
     right: ["experience", "projects", "achievements", "activities", "references"],
   },
+  mocha: profileColumns,
+  dusk: profileColumns,
+  gild: profileColumns,
+  press: profileColumns,
+  axis: profileColumns,
+  mist: {
+    header: ["contact"],
+    main: ["description", "skills", "experience", "education", "projects", "achievements", "certifications", "languages", "references", "interests", "activities"],
+  },
+  parchment: {
+    header: ["contact"],
+    main: ["description", "skills", "experience", "projects", "achievements", "languages", "references", "interests", "activities"],
+    left: ["education"],
+    right: ["certifications"],
+  },
+  ember: {
+    left: ["experience", "education", "languages", "projects", "activities"],
+    right: ["description", "contact", "achievements", "references", "skills", "certifications", "interests"],
+  },
+  vector: {
+    left: ["education", "experience", "projects", "certifications", "activities"],
+    right: ["description", "contact", "languages", "skills", "achievements", "interests", "references"],
+  },
+  carbon: {
+    left: careerColumns.left,
+    right: ["description", ...careerColumns.right],
+  },
+  saffron: {
+    left: ["description", "experience", "projects", "references", "activities"],
+    right: ["contact", "education", "skills", "achievements", "interests", "languages", "certifications"],
+  },
+  harbor: { top: ["description"], ...careerColumns },
+  crest: {
+    left: ["description", "skills", "languages", "contact", "certifications", "interests", "references"],
+    right: ["experience", "education", "achievements", "projects", "activities"],
+  },
 };
 
 export const REGION_LABELS = {
@@ -114,4 +155,4 @@ export const REGION_LABELS = {
   footer: { title: "Footer", note: "Below both columns" },
 };
 
-export const REGION_ORDER = ["header", "top", "side", "left", "main", "right", "footer"];
+export const REGION_ORDER = ["header", "top", "side", "main", "left", "right", "footer"];
