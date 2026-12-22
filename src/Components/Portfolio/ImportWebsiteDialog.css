@@ -1,0 +1,1708 @@
+/* Import-from-website dialog (.pf-imp-*): native modal in the workspace teal, Geist type.
+   Header and footer stay pinned; only the body scrolls when the content is tall. */
+@layer components {
+  .pf-imp {
+    --pf-imp-ink: #0f1b2d;
+    --pf-imp-hair: rgba(15, 27, 45, 0.08);
+    --pf-imp-hair-strong: rgba(15, 27, 45, 0.14);
+    width: min(100% - 24px, 560px);
+    max-width: none;
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: var(--ws-panel, #fff);
+    color: var(--pf-imp-ink);
+    font-family: "Geist Variable", var(--ws-font);
+    font-feature-settings: "ss01", "cv11";
+    box-shadow: 0 0 0 1px var(--pf-imp-hair), 0 24px 60px -20px rgba(15, 27, 45, 0.4);
+    overflow: hidden;
+    overflow: clip;
+  }
+  .pf-imp[open] {
+    display: flex;
+    flex-direction: column;
+    animation: pf-imp-in 200ms var(--ws-ease, ease-out);
+  }
+  .pf-imp :where(button, a, input, textarea) {
+    font-family: inherit;
+  }
+  .pf-imp::backdrop {
+    background: rgba(15, 27, 45, 0.42);
+    backdrop-filter: blur(2px);
+  }
+  @keyframes pf-imp-in {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+      scale: 0.985;
+    }
+  }
+  /* Review compares details across columns, so it gets a little more room. */
+  .pf-imp[data-step="review"] {
+    width: min(100% - 32px, 720px);
+  }
+  /* Phones: a bottom sheet that clears the home indicator. */
+  @media (max-width: 599px) {
+    .pf-imp,
+    .pf-imp[data-step="review"] {
+      width: 100%;
+      max-height: calc(100dvh - 12px);
+      margin: auto 0 0;
+      border-radius: 16px 16px 0 0;
+    }
+  }
+
+  .pf-imp-panel,
+  .pf-imp-step {
+    overflow: clip;
+  }
+  .pf-imp-panel {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* ───────── Header ───────── */
+  .pf-imp-head {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 18px 14px 14px 20px;
+    border-bottom: 1px solid var(--pf-imp-hair);
+  }
+  .pf-imp-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--ws-mint);
+    color: var(--ws-teal);
+    box-shadow: inset 0 0 0 1px var(--ws-mint-line);
+  }
+  .pf-imp-mark svg {
+    width: 18px;
+    height: 18px;
+  }
+  .pf-imp-head-copy {
+    flex: 1;
+    min-width: 0;
+    padding-top: 1px;
+  }
+  .pf-imp-title {
+    margin: 0;
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    border-radius: 4px;
+    outline: none;
+  }
+  .pf-imp-title:focus-visible {
+    box-shadow: var(--ws-ring);
+  }
+  .pf-imp-desc {
+    margin: 3px 0 0;
+    font-size: 13.5px;
+    line-height: 19px;
+    color: var(--ws-muted);
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  .pf-imp-x {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ws-muted);
+    cursor: pointer;
+    outline: none;
+  }
+  .pf-imp-x:hover {
+    background: rgba(70, 58, 32, 0.055);
+    color: var(--pf-imp-ink);
+  }
+  .pf-imp-x:focus-visible {
+    box-shadow: var(--ws-ring);
+  }
+  .pf-imp-x:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .pf-imp-x svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* ───────── Step shell: scrolling body, pinned footer ───────── */
+  .pf-imp-step {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .pf-imp-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+    padding: 18px 20px 20px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .pf-imp-foot {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 20px calc(14px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--pf-imp-hair);
+    background: var(--ws-panel, #fff);
+  }
+  .pf-imp-foot .ws-btn {
+    font-weight: 600;
+  }
+  .pf-imp-spacer {
+    flex: 1;
+  }
+  /* Saving: the submit keeps focus (aria-disabled) and stays legible; workspace styles already block pointer input. */
+  .pf-imp[data-busy] .ws-btn.ws-primary:disabled,
+  .pf-imp .pf-imp-apply[aria-disabled="true"] {
+    opacity: 0.85;
+    cursor: progress;
+  }
+  @media (pointer: coarse) {
+    .pf-imp-foot .ws-btn {
+      height: 42px;
+    }
+  }
+
+  /* ───────── Source: tabs ───────── */
+  .pf-imp-tabs {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 3px;
+    border-radius: 10px;
+    background: #f3eee6;
+    box-shadow: inset 0 0 0 1px var(--pf-imp-hair);
+  }
+  .pf-imp-tabs::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc((100% - 6px) / 2);
+    border-radius: 7px;
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--pf-imp-hair-strong), 0 1px 2px rgba(15, 27, 45, 0.08);
+    translate: calc(var(--pf-imp-i, 0) * 100%) 0;
+    transition: translate 200ms var(--ws-ease);
+  }
+  .pf-imp-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0;
+    height: 34px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ws-muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+    transition: color var(--ws-dur) var(--ws-ease);
+  }
+  .pf-imp-tab svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+  .pf-imp-tab:hover,
+  .pf-imp-tab[aria-selected="true"] {
+    color: var(--pf-imp-ink);
+  }
+  .pf-imp-tab[aria-selected="true"] svg {
+    color: var(--ws-teal);
+  }
+  .pf-imp-tab:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--ws-teal);
+  }
+  @media (pointer: coarse) {
+    .pf-imp-tab {
+      height: 40px;
+    }
+  }
+
+  /* ───────── Fields ───────── */
+  .pf-imp-tabpanel {
+    min-width: 0;
+  }
+  .pf-imp-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .pf-imp-label {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .pf-imp-req {
+    font-weight: 450;
+    color: var(--ws-muted);
+  }
+  .pf-imp-input {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--ws-warm-line-strong);
+    border-radius: 9px;
+    background: var(--ws-panel);
+    color: var(--pf-imp-ink);
+    font-size: 14px;
+    outline: none;
+    transition: border-color var(--ws-dur) var(--ws-ease), box-shadow var(--ws-dur) var(--ws-ease);
+  }
+  .pf-imp-input::placeholder {
+    color: #6b7679;
+  }
+  .pf-imp-input:hover {
+    border-color: #c4beb2;
+  }
+  .pf-imp-input:focus {
+    border-color: var(--ws-teal);
+    box-shadow: var(--ws-ring);
+  }
+  .pf-imp-input[aria-invalid="true"] {
+    border-color: var(--ws-danger);
+  }
+  .pf-imp-input[aria-invalid="true"]:focus {
+    box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.2);
+  }
+  .pf-imp-input:disabled {
+    background: var(--ws-paper-sunk);
+    color: var(--ws-muted);
+  }
+  .pf-imp-textarea {
+    height: auto;
+    min-height: 140px;
+    max-height: 40dvh;
+    padding: 10px 12px;
+    line-height: 20px;
+    resize: vertical;
+  }
+  .pf-imp-hint,
+  .pf-imp-error {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 17px;
+    color: var(--ws-muted);
+  }
+  .pf-imp-error {
+    color: var(--ws-danger);
+    font-weight: 550;
+  }
+  .pf-imp-error-tight {
+    margin-top: -10px;
+    padding-left: 26px;
+  }
+  .pf-imp-count-text {
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-imp-count-text[data-over] {
+    color: var(--ws-danger);
+    font-weight: 600;
+  }
+
+  /* Native checkboxes in the workspace teal: robust in forced colours and with assistive tech. */
+  .pf-imp-check {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    accent-color: var(--ws-teal);
+    cursor: pointer;
+  }
+  .pf-imp-check:disabled {
+    cursor: not-allowed;
+  }
+  .pf-imp-check:focus-visible {
+    outline: 2px solid var(--ws-teal);
+    outline-offset: 2px;
+  }
+
+  .pf-imp-consent {
+    display: flex;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 10px;
+    background: #faf7f1;
+    box-shadow: inset 0 0 0 1px var(--ws-warm-line);
+    font-size: 13.5px;
+    line-height: 20px;
+  }
+  .pf-imp-consent[data-invalid] {
+    box-shadow: inset 0 0 0 1px rgba(180, 35, 24, 0.4);
+  }
+  .pf-imp-consent label {
+    min-width: 0;
+    cursor: pointer;
+    text-wrap: pretty;
+  }
+
+  .pf-imp-privacy,
+  .pf-imp-note {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--ws-muted);
+    text-wrap: pretty;
+  }
+  .pf-imp-privacy svg,
+  .pf-imp-note svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-top: 2.5px;
+    color: var(--ws-teal);
+  }
+
+  .pf-imp-problem {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: var(--ws-danger-soft);
+    box-shadow: inset 0 0 0 1px rgba(180, 35, 24, 0.16);
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--ws-danger-strong);
+  }
+  .pf-imp-problem > svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 1.5px;
+  }
+  .pf-imp-problem-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .pf-imp-problem-copy p {
+    margin: 0;
+  }
+  .pf-imp-textlink {
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: var(--ws-teal-ink);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    outline: none;
+  }
+  .pf-imp-problem .pf-imp-textlink {
+    color: var(--ws-danger-strong);
+  }
+  .pf-imp-textlink:hover {
+    text-decoration-thickness: 2px;
+  }
+  .pf-imp-textlink:focus-visible {
+    box-shadow: var(--ws-ring);
+  }
+
+  /* ───────── Reading ───────── */
+  .pf-imp-reading {
+    align-items: center;
+    gap: 14px;
+    padding-block: 26px 24px;
+    text-align: center;
+  }
+  .pf-imp-reading-text {
+    max-width: 40ch;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  .pf-imp-reading-text p {
+    margin: 0;
+  }
+  .pf-imp-reading-lead {
+    font-size: 14.5px;
+    line-height: 21px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--pf-imp-ink);
+  }
+  .pf-imp-reading-text .pf-imp-reading-sub {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--ws-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Loader sketch (.pf-imp-ld-*): page read on the left, profile assembled on the right.
+     Driven by data-stage: preparing → reading (scan) → organizing (details move into the profile). */
+  .pf-imp-ld {
+    --ld-scan: 2.8s;
+    --ld-flow: 3.2s;
+    --ld-ink: #d9d3c7;
+    --ld-line: #e9e4da;
+    --ld-hit: #8fcfc0;
+    --ld-read: #cfe7df;
+    display: block;
+    width: min(100%, 320px);
+    height: auto;
+    overflow: visible;
+  }
+  .pf-imp-ld-frame {
+    fill: #fcfbf8;
+    stroke: var(--ws-warm-line, #e7e3db);
+  }
+  .pf-imp-ld-behind {
+    fill: #f6f3ed;
+    stroke: var(--ws-warm-line, #e7e3db);
+    animation: pf-imp-ld-pop 420ms var(--ws-ease) both;
+  }
+  .pf-imp-ld-fold {
+    fill: #f3eee6;
+    stroke: var(--ws-warm-line, #e7e3db);
+  }
+  .pf-imp-ld-rule {
+    fill: none;
+    stroke: var(--ws-warm-line, #e7e3db);
+  }
+  .pf-imp-ld-dot {
+    fill: var(--ld-line);
+  }
+  .pf-imp-ld-addr {
+    fill: #f3eee6;
+  }
+  .pf-imp-ld-d {
+    --b: var(--ld-line);
+    fill: var(--b);
+    transition: fill 400ms var(--ws-ease);
+  }
+  .pf-imp-ld-d[data-strong] {
+    --b: var(--ld-ink);
+  }
+  .pf-imp-ld-tile {
+    --b: #f1ece3;
+  }
+  .pf-imp-ld-scan {
+    opacity: 0;
+  }
+  .pf-imp-ld-beam {
+    fill: var(--ws-teal, #0f766e);
+    opacity: 0.6;
+  }
+  .pf-imp-ld-link {
+    fill: none;
+    stroke: var(--ws-mint-line, #c4e6dd);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-dasharray: 0.01 4;
+  }
+  .pf-imp-ld-card-frame {
+    fill: #fff;
+    stroke: var(--ws-mint-line, #c4e6dd);
+    stroke-dasharray: 4 3;
+    transition: stroke 400ms var(--ws-ease);
+  }
+  .pf-imp-ld-slot {
+    fill: #f5f2ec;
+  }
+  .pf-imp-ld-fill {
+    fill: var(--ld-read);
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: left center;
+  }
+  .pf-imp-ld-mark {
+    fill: var(--ws-teal, #0f766e);
+  }
+  .pf-imp-ld-chip {
+    fill: var(--ws-teal, #0f766e);
+    opacity: 0;
+  }
+
+  /* Preparing: the page is still loading, so it breathes. */
+  .pf-imp-ld[data-stage="preparing"] .pf-imp-ld-page {
+    animation: pf-imp-ld-breathe 1.8s ease-in-out infinite alternate;
+  }
+  .pf-imp-ld[data-stage="preparing"] .pf-imp-ld-addr {
+    fill: var(--ws-mint, #e8f5f1);
+  }
+
+  /* Reading: a steady scan; each detail lights up as the line passes it. */
+  .pf-imp-ld[data-stage="reading"] .pf-imp-ld-scan {
+    animation: pf-imp-ld-scan var(--ld-scan) linear infinite;
+  }
+  .pf-imp-ld[data-stage="reading"] .pf-imp-ld-d {
+    animation: pf-imp-ld-hit var(--ld-scan) linear infinite;
+    animation-delay: calc(var(--t, 0) * var(--ld-scan));
+  }
+  .pf-imp-ld[data-stage="reading"] .pf-imp-ld-addr {
+    fill: var(--ws-mint, #e8f5f1);
+  }
+
+  /* Organizing: the page is read; its details travel into the profile, which fills in row by row. */
+  .pf-imp-ld[data-stage="organizing"] .pf-imp-ld-d {
+    --b: var(--ld-read);
+  }
+  .pf-imp-ld[data-stage="organizing"] .pf-imp-ld-addr {
+    fill: var(--ws-mint, #e8f5f1);
+  }
+  .pf-imp-ld[data-stage="organizing"] .pf-imp-ld-card-frame {
+    stroke: var(--ws-teal, #0f766e);
+    stroke-dasharray: none;
+    stroke-opacity: 0.45;
+  }
+  .pf-imp-ld[data-stage="organizing"] .pf-imp-ld-chip {
+    animation: pf-imp-ld-move var(--ld-flow) var(--ws-ease) infinite;
+    animation-delay: calc(var(--i, 0) * 0.35s);
+  }
+  .pf-imp-ld[data-stage="organizing"] .pf-imp-ld-fill {
+    animation: pf-imp-ld-fill var(--ld-flow) var(--ws-ease) infinite;
+    animation-delay: calc(var(--i, 0) * 0.35s);
+  }
+
+  .pf-imp-ld[data-stage="organizing"] circle.pf-imp-ld-fill {
+    animation-name: pf-imp-ld-fade;
+  }
+  @keyframes pf-imp-ld-fade {
+    0%,
+    44% {
+      opacity: 0;
+    }
+    60%,
+    90% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes pf-imp-ld-scan {
+    0% {
+      transform: translateY(30px);
+      opacity: 0;
+    }
+    8%,
+    90% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(148px);
+      opacity: 0;
+    }
+  }
+  @keyframes pf-imp-ld-hit {
+    0% {
+      fill: var(--ld-hit);
+    }
+    28%,
+    100% {
+      fill: var(--b);
+    }
+  }
+  @keyframes pf-imp-ld-move {
+    0% {
+      transform: translate(0, 0);
+      opacity: 0;
+    }
+    10%,
+    42% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      transform: translate(var(--dx), var(--dy));
+      opacity: 0;
+    }
+  }
+  @keyframes pf-imp-ld-fill {
+    0%,
+    44% {
+      transform: scaleX(0);
+      opacity: 0;
+    }
+    50% {
+      opacity: 1;
+    }
+    60%,
+    90% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+    100% {
+      transform: scaleX(1);
+      opacity: 0;
+    }
+  }
+  @keyframes pf-imp-ld-breathe {
+    from {
+      opacity: 0.55;
+    }
+  }
+  @keyframes pf-imp-ld-pop {
+    from {
+      opacity: 0;
+      transform: translate(-6px, 6px);
+    }
+  }
+
+  /* ───────── Review ───────── */
+  .pf-imp-panel[data-step="review"] .pf-imp-body {
+    padding-top: 0;
+    /* scrollIntoView and keyboard focus stop below the pinned column labels. */
+    scroll-padding-top: 46px;
+    scroll-padding-bottom: 12px;
+  }
+  .pf-imp-panel[data-step="review"] .pf-imp-body > :first-child {
+    margin-top: 16px;
+  }
+  /* Source disclosure: summary + paths share ONE capped scroll area, so a long host or many pages
+     can never push the footer away. 3px padding keeps the summary focus ring unclipped. */
+  .pf-imp-pages {
+    min-width: 0;
+    max-height: clamp(64px, 20dvh, 180px);
+    margin: -1px -3px -3px -7px;
+    padding: 3px 3px 3px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--ws-teal-ink);
+  }
+  .pf-imp-pages summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    padding: 2px 6px 2px 4px;
+    border-radius: 6px;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+    outline: none;
+    overflow-wrap: anywhere;
+  }
+  .pf-imp-pages summary::-webkit-details-marker {
+    display: none;
+  }
+  .pf-imp-pages summary:hover {
+    background: rgba(15, 118, 110, 0.08);
+  }
+  .pf-imp-pages summary:focus-visible {
+    box-shadow: var(--ws-ring);
+  }
+  .pf-imp-pages-chev {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    rotate: -90deg;
+    transition: rotate var(--ws-dur) var(--ws-ease);
+  }
+  .pf-imp-pages[open] .pf-imp-pages-chev {
+    rotate: 0deg;
+  }
+  .pf-imp-pages ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 6px 0 2px 4px;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-imp-pages li {
+    max-width: 100%;
+    padding: 1px 7px;
+    border-radius: 5px;
+    background: var(--ws-mint);
+    box-shadow: inset 0 0 0 1px var(--ws-mint-line);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11.5px;
+    color: var(--pf-imp-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pf-imp-group {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .pf-imp-legend {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .pf-imp-legend-meta {
+    font-size: 12.5px;
+    font-weight: 450;
+    font-variant-numeric: tabular-nums;
+    color: var(--ws-muted);
+  }
+  .pf-imp-group .pf-imp-error {
+    margin-top: 8px;
+  }
+
+  /* Destinations: two compact side-by-side choices at every width. */
+  .pf-imp-targets {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pf-imp-target {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--ws-warm-line-strong);
+    cursor: pointer;
+    transition: background-color var(--ws-dur) var(--ws-ease), box-shadow var(--ws-dur) var(--ws-ease);
+  }
+  .pf-imp-target:hover {
+    background: #fcfbf8;
+  }
+  .pf-imp-target:has(:checked) {
+    background: var(--ws-mint);
+    box-shadow: inset 0 0 0 1px var(--ws-teal);
+  }
+  .pf-imp-target:has(:disabled) {
+    cursor: not-allowed;
+  }
+  .pf-imp-target-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .pf-imp-target-title {
+    font-size: 13.5px;
+    line-height: 19px;
+    font-weight: 600;
+  }
+  .pf-imp-target-desc {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ws-muted);
+  }
+
+  .pf-imp-explain {
+    margin: -4px 0 8px;
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--ws-muted);
+    text-wrap: pretty;
+  }
+
+  /* Review table: one grid template shared by the column header, section rows and item rows,
+     so every switch and the remove action line up. Narrow widths come from the container query below. */
+  .pf-imp-table {
+    --pf-imp-colw: 132px;
+    --pf-imp-actw: 32px;
+    --pf-imp-gap: 12px;
+    container: pf-imp-table / inline-size;
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 1px var(--ws-warm-line);
+    /* Rounds the header corners at rest; clip (not hidden) keeps the header sticky. */
+    overflow: clip;
+  }
+  .pf-imp-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--pf-imp-actw);
+    align-items: start;
+    column-gap: var(--pf-imp-gap);
+    min-width: 0;
+    padding-inline: 10px;
+  }
+  .pf-imp-table[data-cols="1"] .pf-imp-row {
+    grid-template-columns: minmax(0, 1fr) var(--pf-imp-colw) var(--pf-imp-actw);
+  }
+  .pf-imp-table[data-cols="2"] .pf-imp-row {
+    grid-template-columns: minmax(0, 1fr) var(--pf-imp-colw) var(--pf-imp-colw) var(--pf-imp-actw);
+  }
+
+  /* Column labels stay pinned while the list scrolls, at every width. Review bodies have no top padding,
+     so top: 0 meets the header border exactly and nothing shows above it. */
+  .pf-imp-colhead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    align-items: center;
+    min-height: 34px;
+    border-bottom: 1px solid var(--ws-warm-line);
+    background: #fbf9f5;
+    box-shadow: inset 0 0 0 1px var(--ws-warm-line);
+    font-size: 11.5px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--ws-muted);
+  }
+  .pf-imp-colhead-item {
+    padding-left: 25px;
+  }
+  .pf-imp-colhead-t {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    color: var(--pf-imp-ink);
+  }
+  .pf-imp-colhead-t svg {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    color: var(--ws-teal);
+  }
+
+  .pf-imp-sections {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-imp-sec {
+    min-width: 0;
+  }
+  .pf-imp-sec + .pf-imp-sec {
+    border-top: 1px solid var(--ws-warm-line);
+  }
+  .pf-imp-sec-head {
+    align-items: center;
+    row-gap: 2px;
+    padding-block: 5px;
+  }
+  .pf-imp-sec-toggle {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+    min-width: 0;
+    min-height: 36px;
+    margin-left: -6px;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--pf-imp-ink);
+    text-align: left;
+    cursor: pointer;
+    outline: none;
+  }
+  .pf-imp-sec-toggle:hover {
+    background: #f8f5ef;
+  }
+  .pf-imp-sec-toggle:focus-visible {
+    box-shadow: var(--ws-ring);
+  }
+  .pf-imp-sec-chev {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: var(--ws-muted);
+    rotate: -90deg;
+    transition: rotate var(--ws-dur) var(--ws-ease);
+  }
+  .pf-imp-sec[data-open] .pf-imp-sec-chev {
+    rotate: 0deg;
+    color: var(--ws-teal);
+  }
+  .pf-imp-sec-label {
+    min-width: 0;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .pf-imp-count {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    min-width: 20px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #f3eee6;
+    font-size: 11.5px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    color: #3f4a4d;
+  }
+  .pf-imp-sec-note {
+    flex: none;
+    font-size: 12px;
+    color: var(--ws-muted);
+  }
+  .pf-imp-sec-note[data-tone="replace"] {
+    flex: 0 1 auto;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: #fdf3e7;
+    box-shadow: inset 0 0 0 1px #f1d6b3;
+    font-weight: 600;
+    line-height: 18px;
+    color: #8a4b0f;
+  }
+
+  /* Different degree: explained on the item itself, whether it will be replaced or kept. */
+  .pf-imp-item .pf-imp-replace {
+    align-self: stretch;
+    display: flex;
+    gap: 6px;
+    min-width: 0;
+    margin-top: 6px;
+    padding: 6px 9px;
+    border-radius: 8px;
+    background: #fbf8f2;
+    box-shadow: inset 0 0 0 1px var(--ws-warm-line);
+    font-size: 12.5px;
+    line-height: 17px;
+    color: #5b4a33;
+    text-wrap: pretty;
+  }
+  .pf-imp-replace[data-on] {
+    background: #fdf3e7;
+    box-shadow: inset 0 0 0 1px #f1d6b3;
+    color: #7a420c;
+    font-weight: 550;
+  }
+  .pf-imp-replace svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-top: 1.5px;
+    color: #b45309;
+  }
+  .pf-imp-sec-cap {
+    display: none;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ws-muted);
+  }
+  .pf-imp-sec-vis {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  /* Visibility switch: track + knob. On = teal, knob right, eye. Off = warm grey, knob left, slashed eye.
+     Mixed = half track, knob centred, minus. Locked = soft teal with a lock. */
+  .pf-imp-vis {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    margin-left: -5px;
+    padding: 0 5px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    cursor: pointer;
+    outline: none;
+  }
+  .pf-imp-vis-track {
+    position: relative;
+    display: block;
+    width: 36px;
+    height: 20px;
+    border-radius: 999px;
+    background: #e6e1d8;
+    box-shadow: inset 0 0 0 1px var(--ws-warm-line-strong);
+    transition: background-color var(--ws-dur) var(--ws-ease), box-shadow var(--ws-dur) var(--ws-ease);
+  }
+  .pf-imp-vis-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(15, 27, 45, 0.22);
+    color: #7b8689;
+    transition: translate var(--ws-dur) var(--ws-ease), color var(--ws-dur) var(--ws-ease);
+  }
+  .pf-imp-vis-knob svg {
+    width: 10px;
+    height: 10px;
+  }
+  .pf-imp-vis[aria-pressed="true"] .pf-imp-vis-track {
+    background: var(--ws-teal);
+    box-shadow: none;
+  }
+  .pf-imp-vis[aria-pressed="true"] .pf-imp-vis-knob {
+    translate: 16px 0;
+    color: var(--ws-teal);
+  }
+  .pf-imp-vis[aria-pressed="mixed"] .pf-imp-vis-track {
+    background: linear-gradient(90deg, var(--ws-teal) 50%, #e6e1d8 50%);
+    box-shadow: inset 0 0 0 1px var(--ws-teal);
+  }
+  .pf-imp-vis[aria-pressed="mixed"] .pf-imp-vis-knob {
+    translate: 8px 0;
+    color: var(--ws-teal);
+  }
+  .pf-imp-vis[data-locked] {
+    cursor: default;
+  }
+  .pf-imp-vis[data-locked] .pf-imp-vis-track {
+    background: var(--ws-mint-line);
+  }
+  .pf-imp-vis[data-locked] .pf-imp-vis-knob {
+    color: var(--ws-teal-ink);
+    box-shadow: 0 0 0 1px var(--ws-mint-line);
+  }
+  .pf-imp-vis:hover:not(:disabled) .pf-imp-vis-track {
+    box-shadow: inset 0 0 0 1px var(--ws-teal), 0 0 0 3px rgba(15, 118, 110, 0.1);
+  }
+  .pf-imp-vis:focus-visible .pf-imp-vis-track {
+    box-shadow: inset 0 0 0 1px var(--ws-teal), var(--ws-ring);
+  }
+  .pf-imp-vis:disabled:not([data-locked]) {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  /* Items */
+  .pf-imp-items {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0 0 6px;
+    list-style: none;
+  }
+  .pf-imp-items[hidden] {
+    display: none;
+  }
+  .pf-imp-item {
+    row-gap: 6px;
+    padding-block: 10px;
+    border-top: 1px solid #f1ede6;
+  }
+  .pf-imp-item-main {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    padding-left: 25px;
+    overflow-wrap: anywhere;
+  }
+  .pf-imp-item p {
+    margin: 0;
+  }
+  .pf-imp-item-title {
+    font-size: 13.5px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--pf-imp-ink);
+    overflow-wrap: anywhere;
+  }
+  /* Stretch to the column (not its content) and wrap long values, so every detail stays readable on touch. */
+  .pf-imp-detail-meta {
+    align-self: stretch;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    font-size: 12px;
+    line-height: 17px;
+    color: var(--ws-muted);
+  }
+  .pf-imp-detail-meta span {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .pf-imp-detail-meta span + span::before {
+    content: "·";
+    margin-right: 6px;
+  }
+  .pf-imp-detail-text {
+    font-size: 13px;
+    line-height: 19px;
+    color: #45545a;
+    white-space: pre-line;
+  }
+  .pf-imp-detail-text[data-clamp] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+  .pf-imp-more {
+    min-height: 24px;
+    margin-left: -4px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 5px;
+    background: none;
+    color: var(--ws-teal-ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+  }
+  .pf-imp-more:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .pf-imp-more:focus-visible {
+    box-shadow: var(--ws-ring);
+  }
+  .pf-imp-item .pf-imp-img,
+  .pf-imp-item .pf-imp-img-note {
+    margin-top: 6px;
+  }
+
+  /* Controls are taller than the title line; pull them up so both share a centre line. */
+  .pf-imp-item > .pf-imp-vis-cell,
+  .pf-imp-item > .pf-imp-na,
+  .pf-imp-item > .pf-imp-trash {
+    margin-top: -5px;
+  }
+  @container pf-imp-table (max-width: 520px) {
+    .pf-imp-item > .pf-imp-vis-cell,
+    .pf-imp-item > .pf-imp-na,
+    .pf-imp-item > .pf-imp-trash {
+      margin-top: 0;
+    }
+  }
+
+  /* One cell per target: switch, then a short state word. */
+  .pf-imp-vis-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .pf-imp-vis-state {
+    min-width: 0;
+    font-size: 12px;
+    line-height: 15px;
+    color: var(--ws-muted);
+  }
+  .pf-imp-vis-state[data-tone="on"] {
+    color: var(--ws-teal-ink);
+  }
+  .pf-imp-vis-state[data-tone="update"] {
+    color: var(--ws-teal-ink);
+    font-weight: 600;
+  }
+  .pf-imp-vis-state[data-tone="replace"] {
+    color: #8a4b0f;
+    font-weight: 600;
+  }
+  .pf-imp-item .pf-imp-only {
+    margin-top: 4px;
+  }
+  .pf-imp-na {
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+    padding-left: 18px;
+    color: #a8a297;
+  }
+
+  .pf-imp-trash,
+  .pf-imp-undo {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+  }
+  .pf-imp-trash {
+    grid-column: -2;
+    justify-self: end;
+    width: 30px;
+    color: #7b8689;
+  }
+  .pf-imp-trash:hover:not(:disabled) {
+    background: var(--ws-danger-soft);
+    color: var(--ws-danger);
+  }
+  .pf-imp-trash svg,
+  .pf-imp-undo svg {
+    width: 15px;
+    height: 15px;
+  }
+  .pf-imp-trash:focus-visible,
+  .pf-imp-undo:focus-visible {
+    box-shadow: var(--ws-ring);
+  }
+  .pf-imp-trash:disabled,
+  .pf-imp-undo:disabled,
+  .pf-imp-img-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  @media (pointer: coarse) {
+    .pf-imp-vis,
+    .pf-imp-trash,
+    .pf-imp-undo,
+    .pf-imp-na {
+      height: 40px;
+      min-height: 40px;
+    }
+    .pf-imp-trash {
+      width: 40px;
+    }
+  }
+
+  /* Narrow tables: details take the full row; switches sit on a second row, still under their column labels. */
+  @container pf-imp-table (max-width: 520px) {
+    .pf-imp-sections,
+    .pf-imp-colhead {
+      --pf-imp-colw: 80px;
+      --pf-imp-gap: 8px;
+    }
+    .pf-imp-colhead-item {
+      padding-left: 0;
+    }
+    .pf-imp-sec-toggle,
+    .pf-imp-item-main {
+      grid-column: 1 / -1;
+    }
+    .pf-imp-item-main {
+      padding-left: 0;
+    }
+    .pf-imp-sec-cap {
+      display: block;
+      align-self: center;
+    }
+    .pf-imp-vis-cell {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+    }
+    .pf-imp-na {
+      padding-left: 14px;
+    }
+    .pf-imp-item {
+      row-gap: 4px;
+    }
+  }
+
+  /* Item image from the site: small fixed box; projects cover, documents contain. */
+  .pf-imp-img {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .pf-imp-img-box {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 72px;
+    height: 45px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--ws-paper-sunk);
+    box-shadow: inset 0 0 0 1px var(--ws-warm-line-strong);
+  }
+  .pf-imp-img[data-kind="document"] .pf-imp-img-box {
+    width: 52px;
+    height: 52px;
+  }
+  .pf-imp-img-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .pf-imp-img[data-kind="document"] .pf-imp-img-box img {
+    padding: 3px;
+    object-fit: contain;
+  }
+  .pf-imp-img[data-off] .pf-imp-img-box img {
+    opacity: 0.35;
+    filter: grayscale(1);
+  }
+  .pf-imp-img-copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 10px;
+    min-width: 0;
+  }
+  .pf-imp-img-state,
+  .pf-imp-img-note {
+    margin: 0;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ws-muted);
+  }
+  .pf-imp-img-btn {
+    min-height: 28px;
+    padding: 0 6px;
+    margin-left: -6px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--ws-teal-ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--ws-mint-line);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    outline: none;
+  }
+  .pf-imp-img-btn:hover:not(:disabled) {
+    text-decoration-color: currentColor;
+  }
+  .pf-imp-img-btn:focus-visible {
+    box-shadow: var(--ws-ring);
+  }
+  @media (pointer: coarse) {
+    .pf-imp-img-btn {
+      min-height: 36px;
+    }
+  }
+
+  /* Removed: collapses to a struck title with Undo. */
+  .pf-imp-item[data-removed] {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-inline: 10px;
+    background: #fbfaf7;
+  }
+  .pf-imp-removed {
+    flex: 1;
+    min-width: 0;
+    padding-left: 25px;
+    overflow-wrap: anywhere;
+  }
+  @container pf-imp-table (max-width: 520px) {
+    .pf-imp-removed {
+      padding-left: 0;
+    }
+  }
+  .pf-imp-item[data-removed] .pf-imp-item-title {
+    font-weight: 500;
+    color: var(--ws-muted);
+  }
+  .pf-imp-removed-note {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ws-muted);
+  }
+  .pf-imp-undo {
+    padding: 0 10px 0 8px;
+    box-shadow: inset 0 0 0 1px var(--ws-warm-line-strong);
+    color: var(--ws-teal-ink);
+  }
+  .pf-imp-undo:hover:not(:disabled) {
+    background: var(--ws-mint);
+  }
+
+  .pf-imp-empty {
+    margin: 0;
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--ws-paper-sunk);
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--ws-muted);
+  }
+
+  .pf-imp-ai {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 17px;
+    color: var(--ws-muted);
+  }
+
+  /* While adding, the button carries the spinner and the exact stage; digits don't shift as counts change. */
+  .pf-imp-apply {
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-imp-spin {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #fff;
+    animation: pf-imp-spin 700ms linear infinite;
+  }
+  @keyframes pf-imp-spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  /* ───────── Done ───────── */
+  .pf-imp-results {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-imp-result {
+    display: flex;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--ws-mint);
+    box-shadow: inset 0 0 0 1px var(--ws-mint-line);
+    font-size: 13.5px;
+    line-height: 20px;
+    color: var(--ws-teal-ink);
+    text-wrap: pretty;
+  }
+  .pf-imp-result svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    color: var(--ws-teal);
+  }
+  .pf-imp-result strong {
+    font-weight: 650;
+    color: var(--pf-imp-ink);
+  }
+
+  /* Narrow sheets: actions share rows; the primary action takes its own full row. */
+  @media (max-width: 479px) {
+    .pf-imp-head {
+      padding-left: 16px;
+    }
+    .pf-imp-body {
+      padding-inline: 16px;
+    }
+    .pf-imp-foot {
+      padding-inline: 16px;
+    }
+    .pf-imp-spacer {
+      display: none;
+    }
+    .pf-imp-foot .ws-btn {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .pf-imp-foot .pf-imp-submit,
+    .pf-imp-foot .pf-imp-view {
+      flex-basis: 100%;
+    }
+  }
+
+  /* Very short viewports (landscape phones): compact header, body and footer so the form stays usable.
+     The body is still the only scroller; the loader shrinks to fit instead of forcing a long scroll. */
+  @media (max-height: 480px) {
+    .pf-imp,
+    .pf-imp[data-step="review"] {
+      max-height: calc(100dvh - 12px);
+    }
+    .pf-imp-head {
+      gap: 10px;
+      padding-block: 10px 8px;
+    }
+    .pf-imp-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+    }
+    .pf-imp-mark svg {
+      width: 15px;
+      height: 15px;
+    }
+    .pf-imp-title {
+      font-size: 15.5px;
+      line-height: 20px;
+    }
+    .pf-imp-desc {
+      margin-top: 1px;
+      font-size: 12.5px;
+      line-height: 17px;
+    }
+    .pf-imp-pages {
+      max-height: clamp(44px, 20dvh, 96px);
+      font-size: 12.5px;
+      line-height: 17px;
+    }
+    .pf-imp-body {
+      gap: 12px;
+      padding-block: 12px;
+    }
+    .pf-imp-panel[data-step="review"] .pf-imp-body > :first-child {
+      margin-top: 12px;
+    }
+    .pf-imp-reading {
+      gap: 8px;
+      padding-block: 10px;
+    }
+    .pf-imp-ld {
+      width: auto;
+      max-width: 100%;
+      height: clamp(72px, 34dvh, 156px);
+    }
+    .pf-imp-foot {
+      padding-block: 8px calc(8px + env(safe-area-inset-bottom));
+    }
+  }
+
+  @media (forced-colors: active) {
+    .pf-imp {
+      outline: 1px solid CanvasText;
+    }
+    .pf-imp-tabs::before {
+      display: none;
+    }
+    .pf-imp-tab[aria-selected="true"] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+    .pf-imp-tab[aria-selected="true"] svg {
+      color: HighlightText;
+    }
+    .pf-imp-tab:focus-visible,
+    .pf-imp-x:focus-visible,
+    .pf-imp-title:focus-visible,
+    .pf-imp-textlink:focus-visible,
+    .pf-imp-sec-toggle:focus-visible,
+    .pf-imp-img-btn:focus-visible,
+    .pf-imp-vis:focus-visible,
+    .pf-imp-trash:focus-visible,
+    .pf-imp-undo:focus-visible,
+    .pf-imp-pages summary:focus-visible,
+    .pf-imp-input:focus {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+    .pf-imp-target:has(:checked) {
+      outline: 2px solid Highlight;
+    }
+    .pf-imp-more:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+    .pf-imp-vis-track {
+      forced-color-adjust: none;
+      background: Canvas;
+      box-shadow: none;
+      border: 1px solid CanvasText;
+    }
+    .pf-imp-vis-knob {
+      forced-color-adjust: none;
+      top: 1px;
+      left: 1px;
+      background: CanvasText;
+      color: Canvas;
+      box-shadow: none;
+    }
+    .pf-imp-vis[aria-pressed="true"] .pf-imp-vis-track {
+      background: Highlight;
+      border-color: Highlight;
+    }
+    .pf-imp-vis[aria-pressed="true"] .pf-imp-vis-knob {
+      background: HighlightText;
+      color: Highlight;
+    }
+    .pf-imp-vis[aria-pressed="mixed"] .pf-imp-vis-track {
+      background: Canvas;
+      border-style: dashed;
+    }
+    .pf-imp-vis:disabled .pf-imp-vis-track {
+      border-color: GrayText;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pf-imp[open] {
+      animation: none;
+    }
+    .pf-imp-tabs::before,
+    .pf-imp-sec-chev,
+    .pf-imp-pages-chev,
+    .pf-imp-vis-track,
+    .pf-imp-vis-knob {
+      transition: none;
+    }
+    /* The loader holds a still frame of the current stage; the status text carries progress. */
+    .pf-imp-ld *,
+    .pf-imp-ld[data-stage] .pf-imp-ld-page {
+      animation: none !important;
+      transition: none !important;
+    }
+    .pf-imp-ld[data-stage="reading"] .pf-imp-ld-scan {
+      opacity: 1;
+      transform: translateY(84px);
+    }
+    .pf-imp-ld[data-stage="organizing"] .pf-imp-ld-fill {
+      opacity: 1;
+      transform: none;
+    }
+    .pf-imp-spin {
+      animation-duration: 1.6s;
+    }
+  }
+}

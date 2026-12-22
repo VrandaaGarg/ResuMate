@@ -1,0 +1,43 @@
+/* Relay project covers: grayscale at rest, color revealed as a fine pixel shimmer by RelayCover.jsx.
+   data-pix: (none) gray <img> · "run" <img> hidden, gray + color canvases summed · "lit" <img> in full color. */
+.cv-canvas[data-template="relay"] .rl-cover img {
+  filter: grayscale(1);
+}
+
+.cv-canvas[data-template="relay"] .rl-cover[data-pix="lit"] img {
+  filter: none;
+}
+
+/* Opacity, not visibility, so the <img> keeps its alt in the accessibility tree. */
+.cv-canvas[data-template="relay"] .rl-cover[data-pix="run"] img {
+  opacity: 0;
+}
+
+/* Isolated so plus-lighter adds color (m) to gray (1 - m) only, never to the page behind. */
+.cv-canvas[data-template="relay"] .rl-cover__fx {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.cv-canvas[data-template="relay"] .rl-cover[data-pix="run"] .rl-cover__fx {
+  visibility: visible;
+}
+
+.cv-canvas[data-template="relay"] .rl-cover__fx canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cv-canvas[data-template="relay"] .rl-cover__gray {
+  filter: grayscale(1);
+}
+
+.cv-canvas[data-template="relay"] .rl-cover__color {
+  mix-blend-mode: plus-lighter;
+}

@@ -1,0 +1,684 @@
+/* =====================================================================
+   CANVAS — a calm modern gallery. Charcoal ink on neutral off-white with a
+   restrained petrol accent; a landscape introduction (text beside a small
+   matted ridgeline print or portrait), an even 16:9 card grid and quiet,
+   compact résumé rows. Palette "studio" is the default.
+   ===================================================================== */
+
+/* ——— Palette "studio". Text tokens ≥4.5:1 on bg and surface; --cv-mark is decorative. ——— */
+.cv-canvas[data-palette="studio"] {
+  --cv-bg: #f5f4f0;
+  --cv-surface: #ebe9e3;
+  --cv-ink: #1f2326;
+  --cv-muted: #4a5054;
+  --cv-faint: #5c6368;
+  --cv-rule: #dcd9d1;
+  --cv-accent: #1d5662;
+  --cv-mark: #3b8590;
+  --cv-on-ink: #f5f4f0;
+}
+
+.cv-canvas[data-palette="studio"][data-theme="dark"] {
+  --cv-bg: #1a1d1f;
+  --cv-surface: #222628;
+  --cv-ink: #e9ebe8;
+  --cv-muted: #b9bfbd;
+  --cv-faint: #9aa19f;
+  --cv-rule: #30363a;
+  --cv-accent: #8fd0cc;
+  --cv-mark: #6fbdb9;
+  --cv-on-ink: #1a1d1f;
+}
+
+.cv-canvas[data-template="canvas"] {
+  --cv-gutter: clamp(18px, 4.6cqi, 56px);
+  --ca-radius: 10px;
+  --ca-gap: clamp(20px, 2.6cqi, 32px);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* ——— Introduction ——— */
+.cv-canvas[data-template="canvas"] .cv-intro {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "name" "role" "lede" "links" "art";
+  /* No bottom padding: the next section's (or the footer's) top padding sets the gap. */
+  padding: calc(clamp(28px, 3.6cqi, 52px) * var(--cv-s)) 0 0;
+}
+
+/* No sections follow: keep the print clear of the footer rule. */
+.cv-canvas[data-template="canvas"] .cv-body:not([data-sections]) .cv-intro {
+  padding-bottom: calc(clamp(34px, 4cqi, 52px) * var(--cv-s));
+}
+
+/* Phone: a portrait leads as a modest square; the print closes the block. */
+.cv-canvas[data-template="canvas"] .cv-intro[data-photo] {
+  grid-template-areas: "art" "name" "role" "lede" "links";
+}
+
+.cv-canvas[data-template="canvas"] .cv-intro__name {
+  grid-area: name;
+  font-family: var(--cv-display);
+  font-size: clamp(38px, 1.6cqi + 26px, 48px);
+  font-weight: 560;
+  line-height: 1.06;
+  letter-spacing: -0.032em;
+  color: var(--cv-ink);
+  animation: cv-rise 0.7s var(--cv-ease) both;
+}
+
+.cv-canvas[data-template="canvas"][data-font="serif"] .cv-intro__name {
+  font-weight: 420;
+  letter-spacing: -0.02em;
+}
+
+.cv-canvas[data-template="canvas"] .cv-intro__word {
+  display: inline;
+}
+
+.cv-canvas[data-template="canvas"] .cv-intro__role {
+  grid-area: role;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: clamp(16px, 0.2cqi + 14.5px, 17.5px);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.005em;
+  color: var(--cv-accent);
+  text-wrap: balance;
+  animation: cv-rise 0.7s 0.06s var(--cv-ease) both;
+}
+
+.cv-canvas[data-template="canvas"] .cv-intro__role::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  border-top: 1px solid currentColor;
+}
+
+.cv-canvas[data-template="canvas"] .cv-intro__lede {
+  grid-area: lede;
+  max-width: 54ch;
+  margin-top: clamp(14px, 1.6cqi, 20px);
+  font-size: clamp(16px, 0.15cqi + 15px, 17px);
+  line-height: 1.65;
+  color: var(--cv-muted);
+  animation: cv-rise 0.7s 0.12s var(--cv-ease) both;
+}
+
+/* Profiles: one quiet inline row — icon, label, arrow. */
+.cv-canvas[data-template="canvas"] .cv-intro__links {
+  grid-area: links;
+  gap: 4px 22px;
+  margin-top: clamp(16px, 1.8cqi, 22px);
+  animation: cv-fade 0.8s 0.2s ease both;
+}
+
+.cv-canvas[data-template="canvas"] .cv-profile {
+  gap: 7px;
+  min-height: 36px;
+  font-size: 14.5px;
+  font-weight: 550;
+  color: var(--cv-ink);
+  transition: color 0.2s ease;
+}
+
+.cv-canvas[data-template="canvas"] .cv-profile .cv-link__icon {
+  width: 16px;
+  height: 16px;
+  color: var(--cv-faint);
+  transition: color 0.2s ease;
+}
+
+.cv-canvas[data-template="canvas"] .cv-profile__handle {
+  display: none;
+}
+
+.cv-canvas[data-template="canvas"] .cv-profile .cv-link__arrow {
+  width: 13px;
+  height: 13px;
+  opacity: 0.7;
+}
+
+.cv-canvas[data-template="canvas"] .cv-profile:hover {
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="canvas"] .cv-profile:hover :is(.cv-link__icon, .cv-link__arrow) {
+  color: var(--cv-accent);
+  opacity: 1;
+}
+
+.cv-canvas[data-template="canvas"] .cv-profile:hover .cv-profile__label {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+/* Art print: the ridgeline sits in a soft paper mat, hung like a small framed print. */
+.cv-canvas[data-template="canvas"] .cv-intro__art {
+  grid-area: art;
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  margin-top: clamp(24px, 3cqi, 32px);
+  padding: clamp(8px, 1cqi, 12px);
+  border-radius: calc(var(--ca-radius) + 4px);
+  background: var(--cv-surface);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--cv-ink) 6%, transparent),
+    0 18px 36px -28px color-mix(in srgb, var(--cv-ink) 45%, transparent);
+  animation: cv-fade 1s 0.18s ease both;
+}
+
+.cv-canvas[data-template="canvas"] .cv-panorama {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 480 / 280;
+  border-radius: var(--ca-radius);
+  background: var(--cv-bg);
+}
+
+/* Portrait: a modest, flattering crop — square on phones, 4:5 beside the text. */
+.cv-canvas[data-template="canvas"] .cv-intro[data-photo] .cv-intro__art {
+  width: clamp(104px, 30cqi, 132px);
+  max-width: none;
+  margin: 0 0 clamp(20px, 2.6cqi, 28px);
+  padding: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+}
+
+.cv-canvas[data-template="canvas"] .cv-portrait {
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: inherit;
+  background: var(--cv-surface);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--cv-ink) 8%, transparent),
+    0 0 0 6px var(--cv-bg),
+    0 0 0 7px var(--cv-rule);
+}
+
+.cv-canvas[data-template="canvas"] .cv-portrait img {
+  object-position: 50% 30%;
+}
+
+/* ——— Sections ——— */
+.cv-canvas[data-template="canvas"] .cv-sec {
+  display: grid;
+  gap: calc(clamp(18px, 2.2cqi, 26px) * var(--cv-s));
+  padding-top: calc(clamp(34px, 4cqi, 52px) * var(--cv-s));
+  scroll-margin-top: var(--cv-bar-h);
+}
+
+.cv-canvas[data-template="canvas"] .cv-stream {
+  padding-bottom: calc(clamp(48px, 6cqi, 80px) * var(--cv-s));
+}
+
+.cv-canvas[data-template="canvas"] .cv-sec__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--cv-rule);
+}
+
+.cv-canvas[data-template="canvas"] .cv-sec__title {
+  min-width: 0;
+}
+
+.cv-canvas[data-template="canvas"] .cv-sec__num {
+  display: none;
+}
+
+.cv-canvas[data-template="canvas"] .cv-sec__label {
+  font-family: var(--cv-display);
+  font-size: clamp(20px, 0.4cqi + 17.5px, 23px);
+  font-weight: 560;
+  line-height: 1.25;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+
+.cv-canvas[data-template="canvas"][data-font="serif"] .cv-sec__label {
+  font-weight: 440;
+  letter-spacing: -0.01em;
+}
+
+.cv-canvas[data-template="canvas"] .cv-sec__meta {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--cv-faint);
+}
+
+/* ——— Work: even cards — 16:9 cover, two-line title, three-line teaser, actions on the floor ——— */
+.cv-canvas[data-template="canvas"] .cv-work {
+  gap: calc(clamp(28px, 3.4cqi, 44px) * var(--cv-s)) var(--ca-gap);
+}
+
+.cv-canvas[data-template="canvas"] .cv-work__item {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cv-canvas[data-template="canvas"] .cv-cover {
+  flex: none;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--ca-radius);
+}
+
+.cv-canvas[data-template="canvas"] .cv-cover::after {
+  border-color: color-mix(in srgb, var(--cv-ink) 8%, transparent);
+  border-radius: inherit;
+}
+
+.cv-canvas[data-template="canvas"] .cv-cover img {
+  transition: transform 0.7s var(--cv-ease);
+}
+
+.cv-canvas[data-template="canvas"] .cv-work__item:hover .cv-cover img {
+  transform: scale(1.025);
+}
+
+/* Missing image: the ridgeline print fills the same slot on a plain ground. */
+.cv-canvas[data-template="canvas"] .cv-cover--fallback {
+  background: var(--cv-surface);
+}
+
+.cv-canvas[data-template="canvas"] .cv-cover--fallback > .cv-panorama {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+.cv-canvas[data-template="canvas"] .cv-work__text {
+  flex: 1;
+  gap: 6px;
+}
+
+.cv-canvas[data-template="canvas"] .cv-work__meta {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 1.4em;
+  font-size: 12px;
+}
+
+.cv-canvas[data-template="canvas"] .cv-work__idx {
+  display: none;
+}
+
+.cv-canvas[data-template="canvas"] .cv-work__name {
+  font-family: var(--cv-display);
+  font-size: clamp(18px, 0.3cqi + 16.5px, 20px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  /* Two lines max so one long title can't stretch a row; the full title lives on Details. */
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: break-word;
+}
+
+.cv-canvas[data-template="canvas"][data-font="serif"] .cv-work__name {
+  font-weight: 460;
+  letter-spacing: -0.008em;
+}
+
+.cv-canvas[data-template="canvas"] .cv-work__title {
+  text-decoration-thickness: 1px;
+}
+
+/* The clamp clips overflow, so draw the title's focus ring inside its box. */
+.cv-canvas[data-template="canvas"] .cv-work__title:focus-visible {
+  outline-offset: -2px;
+}
+
+.cv-canvas[data-template="canvas"] .cv-work__desc {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--cv-muted);
+}
+
+.cv-canvas[data-template="canvas"] .cv-work__links {
+  column-gap: clamp(14px, 1.8cqi, 22px);
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--cv-rule);
+}
+
+.cv-canvas[data-template="canvas"] .cv-work__links .cv-link {
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.cv-canvas[data-template="canvas"] .cv-work__links .cv-link__icon {
+  width: 15px;
+  height: 15px;
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="canvas"] .cv-work__links .cv-link__arrow {
+  width: 14px;
+  height: 14px;
+}
+
+/* Text-only cards sit on a soft panel so they read as cards, not stray text. */
+.cv-canvas[data-template="canvas"] .cv-work__item:not(:has(.cv-cover)) {
+  padding: 16px 16px 14px;
+  border-radius: var(--ca-radius);
+  background: var(--cv-surface);
+}
+
+.cv-canvas[data-template="canvas"] .cv-work__item:not(:has(.cv-cover)) .cv-work__links {
+  border-top-color: color-mix(in srgb, var(--cv-ink) 12%, transparent);
+}
+
+/* ——— Timeline ——— */
+.cv-canvas[data-template="canvas"] .cv-line__item {
+  grid-template-areas: "when" "head" "detail";
+  gap: 6px;
+  padding: calc(18px * var(--cv-s)) 0;
+  border-top: 1px solid var(--cv-rule);
+}
+
+.cv-canvas[data-template="canvas"] .cv-line__item:first-child {
+  padding-top: calc(4px * var(--cv-s));
+  border-top: 0;
+}
+
+.cv-canvas[data-template="canvas"] .cv-line__when {
+  grid-area: when;
+  font-size: 12.5px;
+}
+
+.cv-canvas[data-template="canvas"] .cv-line__head {
+  grid-area: head;
+  align-content: start;
+  gap: 2px;
+}
+
+.cv-canvas[data-template="canvas"] .cv-line__detail {
+  grid-area: detail;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.cv-canvas[data-template="canvas"] .cv-line__title {
+  font-family: var(--cv-display);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+}
+
+.cv-canvas[data-template="canvas"][data-font="serif"] .cv-line__title {
+  font-weight: 460;
+}
+
+.cv-canvas[data-template="canvas"] .cv-line__org {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.cv-canvas[data-template="canvas"] .cv-line__extra {
+  font-size: 14.5px;
+}
+
+.cv-canvas[data-template="canvas"] .cv-points__list li::before {
+  top: 0.8em;
+  width: 6px;
+  height: 1px;
+  background: var(--cv-accent);
+  opacity: 1;
+}
+
+.cv-canvas[data-template="canvas"] .cv-more summary {
+  font-size: 13.5px;
+}
+
+.cv-canvas[data-template="canvas"] .cv-tags {
+  gap: 6px;
+}
+
+.cv-canvas[data-template="canvas"] .cv-tags li {
+  padding: 1px 10px;
+  border-color: var(--cv-rule);
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--cv-muted);
+}
+
+/* ——— Skills: compact rows of soft chips ——— */
+.cv-canvas[data-template="canvas"] .cv-skills {
+  gap: 0;
+}
+
+.cv-canvas[data-template="canvas"] .cv-skills__group {
+  display: grid;
+  gap: 8px;
+  padding: calc(14px * var(--cv-s)) 0;
+  border-top: 1px solid var(--cv-rule);
+}
+
+.cv-canvas[data-template="canvas"] .cv-skills__group:first-child {
+  padding-top: calc(4px * var(--cv-s));
+  border-top: 0;
+}
+
+.cv-canvas[data-template="canvas"] .cv-skills__domain {
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 1.45;
+  color: var(--cv-ink);
+}
+
+.cv-canvas[data-template="canvas"] .cv-skills__list {
+  gap: 6px;
+}
+
+.cv-canvas[data-template="canvas"] .cv-skills__list li {
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--cv-surface);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--cv-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ——— Recognition ——— */
+.cv-canvas[data-template="canvas"] .cv-recog {
+  gap: calc(28px * var(--cv-s)) var(--ca-gap);
+}
+
+.cv-canvas[data-template="canvas"] .cv-recog__title {
+  padding-bottom: 8px;
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="canvas"] .cv-ledger__item {
+  padding: calc(12px * var(--cv-s)) 0;
+  border-top: 1px solid var(--cv-rule);
+}
+
+.cv-canvas[data-template="canvas"] .cv-ledger__name {
+  font-size: 15.5px;
+  font-weight: 560;
+  letter-spacing: -0.008em;
+}
+
+.cv-canvas[data-template="canvas"] .cv-ledger__desc {
+  font-size: 14.5px;
+}
+
+.cv-canvas[data-template="canvas"] .cv-thumb {
+  border-radius: 6px;
+}
+
+.cv-canvas[data-template="canvas"] .cv-thumb img {
+  border-radius: 3px;
+}
+
+/* ——— Breakpoints (template width) ——— */
+@container cv (min-width: 600px) {
+  .cv-canvas[data-template="canvas"] .cv-work {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+  }
+
+  /* Text-only sets wait for 720px so Details · Visit site · Source fit on one line inside the panel. */
+  .cv-canvas[data-template="canvas"] .cv-work:not(:has(.cv-cover)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* A lone project reads as one landscape card instead of half a grid. */
+  .cv-canvas[data-template="canvas"] .cv-work[data-count="one"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-work[data-count="one"] .cv-work__item:has(.cv-cover) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: var(--ca-gap);
+    align-items: start;
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-work[data-count="one"] .cv-work__item:has(.cv-cover) .cv-work__text {
+    align-self: stretch;
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-line__item {
+    grid-template-columns: 9rem minmax(0, 1fr);
+    grid-template-areas: "when head" "when detail";
+    column-gap: 28px;
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-line__item:not(:has(.cv-line__when)) {
+    grid-template-areas: ". head" ". detail";
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-line__when {
+    padding-top: 3px;
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-skills__group {
+    grid-template-columns: 9rem minmax(0, 1fr);
+    column-gap: 28px;
+    align-items: baseline;
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-skills__list {
+    grid-column: 2;
+  }
+}
+
+@container cv (min-width: 720px) {
+  .cv-canvas[data-template="canvas"] .cv-work[data-count="many"]:not(:has(.cv-cover)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Landscape introduction: text on the left, the print (or portrait) centred on the right. */
+@container cv (min-width: 760px) {
+  .cv-canvas[data-template="canvas"] .cv-intro,
+  .cv-canvas[data-template="canvas"] .cv-intro[data-photo] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr);
+    grid-template-rows: 1fr auto auto auto auto 1fr;
+    grid-template-areas:
+      ". art"
+      "name art"
+      "role art"
+      "lede art"
+      "links art"
+      ". art";
+    column-gap: clamp(40px, 6cqi, 96px);
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-intro:not([data-art]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "." "name" "role" "lede" "links" ".";
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-intro__art {
+    align-self: center;
+    justify-self: end;
+    margin: 0;
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-intro[data-photo] .cv-intro__art {
+    width: min(100%, 260px);
+    margin: 0;
+    border-radius: calc(var(--ca-radius) + 4px);
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-intro[data-photo] .cv-portrait {
+    aspect-ratio: 4 / 5;
+  }
+}
+
+@container cv (min-width: 960px) {
+  .cv-canvas[data-template="canvas"] .cv-line__item {
+    grid-template-columns: 10rem minmax(0, 4fr) minmax(0, 6fr);
+    grid-template-areas: "when head detail";
+    column-gap: clamp(24px, 3cqi, 40px);
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-line__item:not(:has(.cv-line__when)) {
+    grid-template-areas: ". head detail";
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-line__item:not(:has(.cv-line__detail)) .cv-line__head {
+    grid-column: 2 / -1;
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-line__detail {
+    margin-top: 0;
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-skills__group {
+    grid-template-columns: 10rem minmax(0, 1fr);
+    column-gap: clamp(24px, 3cqi, 40px);
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-recog[data-groups="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ——— Windows forced colors: frames and chips need real borders ——— */
+@media (forced-colors: active) {
+  .cv-canvas[data-template="canvas"] :is(.cv-intro__art, .cv-cover, .cv-portrait, .cv-skills__list li) {
+    border: 1px solid CanvasText;
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-work__item:not(:has(.cv-cover)) {
+    border: 1px solid CanvasText;
+  }
+
+  .cv-canvas[data-template="canvas"] .cv-points__list li::before {
+    height: 0;
+    border-top: 1px solid CanvasText;
+  }
+}

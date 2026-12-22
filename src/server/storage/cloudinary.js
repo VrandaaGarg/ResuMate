@@ -12,6 +12,9 @@ const PHOTO_SLOTS = new Set([
   "mocha", "dusk", "gild", "press", "axis", "mist", "parchment",
   "ember", "vector", "carbon", "saffron", "harbor", "crest",
 ]);
+const IMAGE_NAME = /^item-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const COPY_TIMEOUT_MS = 25_000;
+const COPIES_AT_ONCE = 5;
 const PHOTO_NAME = /^([a-z]+)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const LINK_TTL_S = 5 * 60;
 const API_TIMEOUT_MS = 10_000;
@@ -103,6 +106,44 @@ export function createAvatarUpload(uid, slot = "avatar") {
     allowed_formats: AVATAR_FORMATS,
     transformation: "c_limit,w_800,h_800",
   });
+}
+
+// Public like the portfolio itself. Drafts use a random name nobody else is given.
+const portfolioImage = (uid) => ({
+  public_id: `${userFolder("portfolio-images", uid)}/item-${randomUUID()}`,
+  asset_folder: `${LIBRARY_FOLDER}/portfolio/${uid}`,
+  overwrite: false,
+  allowed_formats: AVATAR_FORMATS,
+});
+
+export const createPortfolioImageUpload = (uid) => uploadTicket("image", { ...portfolioImage(uid), transformation: "c_limit,w_1600,h_1600" });
+
+// Cloudinary downloads each image, so this server never opens an address the user supplies.
+// Returns one entry per address: its new link, or "" when it couldn't be copied.
+export async function copyPortfolioImages(uid, urls, cancelled) {
+  const cld = client();
+  const copies = urls.map(() => "");
+  const queue = urls.map((url, index) => ({ url, index }));
+  const worker = async () => {
+    for (let next = queue.shift(); next && !cancelled?.aborted; next = queue.shift()) {
+      try {
+        const { secure_url: copy } = await cld.uploader.upload(next.url, {
+          ...portfolioImage(uid),
+          // The SDK reads a plain string as the name of a saved transformation.
+          transformation: { crop: "limit", width: 1600, height: 1600 },
+          resource_type: "image",
+          timeout: COPY_TIMEOUT_MS,
+        });
+        copies[next.index] = copy;
+      } catch (error) {
+        console.error("Image copy failed:", httpCode(error) ?? error?.name ?? "unknown");
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: COPIES_AT_ONCE }, worker));
+  // Nobody is left to receive these links, so the copies would never be used or deleted.
+  if (cancelled?.aborted) await Promise.allSettled(copies.filter(Boolean).map((url) => deleteReplacedPhoto(uid, url)));
+  return copies;
 }
 
 const httpCode = (error) => error?.error?.http_code ?? error?.http_code;
@@ -232,6 +273,7 @@ export function ownedPhotoId(uid, url) {
   if (publicId === `${userFolder("avatars", uid)}/${name}` &&
       (name === "avatar" || slot === "avatar" || /^appwrite-[A-Za-z0-9_-]{1,36}$/.test(name))) return publicId;
   if (publicId === `${userFolder("resume-photos", uid)}/${name}` && PHOTO_SLOTS.has(slot)) return publicId;
+  if (publicId === `${userFolder("portfolio-images", uid)}/${name}` && IMAGE_NAME.test(name)) return publicId;
   throw notFound();
 }
 

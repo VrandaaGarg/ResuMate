@@ -1,5 +1,6 @@
 import { auth, loadFirestore } from "../firebase";
 import { adaptOriginalSettings, normalizeSettings, templates } from "../utils/portrait.js";
+import { validSlug } from "../utils/portfolioDesign.js";
 
 // Firestore downloads on first use. The account is fixed before that wait, and nothing runs
 // if someone else signed in meanwhile, so data never lands in (or comes from) another account.
@@ -38,6 +39,32 @@ export const createResume = async (resumeData, { expectedUid, expectedImageUrl }
     });
   });
   if (auth.currentUser?.uid !== user.uid) throw new Error("Account changed. Sign in again to view this resume.");
+};
+
+const resumeVersion = (resume) => (resume ? String(resume.updatedOn?.valueOf() ?? "") : null);
+
+// Nothing is written if the résumé changed after `reviewed` was loaded. The error carries the current one.
+export const mergeResume = async (expectedUid, reviewed, merge) => {
+  const user = photoOwner(expectedUid);
+  const { db, doc, runTransaction, serverTimestamp } = await firestoreFor(user);
+  const ref = doc(db, "users", user.uid, "resume", "data");
+  const merged = await runTransaction(db, async (transaction) => {
+    const previous = (await transaction.get(ref)).data();
+    photoOwner(expectedUid);
+    if (resumeVersion(previous) !== resumeVersion(reviewed)) {
+      throw Object.assign(new Error("Resume changed."), { currentResume: previous ?? null });
+    }
+    const resume = { ...merge(previous), imgUrl: previous?.imgUrl ?? "" };
+    transaction.set(ref, {
+      ...resume,
+      gmail: user.email,
+      createdOn: previous?.createdOn ?? serverTimestamp(),
+      updatedOn: serverTimestamp(),
+    });
+    return resume;
+  });
+  photoOwner(expectedUid);
+  return merged;
 };
 
 export const getResumeData = async () => {
@@ -105,7 +132,7 @@ export const deleteUploadedResume = async (resumeId) => {
 
 function photoOwner(expectedUid) {
   const user = auth.currentUser;
-  if (!user || user.uid !== expectedUid) throw new Error("Account changed. Sign in again to manage photos.");
+  if (!user || user.uid !== expectedUid) throw new Error("Account changed. Sign in again to continue.");
   return user;
 }
 
@@ -170,9 +197,11 @@ export const getSavedPhotoUrls = async (expectedUid) => {
     photoOwner(expectedUid);
     const profile = (await transaction.get(doc(db, "users", user.uid))).data();
     const resume = (await transaction.get(doc(db, "users", user.uid, "resume", "data"))).data();
+    const slug = profile?.portfolioDraft?.publication?.slug;
+    const live = validSlug(slug) ? (await transaction.get(doc(db, "publishedPortfolios", slug))).data() : null;
     photoOwner(expectedUid);
     return [
-      profile?.imgUrl, resume?.imgUrl, profile?.portfolioDraft?.content?.imgUrl,
+      profile?.imgUrl, resume?.imgUrl, profile?.portfolioDraft?.content?.imgUrl, live?.content?.imgUrl,
       ...Object.values(profile?.photoTemplateSettings ?? {}).map((s) => s?.customImageUrl),
     ];
   });

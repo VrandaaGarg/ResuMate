@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useMatch, useParams } from "react-router-dom";
 import { HiMiniArrowPath } from "react-icons/hi2";
 import Canvas from "../Components/Portfolio/Canvas";
 import { useCanvasTheme } from "../hooks/useCanvasTheme";
 import { loadPublicPortfolio } from "../db/portfolio";
+import { projectEntries } from "../utils/portfolioProjects";
+import { isHidden } from "../utils/visibility";
 import "./publicPortfolio.css";
+
+const RESERVED = new Set(["home", "archive"]);
+// Never produced by projectEntries, so it always resolves to the "project not found" page.
+const MISSING_SLUG = "#missing";
 
 // Only what the site renders leaves the loader result; anything else on the record is dropped here.
 const toSite = (data) =>
@@ -12,8 +18,16 @@ const toSite = (data) =>
     ? { content: data.content, design: data.design, templateId: data.templateId }
     : null;
 
-function titleFor(status, content) {
-  if (status === "ready") return [content?.name, content?.professionalTitle].filter(Boolean).join(" — ") || "Portfolio";
+function titleFor(status, content, view) {
+  if (status === "ready") {
+    const home = [content?.name, content?.professionalTitle].filter(Boolean).join(" — ") || "Portfolio";
+    if (view === "home") return home;
+    const owner = content?.name || "Portfolio";
+    if (view === "archive") return `Projects — ${owner}`;
+    const list = Array.isArray(content?.projects) ? content.projects.filter((p) => !isHidden(p)) : [];
+    const project = projectEntries(list).find((p) => p.slug === view);
+    return `${project ? project.title : "Project not found"} — ${owner}`;
+  }
   if (status === "missing") return "Portfolio not found";
   if (status === "error") return "Portfolio unavailable";
   return "Loading portfolio…";
@@ -32,8 +46,12 @@ function Plate() {
 }
 
 export default function PublicPortfolio() {
-  const { username: param = "" } = useParams();
+  const { username: param = "", projectSlug = "" } = useParams();
   const username = param.trim();
+  const inProjects = Boolean(useMatch("/u/:username/project/*"));
+  // "home"/"archive" as a slug are page names, not projects: treat them as an unknown project.
+  const slug = RESERVED.has(projectSlug) ? MISSING_SLUG : projectSlug;
+  const view = slug ? slug : inProjects ? "archive" : "home";
   const { dark, toggleTheme } = useCanvasTheme();
   // Retries count per username, so a new address always starts fresh.
   const [retry, setRetry] = useState({ user: username, n: 0 });
@@ -66,7 +84,7 @@ export default function PublicPortfolio() {
   const current = result?.key === key ? result : null;
   const status = !username ? "missing" : current ? current.status : "loading";
   const site = status === "ready" ? current.site : null;
-  const title = titleFor(status, site?.content);
+  const title = titleFor(status, site?.content, view);
 
   useEffect(() => {
     const previous = document.title;
@@ -102,7 +120,15 @@ export default function PublicPortfolio() {
       tabIndex={-1}
     >
       {status === "ready" && (
-        <Canvas content={site.content} design={site.design} templateId={site.templateId} dark={dark} toggleTheme={toggleTheme} />
+        <Canvas
+          content={site.content}
+          design={site.design}
+          templateId={site.templateId}
+          dark={dark}
+          toggleTheme={toggleTheme}
+          view={view}
+          username={username}
+        />
       )}
 
       {status === "loading" && (

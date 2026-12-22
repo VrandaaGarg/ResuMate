@@ -1,7 +1,7 @@
 // src/Pages/Dashboard.jsx
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { HiArrowDownTray, HiArrowTopRightOnSquare, HiChartBar, HiCheck, HiChevronRight, HiClipboardDocumentCheck, HiCloudArrowUp, HiDocumentArrowDown, HiDocumentText, HiGlobeAlt, HiPencilSquare, HiPlus, HiSquares2X2, HiTrash } from "react-icons/hi2";
+import { HiArrowDownOnSquare, HiArrowDownTray, HiArrowTopRightOnSquare, HiChartBar, HiCheck, HiChevronRight, HiClipboardDocumentCheck, HiCloudArrowUp, HiDocumentArrowDown, HiDocumentText, HiGlobeAlt, HiPencilSquare, HiPlus, HiSquares2X2, HiTrash } from "react-icons/hi2";
 import toast from "react-hot-toast";
 import { useResumeData } from "../Contexts/ResumeDataContext";
 import { useAuth } from "../Contexts/AuthContext";
@@ -357,6 +357,18 @@ export default function Dashboard() {
                 </span>
                 <HiChevronRight className="dash-tool-chev" aria-hidden="true" />
               </button>
+            </li>
+            <li>
+              <Link to="/portfolio" state={{ openImport: true }} className="dash-tool">
+                <span className="dash-tool-icon" aria-hidden="true">
+                  <HiArrowDownOnSquare />
+                </span>
+                <span className="dash-tool-text">
+                  <span className="dash-tool-title">Import from a website</span>
+                  <span className="dash-tool-desc">Turn an existing site into your portfolio or résumé.</span>
+                </span>
+                <HiChevronRight className="dash-tool-chev" aria-hidden="true" />
+              </Link>
             </li>
           </ul>
         </section>

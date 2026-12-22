@@ -8,6 +8,8 @@ ResuMate's AI features now run through [OpenRouter](https://openrouter.ai/) usin
 | --- | --- | --- |
 | `OPENROUTER_API_KEY` | Server only | Required. Never prefix with `VITE_`. Replaces `OPENAI_API_KEY`. Set a credit limit on this key in OpenRouter. |
 | `OPENROUTER_MODEL` | Server only | Optional override. Defaults to `anthropic/claude-sonnet-5.5`. |
+| `OPENROUTER_IMPORT_MODEL` | Server only | Optional override for website import. Defaults to `anthropic/claude-haiku-5.5`. |
+| `EXA_API_KEY` | Server only | Reads websites for portfolio import. Without it, only pasted text can be imported. |
 | `VITE_FIREBASE_PROJECT_ID` | Build and server | The API verifies Firebase ID tokens against this project. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Server only | Private résumé storage and avatar uploads. Never prefix with `VITE_`. |
 | `TRUST_PROXY_HOPS` | Server only | Proxies in front of the app. `1` for Coolify only, `2` when Cloudflare proxies the domain. |
@@ -20,7 +22,7 @@ ResuMate runs as one Docker container (`Dockerfile`). Vercel is no longer used.
 
 - Build pack **Dockerfile**, base directory `/`, Ports Exposes **3001**, health check `/health` (also built into the image). Don't publish port 3001 on the host; let Coolify's proxy route the domain.
 - **Build time:** the six public `VITE_FIREBASE_*` values.
-- **Runtime:** `OPENROUTER_API_KEY`, the three `CLOUDINARY_*` values, `TRUST_PROXY_HOPS`, optional `OPENROUTER_MODEL`, plus `VITE_FIREBASE_PROJECT_ID`.
+- **Runtime:** `OPENROUTER_API_KEY`, `EXA_API_KEY`, the three `CLOUDINARY_*` values, `TRUST_PROXY_HOPS`, optional `OPENROUTER_MODEL` and `OPENROUTER_IMPORT_MODEL`, plus `VITE_FIREBASE_PROJECT_ID`.
 - Local development: `npm run dev` runs Vite and the API server (restarts only when `src/server` changes).
 
 - **Fails fast:** the Docker build stops if any of the six `VITE_FIREBASE_*` build arguments is empty, and the server exits at startup if `VITE_FIREBASE_PROJECT_ID` or a `CLOUDINARY_*` value is missing. A missing `OPENROUTER_API_KEY` only logs a warning; AI features return an error until it's set.
@@ -34,15 +36,16 @@ Backend code lives in `src/server`. Vite never imports it, so it isn't part of t
 | `src/server/index.js` | Starts the server and shuts it down gracefully. |
 | `src/server/app.js` | Express app: security headers, `/health`, `/api`, and in production the built site with SPA fallback. |
 | `src/server/routes/index.js` | Mounts `/api`. Sign-in is checked once here, before every file and AI route. |
-| `src/server/routes/ai.js` | The six AI routes, with the per-user AI quota. File-based routes take a `fileId` owned by the caller. |
+| `src/server/routes/ai.js` | The seven AI routes, with the per-user AI quota. File-based routes take a `fileId` owned by the caller. |
 | `src/server/routes/files.js` | Résumé upload tickets, upload confirmation, 5-minute view/download links, delete, avatar upload tickets, and deleting a replaced copied photo (60 requests per user every 15 minutes). |
 | `src/server/storage/cloudinary.js` | Cloudinary client: signs only server-chosen upload parameters and checks ownership by path (`resumate/resumes/<uid>/…`). |
 | `src/server/middleware/auth.js` | Verifies Firebase ID tokens with Google's public keys: RS256 signature, issuer, audience, required `exp`/`iat`/`auth_time`/`sub`, 30-second clock tolerance, UID up to 128 characters. Returns `503` when Google's key service is unreachable. |
 | `src/server/middleware/rateLimit.js` | In-memory limits: 120 requests per IP and 30 AI requests per user every 15 minutes. |
 | `src/server/ai/openrouter.js` | OpenRouter `fetch` client: shared deadline, one retry when time allows, strict JSON schemas, output shape check. |
 | `src/server/ai/prompts.js`, `schema.js` | System prompts, JSON schemas, and the output validator. |
-| `src/server/ai/resumeAI.js` | The six AI features, resume-to-prompt conversion and response normalisation. |
+| `src/server/ai/resumeAI.js` | The seven AI features, resume-to-prompt conversion and response normalisation. |
 | `src/server/lib/resumeFiles.js` | Downloads the caller's own résumé through a 2-minute signed Cloudinary link (redirects only to Cloudinary hosts) and handles PDF/DOC/DOCX/TXT. |
+| `src/server/lib/website.js` | Checks a website address and reads its pages through Exa. |
 | `src/server/lib/wordWorker.js` | Reads DOC/DOCX text in a worker thread capped at 256 MB and stopped after 15 seconds, so a bad file can't stall the server. |
 | `src/server/lib/html.js` | Single-pass HTML-to-text conversion and the "has real content" check. |
 | `src/server/lib/limits.js` | 85-second request deadline and concurrency caps (12 AI jobs, 4 file jobs). |

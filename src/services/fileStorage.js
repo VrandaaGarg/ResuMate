@@ -1,10 +1,13 @@
 import { auth } from "../firebase";
 import { getSavedPhotoUrls, updateUserProfileImage } from "../db/database";
+import { savedPortfolioImages } from "../db/portfolio";
 import { ApiError, postJson } from "../utils/api.js";
 
 const MAX_RESUME_BYTES = 10 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const RESUME_EXTENSIONS = ["pdf", "doc", "docx", "txt"];
+const COPY_BATCH = 10;
+const DELETE_BATCH = 100;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const extensionOf = (fileName) => fileName.split(".").pop().toLowerCase();
@@ -139,12 +142,12 @@ function checkAccount(expectedUid) {
   }
 }
 
-export async function uploadResumeImage(file, slot, expectedUid) {
+async function uploadImage(file, path, body, expectedUid) {
   checkAccount(expectedUid);
   const validation = validateImageFile(file);
   if (!validation.isValid) throw new Error(validation.errors.join(", "));
 
-  const ticket = await postJson("/files/avatar-upload", { slot });
+  const ticket = await postJson(path, body);
   checkAccount(expectedUid);
   const result = await uploadWithTicket(ticket, file);
   checkAccount(expectedUid);
@@ -152,7 +155,62 @@ export async function uploadResumeImage(file, slot, expectedUid) {
   if (result?.public_id !== ticket.fields.public_id || typeof imgUrl !== "string" || !imgUrl.startsWith("https://res.cloudinary.com/")) {
     throw new Error("Upload failed. Please try again.");
   }
-  return { imgUrl };
+  return imgUrl;
+}
+
+export async function uploadResumeImage(file, slot, expectedUid) {
+  return { imgUrl: await uploadImage(file, "/files/avatar-upload", { slot }, expectedUid) };
+}
+
+export const uploadPortfolioImage = (file, expectedUid) => uploadImage(file, "/files/portfolio-image-upload", {}, expectedUid);
+
+// Copies images from a website to our storage. Returns one link per address, or "" where copying failed.
+export async function copyPortfolioImages(urls, expectedUid, signal, onProgress) {
+  const copies = [];
+  for (let start = 0; start < urls.length; start += COPY_BATCH) {
+    if (signal?.aborted) break;
+    onProgress?.({ completed: copies.length, total: urls.length });
+    const batch = urls.slice(start, start + COPY_BATCH);
+    try {
+      checkAccount(expectedUid);
+      const { images } = await postJson("/files/portfolio-images-copy", { urls: batch }, { signal });
+      copies.push(...batch.map((_, index) => images?.[index] || ""));
+    } catch (error) {
+      console.error("Image copy failed:", error.message);
+      copies.push(...batch.map(() => ""));
+    }
+  }
+  return copies;
+}
+
+export async function deletePortfolioImages(urls, expectedUid) {
+  if (!urls.length) return;
+  try {
+    checkAccount(expectedUid);
+    // A portfolio can share a portrait with an account, a résumé, or a résumé template.
+    const uploads = urls.filter((url) => url.includes("/resumate/portfolio-images/"));
+    for (const url of urls) {
+      if (photoId(url)) await cleanupUnusedPhoto(url, expectedUid);
+    }
+    for (let start = 0; start < uploads.length; start += DELETE_BATCH) {
+      checkAccount(expectedUid);
+      await postJson("/files/portfolio-images-delete", { urls: uploads.slice(start, start + DELETE_BATCH) });
+    }
+  } catch (error) {
+    console.error("Unused image cleanup failed:", error.message);
+  }
+}
+
+// For images this page thinks were never saved. A save can succeed even when its reply is lost,
+// so ask the database first. If that fails, keep the images.
+export async function deleteUnsavedImages(urls, expectedUid) {
+  if (!urls.length) return;
+  try {
+    const inUse = await savedPortfolioImages(expectedUid);
+    await deletePortfolioImages(urls.filter((url) => !inUse.includes(url)), expectedUid);
+  } catch (error) {
+    console.error("Unused image cleanup skipped:", error.message);
+  }
 }
 
 export async function replaceProfilePhoto(file, expectedUid) {

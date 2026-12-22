@@ -32,6 +32,10 @@ function suggestSlug(name) {
   return validSlug(slug) ? slug : "";
 }
 
+// Accepts a pasted link or a stray slash: "https://host/u/ana-maria/" → "ana-maria".
+const slugInput = (value) =>
+  normalizeSlug(value).replace(/^.*\/u\//, "").replace(/[?#].*$/, "").replace(/\//g, "");
+
 function slugError(slug) {
   if (!slug) return "Choose a username for your link.";
   if (slug.length < 3) return "Use at least 3 characters.";
@@ -218,7 +222,8 @@ export default function PublishDialog({ draft, name, dirty, busy, problem, clear
               </label>
               <div className="pf-pub-url" data-invalid={showSlugError || undefined} data-disabled={live || locked || undefined}>
                 <span className="pf-pub-prefix" aria-hidden="true">
-                  {window.location.host}/u/
+                  {/* The prefix truncates from the left (rtl); bdi keeps its slashes in reading order. */}
+                  <bdi dir="ltr">{window.location.host}/u/</bdi>
                 </span>
                 <input
                   ref={(node) => {
@@ -229,7 +234,7 @@ export default function PublishDialog({ draft, name, dirty, busy, problem, clear
                   className="pf-pub-input"
                   value={slug}
                   onChange={(e) => {
-                    setSlug(normalizeSlug(e.target.value));
+                    setSlug(slugInput(e.target.value));
                     if (problem) clearProblem();
                   }}
                   onBlur={() => setTouched(true)}
@@ -237,7 +242,7 @@ export default function PublishDialog({ draft, name, dirty, busy, problem, clear
                   autoComplete="off"
                   autoCapitalize="none"
                   spellCheck={false}
-                  maxLength={40}
+                  maxLength={200}
                   aria-invalid={showSlugError || undefined}
                   aria-describedby={`${showSlugError ? errorId : hintId}${problem ? ` ${problemId}` : ""}`}
                 />

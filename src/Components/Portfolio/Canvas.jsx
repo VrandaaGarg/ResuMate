@@ -1,14 +1,29 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { FaGithub, FaLinkedin } from "react-icons/fa6";
-import { HiMiniArrowUp, HiMiniArrowUpRight, HiMiniGlobeAlt, HiMiniMoon, HiMiniSun } from "react-icons/hi2";
+import { HiMiniGlobeAlt } from "react-icons/hi2";
 import "@fontsource-variable/geist/index.css";
+import "@fontsource-variable/geist-mono/index.css";
+import "@fontsource-variable/fraunces/index.css";
 import { portfolioDesign, portfolioTemplate } from "../../utils/portfolioDesign";
+import { PortfolioFooter, PortfolioHeader } from "./SiteChrome";
+import { Education, Experience, Intro, Recognition, Section, Skills, Work } from "./PortfolioBody";
+import { handle, pad, roleMeta, workMeta } from "./portfolioFormat";
+import { ProjectLink, ProjectPage } from "./ProjectPages";
+import { projectEntries, projectPath } from "../../utils/portfolioProjects";
+import { endThemeSwap, softenThemeSwap } from "../../utils/themeSwap";
+import { isHidden } from "../../utils/visibility";
 import "./Canvas.css";
 import "./templates.css";
+import "./templates/canvas.css";
+import "./templates/folio.css";
+import "./templates/axis.css";
+import "./templates/cove.css";
+import "./templates/loom.css";
+import "./templates/relay.css";
+import "./projectPages.css";
 
 // Content arrives pre-sanitized from utils/portfolio.js (trimmed strings, validated links, arrays).
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 const SECTION_META = {
   projects: { nav: "Work", title: "Selected work" },
   experience: { nav: "Experience", title: "Experience" },
@@ -16,19 +31,14 @@ const SECTION_META = {
   education: { nav: "Education", title: "Education" },
   recognition: { nav: "Recognition", title: "Recognition" },
 };
+const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
+// The header links to pages, never to sections; sections are reached by scrolling.
+const NAV = [
+  { key: "home", nav: "Home", num: "01" },
+  { key: "archive", nav: "Projects", num: "02" },
+];
 
 const arr = (v) => (Array.isArray(v) ? v : []);
-// Hostname only, for readable labels; hrefs stay intact.
-const host = (url) => {
-  try {
-    return url ? new URL(url).hostname.replace(/^www\./i, "") : "";
-  } catch {
-    return "";
-  }
-};
-const monthLabel = (m) => MONTHS[Number(m) - 1] || m;
-const join = (parts, sep) => parts.filter(Boolean).join(sep);
-const pad = (n) => String(n).padStart(2, "0");
 const reduceMotion = () => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 
 // Shared normalizers keep editor, saved drafts and the public site on identical defaults.
@@ -54,118 +64,16 @@ const initials = (name) => {
   return (first + last).toUpperCase();
 };
 
-// A twisted ribbon of fine lines: offsets flip sign across the curve, so every line crosses at the centre.
-const RIBBON = Array.from({ length: 26 }, (_, i) => {
-  const u = i / 25 - 0.5;
-  const f = (n) => n.toFixed(1);
-  return `M-20 ${f(318 + 84 * u)}C150 ${f(372 + 150 * u)} 300 ${f(36 - 150 * u)} 500 ${f(96 - 84 * u)}`;
-});
-
-function Ribbon() {
-  return (
-    <svg className="cv-ribbon" viewBox="0 0 480 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-      <g className="cv-ribbon__grid">
-        <path d="M0 100H480M0 204H480M0 300H480" />
-        <path d="M240 0V400" strokeDasharray="2 6" />
-        <path d="M0 12V0H12M468 0H480V12M480 388V400H468M12 400H0V388" className="cv-ribbon__crop" />
-      </g>
-      <g className="cv-ribbon__lines">
-        {RIBBON.map((d, i) => (
-          <path key={i} d={d} className={i === 0 || i === RIBBON.length - 1 ? "is-edge" : undefined} />
-        ))}
-      </g>
-      <circle className="cv-ribbon__pin" cx="240" cy="204" r="3.5" />
-    </svg>
-  );
-}
-
-// Multi-line plain text becomes a list; a single block stays a paragraph.
-function Prose({ value, className = "" }) {
-  if (!value) return null;
-  const lines = value
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-  if (lines.length > 1) {
-    return (
-      <ul className={`cv-prose cv-prose--list ${className}`}>
-        {lines.map((l, i) => (
-          <li key={i}>{l.replace(/^[-•*–]\s*/, "")}</li>
-        ))}
-      </ul>
-    );
-  }
-  return <p className={`cv-prose ${className}`}>{value}</p>;
-}
-
-function ExtLink({ href, label, icon: Icon, children, className = "cv-link" }) {
-  if (!href) return null;
-  return (
-    <a className={className} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (opens in new tab)`}>
-      {Icon && <Icon className="cv-link__icon" aria-hidden="true" />}
-      <span className="cv-link__text">{children}</span>
-      <HiMiniArrowUpRight className="cv-link__arrow" aria-hidden="true" />
-    </a>
-  );
-}
-
-function Section({ id, num, title, children }) {
-  return (
-    <section className="cv-section" aria-labelledby={`${id}-h`} id={id}>
-      <h2 className="cv-section__title" id={`${id}-h`} tabIndex={-1}>
-        <span className="cv-section__num" aria-hidden="true">
-          {num}
-        </span>
-        <span className="cv-section__label">{title}</span>
-      </h2>
-      <div className="cv-section__body">{children}</div>
-    </section>
-  );
-}
-
-function Timeline({ items, render }) {
-  return (
-    <ol className="cv-timeline">
-      {items.map((item, i) => {
-        const { when, body } = render(item);
-        return (
-          <li className="cv-entry" key={i}>
-            <p className="cv-entry__when">{when}</p>
-            <div className="cv-entry__main">{body}</div>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-function Ledger({ title, items }) {
-  return (
-    <div className="cv-recog__group">
-      <h3 className="cv-recog__heading">{title}</h3>
-      <ul className="cv-ledger">
-        {items.map((x, i) => (
-          <li key={i}>
-            <div>
-              {x.name && <p className="cv-ledger__name">{x.name}</p>}
-              <Prose value={x.desc} className="cv-ledger__desc" />
-            </div>
-            {x.when && <p className="cv-ledger__when">{x.when}</p>}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 // Theme comes from useCanvasTheme (src/hooks/useCanvasTheme.js), called once by the page.
-export default function Canvas({ content, design, templateId, dark = false, toggleTheme }) {
+export default function Canvas({ content, design, templateId, dark = false, toggleTheme, view = "home", username = "", onView }) {
   const c = content || {};
   const look = resolveDesign(design, templateId);
   const tpl = look.template;
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const sid = (k) => `cv-${uid}-${k}`;
   const topId = sid("top");
+  const isHome = view === "home";
+  const navigate = useNavigate();
 
   const [imgFailed, setImgFailed] = useState(false);
   const [lastImg, setLastImg] = useState(c.imgUrl);
@@ -175,18 +83,19 @@ export default function Canvas({ content, design, templateId, dark = false, togg
   }
 
   const name = c.name || "";
-  const role = c.professionalTitle || "";
   const mono = initials(name);
-  const showImg = Boolean(c.imgUrl) && !imgFailed;
+  const photo = c.imgUrl && !imgFailed ? c.imgUrl : "";
 
   const contact = c.contact || {};
   const contacts = [
     { key: "linkedin", label: "LinkedIn", icon: FaLinkedin, href: contact.linkedin },
     { key: "github", label: "GitHub", icon: FaGithub, href: contact.github },
-    { key: "web", label: host(contact.websiteURL) || "Website", icon: HiMiniGlobeAlt, href: contact.websiteURL },
-  ].filter((x) => x.href);
+    { key: "web", label: "Website", icon: HiMiniGlobeAlt, href: contact.websiteURL },
+  ]
+    .filter((x) => x.href)
+    .map((x) => ({ ...x, display: handle(x.href) }));
 
-  const projects = arr(c.projects);
+  const projects = look.order.includes("projects") ? projectEntries(arr(c.projects).filter((p) => !isHidden(p))) : [];
   const experience = arr(c.experience);
   const education = arr(c.education);
   const skills = arr(c.skills);
@@ -202,96 +111,36 @@ export default function Canvas({ content, design, templateId, dark = false, togg
 
   // Keys are stable per section, so reordering moves DOM nodes instead of remounting them.
   const sections = look.order.filter((k) => filled[k]).map((k, i) => ({ key: k, num: pad(i + 1), ...SECTION_META[k] }));
-  const navKey = sections.map((s) => s.key).join("|");
+  // Without projects the homepage has nowhere else to go, so it needs no menu.
+  const nav = isHome && !filled.projects ? [] : NAV.map((s) => (username ? { ...s, href: projectPath(username, s.key) } : s));
 
   const pageRef = useRef(null);
   const barRef = useRef(null);
-  const navRef = useRef(null);
-  const heroRef = useRef(null);
-  const [fade, setFade] = useState({ start: false, end: false });
-  const [active, setActive] = useState("");
-  const [heroFits, setHeroFits] = useState(false);
+  const introRef = useRef(null);
+  const [introFits, setIntroFits] = useState(false);
+  // Whether focus last sat inside this page; a clicked link that unmounts on navigation leaves focus on <body>.
+  const focusInside = useRef(false);
+  const lastView = useRef(view);
 
-  // Fade nav edges only while links overflow in that direction.
-  useEffect(() => {
-    const nav = navRef.current;
-    if (!nav) return undefined;
-    const update = () => {
-      const start = nav.scrollLeft > 1;
-      const end = nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 1;
-      setFade((f) => (f.start === start && f.end === end ? f : { start, end }));
-    };
-    update();
-    nav.addEventListener("scroll", update, { passive: true });
-    const ro = new ResizeObserver(update);
-    ro.observe(nav);
-    if (nav.firstElementChild) ro.observe(nav.firstElementChild);
-    return () => {
-      nav.removeEventListener("scroll", update);
-      ro.disconnect();
-    };
-  }, [navKey, tpl]);
-
-  // Track the section under the sticky bar within the preview scroller (works under scale transforms).
-  useEffect(() => {
-    const scroller = pageRef.current?.closest("[data-portfolio-scroll]");
-    const keys = navKey ? navKey.split("|") : [];
-    if (!scroller || !keys.length) return undefined;
-    let frame = 0;
-    const measure = () => {
-      frame = 0;
-      // Not laid out yet; the ResizeObserver re-runs this once the scroller has a size.
-      if (!scroller.clientHeight) return;
-      const top = scroller.scrollTop;
-      if (top < 2) {
-        setActive("");
-        return;
-      }
-      const sRect = scroller.getBoundingClientRect();
-      const barH = barRef.current?.getBoundingClientRect().height || 0;
-      const line = sRect.top + barH + (sRect.height - barH) * 0.3;
-      let next = "";
-      for (const k of keys) {
-        const el = document.getElementById(`cv-${uid}-${k}`);
-        if (el && el.getBoundingClientRect().top <= line) next = k;
-      }
-      const atEnd = top + scroller.clientHeight >= scroller.scrollHeight - 2;
-      setActive(atEnd ? keys[keys.length - 1] : next);
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(measure);
-    };
-    schedule();
-    scroller.addEventListener("scroll", schedule, { passive: true });
-    const ro = new ResizeObserver(schedule);
-    ro.observe(scroller);
-    if (pageRef.current) ro.observe(pageRef.current);
-    return () => {
-      cancelAnimationFrame(frame);
-      scroller.removeEventListener("scroll", schedule);
-      ro.disconnect();
-    };
-  }, [navKey, uid, tpl]);
-
-  // Axis pins its profile column only when it fits below the bar; a taller profile scrolls so nothing is clipped.
+  // Axis pins its identity column only when it fits below the bar; a taller one scrolls so nothing is clipped.
   // Layout px (offsetHeight/clientHeight) keep this independent of the preview's scale transform.
   useEffect(() => {
-    const hero = heroRef.current;
-    if (tpl !== "axis" || !hero) return undefined;
+    const intro = introRef.current;
+    if (tpl !== "axis" || !isHome || !intro) return undefined;
     const scroller = pageRef.current?.closest("[data-portfolio-scroll]");
     let frame = 0;
     const measure = () => {
       frame = 0;
       const view = scroller ? scroller.clientHeight : window.innerHeight;
       const room = view - (barRef.current?.offsetHeight || 0) - 56;
-      setHeroFits(room > 0 && hero.offsetHeight <= room);
+      setIntroFits(room > 0 && intro.offsetHeight <= room);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure);
     };
     schedule();
     const ro = new ResizeObserver(schedule);
-    ro.observe(hero);
+    ro.observe(intro);
     if (scroller) ro.observe(scroller);
     else window.addEventListener("resize", schedule);
     return () => {
@@ -299,26 +148,35 @@ export default function Canvas({ content, design, templateId, dark = false, togg
       ro.disconnect();
       window.removeEventListener("resize", schedule);
     };
-  }, [tpl]);
+  }, [tpl, isHome]);
 
-  // Keep the active link visible in the horizontally scrolling mobile nav (nav only, never the page).
-  // Rect-based so it is independent of offsetParent and of the preview's scale transform.
-  useEffect(() => {
-    const nav = navRef.current;
-    if (!nav || nav.scrollWidth <= nav.clientWidth) return;
-    const behavior = reduceMotion() ? "auto" : "smooth";
-    const link = active && nav.querySelector(`[data-key="${active}"]`);
-    if (!link) {
-      nav.scrollTo({ left: 0, behavior });
-      return;
-    }
-    const nRect = nav.getBoundingClientRect();
-    const scale = nav.offsetWidth ? nRect.width / nav.offsetWidth || 1 : 1;
-    const lRect = link.getBoundingClientRect();
-    const offset = (lRect.left - nRect.left) / scale + nav.scrollLeft;
-    const left = offset - (nav.clientWidth - lRect.width / scale) / 2;
-    nav.scrollTo({ left: Math.max(0, left), behavior });
-  }, [active]);
+  // New page: start at the top, and move focus to its heading only if focus was already in this page.
+  // Never pulls focus from the editor or from the other (inline/fullscreen) preview.
+  useLayoutEffect(() => {
+    if (lastView.current === view) return;
+    lastView.current = view;
+    const page = pageRef.current;
+    if (!page) return;
+    const scroller = page.closest("[data-portfolio-scroll]");
+    if (scroller) scroller.scrollTop = 0;
+    else window.scrollTo(0, 0);
+    const now = document.activeElement;
+    const owns = page.contains(now) || ((!now || now === document.body || now === scroller) && focusInside.current);
+    const h1 = owns ? page.querySelector("h1") : null;
+    if (!h1) return;
+    if (!h1.hasAttribute("tabindex")) h1.setAttribute("tabindex", "-1");
+    h1.focus({ preventScroll: true });
+  }, [view]);
+
+  const canvasRef = useRef(null);
+  const veilRef = useRef(null);
+  // A template change or unmount mid-fade must not leave transitions paused.
+  useLayoutEffect(() => endThemeSwap, [tpl]);
+  const softSwap = () => {
+    softenThemeSwap(canvasRef.current, veilRef.current);
+    toggleTheme();
+  };
+  const onTheme = toggleTheme && softSwap;
 
   // In-template navigation: scrolls only the nearest preview scroller, never the document or URL/router.
   const jump = (e, id) => {
@@ -342,254 +200,111 @@ export default function Canvas({ content, design, templateId, dark = false, togg
     (el.querySelector("h2, h1") || el).focus?.({ preventScroll: true });
   };
 
-  // Only Canvas promotes a lead tile; the other templates stack work evenly.
-  const leadWork = tpl === "canvas" && projects.length % 2 === 1;
+  // Header-only: "Home"/"Projects" route between pages; every other target scrolls as before.
+  const navJump = (e, id) => {
+    const key = id === sid("home") ? "home" : id === sid("archive") ? "archive" : "";
+    if (!key) return jump(e, id);
+    // Real public addresses: leave modified clicks (new tab/window) to the browser, even for the current page.
+    if (username && !onView && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.button ?? 0) !== 0)) return;
+    if (key === view) return jump(e, topId);
+    e.preventDefault();
+    if (onView) onView(key);
+    else if (username) navigate(projectPath(username, key));
+  };
 
   const renderBody = (key) => {
     switch (key) {
       case "projects":
         return (
-          <ul className="cv-work">
-            {projects.map((p, i) => {
-              const pname = p.name || `Project ${i + 1}`;
-              const site = host(p.demo);
-              return (
-                <li className={`cv-project${i === 0 && leadWork ? " cv-project--lead" : ""}`} key={i}>
-                  <span className="cv-project__index" aria-hidden="true">
-                    {pad(i + 1)}
-                  </span>
-                  {site && <p className="cv-project__host">{site}</p>}
-                  {p.name && <h3 className="cv-project__name">{p.name}</h3>}
-                  <Prose value={p.description} className="cv-project__desc" />
-                  {(p.demo || p.github) && (
-                    <div className="cv-project__links">
-                      <ExtLink href={p.demo} label={`Visit site for ${pname}`}>
-                        Visit site
-                      </ExtLink>
-                      <ExtLink href={p.github} label={`Source code for ${pname}`} icon={FaGithub}>
-                        Source
-                      </ExtLink>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            <Work projects={projects.slice(0, portfolioTemplate(tpl).featured)} template={tpl} username={username} onView={onView} />
+            <ProjectLink className="cv-all-projects" view="archive" username={username} onView={onView}>
+              All projects →
+            </ProjectLink>
+          </>
         );
       case "experience":
-        return (
-          <Timeline
-            items={experience}
-            render={(e) => ({
-              when: e.years,
-              body: (
-                <>
-                  {(e.role || e.company) && (
-                    <h3 className="cv-entry__title">
-                      {e.role}
-                      {e.role && e.company && <span className="cv-entry__sep" aria-hidden="true"> · </span>}
-                      {e.role && e.company && <span className="cv-visually-hidden"> at </span>}
-                      {e.company && <span className="cv-entry__org">{e.company}</span>}
-                    </h3>
-                  )}
-                  <Prose value={e.description} />
-                  {e.technologies && (
-                    <ul className="cv-tags" aria-label="Technologies">
-                      {e.technologies
-                        .split(/\s*[,·|•]\s*/)
-                        .filter(Boolean)
-                        .map((t, j) => (
-                          <li key={j}>{t}</li>
-                        ))}
-                    </ul>
-                  )}
-                </>
-              ),
-            })}
-          />
-        );
+        return <Experience items={experience} />;
       case "skills":
-        return (
-          <dl className="cv-skills">
-            {skills.map((s, i) => (
-              <div className="cv-skills__group" key={i}>
-                {s.domain && <dt>{s.domain}</dt>}
-                <dd>{s.languages.join(", ")}</dd>
-              </div>
-            ))}
-          </dl>
-        );
+        return <Skills groups={skills} />;
       case "education":
-        return (
-          <Timeline
-            items={education}
-            render={(e) => {
-              const degree = join([e.degree, e.specialization], ", ");
-              const place = join([e.college || e.school, e.location], " · ");
-              return {
-                when: join([e.startYear, e.endYear], " – "),
-                body: (
-                  <>
-                    {degree && <h3 className="cv-entry__title">{degree}</h3>}
-                    {place && <p className={degree ? "cv-entry__meta" : "cv-entry__title"}>{place}</p>}
-                    {e.school && e.college && <p className="cv-entry__meta">{e.school}</p>}
-                  </>
-                ),
-              };
-            }}
-          />
-        );
+        return <Education items={education} />;
       case "recognition":
-        return (
-          <div className="cv-recog">
-            {achievements.length > 0 && (
-              <Ledger
-                title="Awards & achievements"
-                items={achievements.map((a) => ({
-                  name: a.title,
-                  desc: a.description,
-                  when: join([monthLabel(a.month), a.year], " "),
-                }))}
-              />
-            )}
-            {certifications.length > 0 && (
-              <Ledger title="Certifications" items={certifications.map((x) => ({ name: x.name, desc: x.issuer, when: x.year }))} />
-            )}
-          </div>
-        );
+        return <Recognition achievements={achievements} certifications={certifications} />;
       default:
         return null;
     }
   };
+  const metaFor = (key) => (key === "projects" ? workMeta(projects.length) : key === "experience" ? roleMeta(experience.length) : "");
 
   return (
     <div
       className="cv-canvas"
+      ref={canvasRef}
       data-theme={dark ? "dark" : "light"}
       data-template={tpl}
       data-palette={look.palette}
       data-font={look.font}
+      data-template-font={design?.font === "sans" || design?.font === "serif" ? undefined : ""}
       data-spacing={look.spacing}
     >
-      <article className="cv-page" id={topId} ref={pageRef} aria-label={name ? `${name} — portfolio` : "Portfolio"}>
-        <header className="cv-bar" ref={barRef}>
-          {name && (
-            <a className="cv-brand" href={`#${topId}`} onClick={(e) => jump(e, topId)} aria-label={`${mono} ${name}, back to top`}>
-              <span className="cv-brand__mark" aria-hidden="true">
-                {mono}
-              </span>{" "}
-              <span className="cv-brand__name">{name}</span>
-            </a>
-          )}
-          {sections.length > 1 && (
-            <nav
-              className="cv-nav"
-              data-fade-start={fade.start || undefined}
-              data-fade-end={fade.end || undefined}
-              ref={navRef}
-              aria-label="Portfolio sections"
-            >
-              <ul>
-                {sections.map((s) => (
-                  <li key={s.key}>
-                    <a
-                      href={`#${sid(s.key)}`}
-                      data-key={s.key}
-                      aria-current={active === s.key ? "location" : undefined}
-                      onClick={(e) => jump(e, sid(s.key))}
-                    >
-                      <span className="cv-nav__num" aria-hidden="true">
-                        {s.num}
-                      </span>
-                      {s.nav}
-                    </a>
-                  </li>
+      <article
+        className="cv-page"
+        id={topId}
+        ref={pageRef}
+        aria-label={name ? `${name} — portfolio` : "Portfolio"}
+        onFocus={() => {
+          focusInside.current = true;
+        }}
+        onBlur={(e) => {
+          if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) focusInside.current = false;
+        }}
+      >
+        <PortfolioHeader
+          name={name}
+          mono={mono}
+          photo={photo}
+          template={tpl}
+          items={nav}
+          active={isHome || view === "archive" ? view : ""}
+          sid={sid}
+          jump={navJump}
+          barRef={barRef}
+          dark={dark}
+          toggleTheme={onTheme}
+        />
+
+        {isHome ? (
+          <div className="cv-body" data-sections={sections.length || undefined}>
+            <Intro
+              template={tpl}
+              name={name}
+              mono={mono}
+              role={c.professionalTitle || ""}
+              lede={c.description || ""}
+              photo={photo}
+              onPhotoError={() => setImgFailed(true)}
+              contacts={contacts}
+              introRef={introRef}
+              fits={tpl === "axis" && introFits}
+            />
+            {sections.length > 0 && (
+              <div className="cv-stream">
+                {sections.map((s, i) => (
+                  <Section key={s.key} id={sid(s.key)} kind={s.key} num={tpl === "folio" ? ROMAN[i] : s.num} title={s.title} meta={metaFor(s.key)}>
+                    {renderBody(s.key)}
+                  </Section>
                 ))}
-              </ul>
-            </nav>
-          )}
-          {toggleTheme && (
-            <button
-              type="button"
-              className="cv-theme"
-              onClick={toggleTheme}
-              aria-pressed={dark}
-              aria-label="Dark theme"
-              title={dark ? "Switch to light theme" : "Switch to dark theme"}
-            >
-              <HiMiniSun className="cv-theme__sun" aria-hidden="true" />
-              <HiMiniMoon className="cv-theme__moon" aria-hidden="true" />
-            </button>
-          )}
-        </header>
-
-        <div className="cv-body">
-          <header
-            className={`cv-hero${showImg ? " cv-hero--photo" : ""}`}
-            ref={heroRef}
-            data-fits={tpl === "axis" && heroFits ? "" : undefined}
-          >
-            <div className="cv-hero__art">
-              {showImg ? (
-                <img
-                  className="cv-hero__photo"
-                  src={c.imgUrl}
-                  alt={name ? `Portrait of ${name}` : "Portrait"}
-                  decoding="async"
-                  onError={() => setImgFailed(true)}
-                />
-              ) : (
-                <>
-                  <Ribbon />
-                  {mono && (
-                    <span className="cv-seal" aria-hidden="true">
-                      {mono}
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
-            <div className="cv-hero__text">
-              {name && (
-                <h1 className="cv-hero__name" tabIndex={-1}>
-                  {name}
-                </h1>
-              )}
-              {role && <p className="cv-hero__role">{role}</p>}
-              {c.description && <p className="cv-hero__lede">{c.description}</p>}
-              {contacts.length > 0 && (
-                <ul className="cv-hero__links" aria-label="Profiles">
-                  {contacts.map((l) => (
-                    <li key={l.key}>
-                      <ExtLink href={l.href} label={l.label} icon={l.icon} className="cv-social">
-                        {l.label}
-                      </ExtLink>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </header>
-
-          <div className="cv-rail">
-            {sections.map((s) => (
-              <Section key={s.key} id={sid(s.key)} num={s.num} title={s.title}>
-                {renderBody(s.key)}
-              </Section>
-            ))}
+              </div>
+            )}
           </div>
-        </div>
+        ) : (
+          <ProjectPage projects={projects} template={tpl} view={view} username={username} onView={onView} />
+        )}
 
-        <footer className="cv-foot">
-          {name && <p className="cv-foot__name">{name}</p>}
-          {sections.length > 0 && (
-            <a className="cv-foot__top" href={`#${topId}`} onClick={(e) => jump(e, topId)}>
-              Back to top
-              <HiMiniArrowUp aria-hidden="true" />
-            </a>
-          )}
-        </footer>
+        <PortfolioFooter name={name} mono={mono} template={tpl} contacts={contacts} sid={sid} jump={jump} />
       </article>
+      <span className="cv-veil" ref={veilRef} aria-hidden="true" />
     </div>
   );
 }

@@ -83,8 +83,9 @@ export function generateText({ system, user, maxTokens, effort = "low", deadline
   }, deadline);
 }
 
-export async function generateJson({ system, user, schema, maxTokens, effort = "low", deadline }) {
+export async function generateJson({ system, user, schema, maxTokens, effort = "low", deadline, model }) {
   const content = await createCompletion({
+    ...(model && { model }),
     messages: [
       { role: "system", content: system },
       { role: "user", content: user },

@@ -13,14 +13,16 @@ import PageLoader from "./Components/Loaders/PageLoader";
 const PublicPortfolio = React.lazy(() => import("./Pages/PublicPortfolio"));
 
 // Public links never mount the signed-in account, profile or résumé providers.
-const router = createBrowserRouter([{
-  path: "/u/:username",
+const publicRoutes = ["/u/:username", "/u/:username/project", "/u/:username/project/:projectSlug"].map((path) => ({
+  path,
   element: (
     <React.Suspense fallback={<PageLoader />}>
       <PublicPortfolio />
     </React.Suspense>
   ),
-}, {
+}));
+
+const router = createBrowserRouter([...publicRoutes, {
   path: "*",
   element: (
     <>

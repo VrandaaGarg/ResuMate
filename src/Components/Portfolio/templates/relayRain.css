@@ -1,0 +1,77 @@
+/* Relay — pixel curtain: rail-to-rail columns of equal square cells hanging from the navbar,
+   each a different length and fading out toward its own bottom. */
+.cv-canvas[data-template="relay"] .rl-rain {
+  --rl-q: 5px; /* cell */
+  --rl-p: 7px; /* pitch */
+  --rl-g2: 1px; /* half gap: (pitch - cell) / 2 */
+  --rl-rows: 14;
+  --rl-cell: color-mix(in srgb, var(--cv-ink) 40%, transparent);
+  position: relative;
+  height: calc(var(--rl-rows) * var(--rl-p));
+  margin-inline: calc(-1 * var(--rl-pad));
+  overflow: hidden;
+  contain: layout paint;
+}
+
+@container cv (width < 480px) {
+  .cv-canvas[data-template="relay"] .rl-rain {
+    --rl-rows: 10;
+  }
+}
+
+/* Only whole columns fit the first line; the rest wrap below the strip and are clipped.
+   Centring splits the leftover width evenly, so neither edge shows a partial cell. */
+.cv-canvas[data-template="relay"] .rl-rain__field {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  height: 100%;
+}
+
+/* A plain gradient per column, no masks: full strength at the top, gone one cell past the column's end. */
+.cv-canvas[data-template="relay"] .rl-rain__col {
+  --tall: calc(var(--h) * var(--rl-p));
+  --len: calc(min(var(--h), var(--rl-rows) - 1) * var(--rl-p));
+  flex: none;
+  width: var(--rl-p);
+  height: 100%;
+  background: linear-gradient(var(--rl-cell), transparent calc(var(--len) + var(--rl-p))) var(--rl-g2) 0 / var(--rl-q)
+    var(--tall) no-repeat;
+  /* Pours down one whole cell per step; on short strips the excess runs off the bottom, already faded. */
+  animation: rl-rain-pour calc(var(--h) * 70ms) steps(var(--h), end) var(--d) backwards;
+}
+
+/* One sheet of page-colored lines cuts every column into square cells. */
+.cv-canvas[data-template="relay"] .rl-rain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+      var(--cv-bg) var(--rl-g2),
+      transparent var(--rl-g2) calc(var(--rl-g2) + var(--rl-q)),
+      var(--cv-bg) calc(var(--rl-g2) + var(--rl-q))
+    )
+    0 0 / 100% var(--rl-p);
+}
+
+@keyframes rl-rain-pour {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 calc(100% - var(--tall)) 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-canvas[data-template="relay"] .rl-rain__col {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .cv-canvas[data-template="relay"] :is(.rl-rain__field, .rl-rain::after) {
+    display: none;
+  }
+}

@@ -1,17 +1,16 @@
 /* My portfolio page (.pf-*). Builds on the workspace tokens and .ws-* API from Layouts/workspace.css.
-   Shell stays in the workspace teal; the stage is warm and the miniature borrows the Canvas oxblood & cream. */
+   Shell stays in the workspace teal; the stage is warm and the miniature borrows the Canvas petrol & off-white. */
 @layer components {
   .pf {
     --pf-font: "Geist Variable", var(--ws-font);
     --pf-ink: #0f1b2d;
-    --pf-oxblood: #791f35;
     --pf-cream: #fcf8ef;
     --pf-hair: rgba(15, 27, 45, 0.1);
     --pf-hair-strong: rgba(15, 27, 45, 0.16);
     --pf-stage: #f3eee6;
     --pf-shadow: 0 1px 2px rgba(15, 27, 45, 0.05), 0 16px 36px -22px rgba(15, 27, 45, 0.28);
     --pf-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-    gap: 20px;
+    gap: 16px;
     font-family: var(--pf-font);
     font-feature-settings: "ss01", "cv11";
   }
@@ -29,13 +28,13 @@
     }
   }
 
-  /* ───────── Header ───────── */
+  /* ───────── Header: title + one status line, actions on the right ───────── */
   .pf-head {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
-    gap: 10px 16px;
+    gap: 12px 16px;
     min-width: 0;
   }
   .pf-head-copy {
@@ -43,30 +42,20 @@
   }
   .pf-title {
     margin: 0;
-    font-size: 26px;
-    line-height: 32px;
+    font-size: 22px;
+    line-height: 28px;
     font-weight: 650;
-    letter-spacing: -0.032em;
+    letter-spacing: -0.03em;
     color: var(--pf-ink);
   }
   .pf-subtitle {
-    margin: 4px 0 0;
+    margin: 2px 0 0;
     font-size: 14px;
     line-height: 20px;
     color: var(--ws-muted);
     text-wrap: pretty;
   }
-  /* Status pill + save/publish actions */
   .pf-head-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px 10px;
-    min-width: 0;
-    max-width: 100%;
-  }
-  .pf-head-buttons {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -75,33 +64,11 @@
     min-width: 0;
     max-width: 100%;
   }
-  /* Phones (down to 320px): status on its own line, buttons share full-width rows and wrap instead of overflowing. */
-  @media (max-width: 599px) {
-    .pf-head-actions {
-      width: 100%;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 8px;
-    }
-    .pf-status {
-      align-self: flex-start;
-      max-width: 100%;
-    }
-    .pf-head-buttons {
-      width: 100%;
-    }
-    .pf-head-buttons .ws-btn {
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-    .pf-head-buttons .pf-discard {
-      flex: 0 1 auto;
-    }
-  }
   .pf-head-buttons .ws-btn {
     height: 34px;
-    padding: 0 12px;
+    padding: 0 13px;
     font-size: 13.5px;
+    font-weight: 600;
   }
   .pf-head-buttons .ws-btn.ws-ghost {
     padding: 0 10px;
@@ -111,88 +78,79 @@
       height: 40px;
     }
   }
-  /* Busy, not unavailable: the action in flight stays solid. */
-  .pf-head-actions[aria-busy="true"] .ws-btn.ws-primary:disabled {
-    opacity: 0.85;
-    cursor: progress;
-  }
-  .pf-publish {
-    position: relative;
-  }
-  .pf-publish-dot {
-    width: 7px;
-    height: 7px;
-    margin-left: -2px;
-    border-radius: 999px;
-    background: #d97706;
-    box-shadow: 0 0 0 2px var(--ws-panel);
-  }
-  .pf-publish.ws-primary .pf-publish-dot {
-    background: #fcd34d;
-    box-shadow: none;
-  }
-
-  .pf-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 28px;
-    margin: 0;
-    padding: 0 11px 0 9px;
-    border-radius: 999px;
-    border: 1px solid var(--pf-hair);
-    background: var(--ws-panel);
-    color: var(--pf-ink);
-    font-size: 12.5px;
-    font-weight: 550;
-    white-space: nowrap;
-    transition: background-color var(--ws-dur) var(--pf-ease), border-color var(--ws-dur) var(--pf-ease);
-  }
-  .pf-status svg {
-    flex: none;
-    width: 14px;
-    height: 14px;
-    color: var(--ws-teal);
-  }
-  .pf-status-detail {
-    padding-left: 7px;
-    margin-left: 1px;
-    border-left: 1px solid var(--pf-hair-strong);
-    font-weight: 450;
-    color: var(--ws-muted);
-  }
+  /* Phones (down to 320px): actions take a full-width row and share it. */
   @media (max-width: 599px) {
-    .pf-status-detail {
+    .pf-head-actions {
+      width: 100%;
+      justify-content: stretch;
+    }
+    .pf-head-buttons .ws-btn {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .pf-head-buttons .pf-discard {
+      flex: 0 1 auto;
+    }
+  }
+  /* While the editor replaces the preview, Save/Discard live in its pinned footer instead (one copy on screen). */
+  @media (max-width: 1023px) {
+    .pf:has(.pf-studio[data-editing]) .pf-head-buttons :is(.pf-save, .pf-discard) {
       display: none;
     }
   }
-  .pf-status[data-tone="live"] {
-    background: var(--ws-mint);
-    border-color: var(--ws-mint-line);
-    color: var(--ws-teal-ink);
+  /* Busy, not unavailable: the action in flight stays solid. */
+  :is(.pf-head-actions, .pf-editor-foot)[aria-busy="true"] .ws-btn.ws-primary:disabled {
+    opacity: 0.85;
+    cursor: progress;
   }
-  .pf-status[data-tone="warn"] {
-    background: #fffaeb;
-    border-color: #f3dfb0;
+
+  /* Status: tone dot · state · meaning. Plain text, no pill, so the actions keep the visual weight. */
+  .pf-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 7px;
+    min-width: 0;
+    margin: 3px 0 0;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--ws-muted);
+  }
+  .pf-status-label {
+    font-weight: 600;
+    color: var(--pf-ink);
+  }
+  .pf-status-detail::before {
+    content: "·";
+    margin-right: 7px;
+    color: var(--ws-subtle);
   }
   .pf-status-dot {
     flex: none;
     width: 7px;
     height: 7px;
-    margin: 0 2px;
     border-radius: 999px;
-    background: #d97706;
-    box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16);
+    background: var(--ws-subtle);
+  }
+  .pf-status[data-tone="live"] .pf-status-dot {
+    background: var(--ws-teal);
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+  }
+  .pf-status[data-tone="live"] .pf-status-label {
+    color: var(--ws-teal-ink);
   }
   .pf-status[data-tone="pending"] .pf-status-dot {
     background: transparent;
     box-shadow: inset 0 0 0 1.5px var(--ws-teal);
   }
+  .pf-status[data-tone="warn"] .pf-status-dot {
+    background: #d97706;
+    box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15);
+  }
   .pf-status-spin {
     flex: none;
     width: 12px;
     height: 12px;
-    margin: 0 1px;
     border-radius: 999px;
     border: 1.5px solid rgba(15, 118, 110, 0.22);
     border-top-color: var(--ws-teal);
@@ -205,7 +163,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 10px;
-    margin-top: -8px;
+    margin-top: -4px;
     padding: 8px 8px 8px 12px;
     border-radius: 10px;
     background: var(--ws-danger-soft);
@@ -412,6 +370,53 @@
     line-height: 19px;
     color: var(--ws-muted);
   }
+  .pf-actions + .pf-hint {
+    margin-top: 14px;
+  }
+  /* Quiet inline actions inside the onboarding hint. */
+  /* Inline (not inline-flex) so the label shares the sentence baseline. */
+  .pf-hint-link {
+    display: inline;
+    white-space: nowrap;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--ws-teal-ink);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--ws-mint-line);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    outline: none;
+    transition: text-decoration-color var(--ws-dur) var(--pf-ease);
+  }
+  /* Preflight makes svg a block; keep the icon on the link's line. */
+  .pf-hint-link svg {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-right: 4px;
+    vertical-align: -2px;
+    color: var(--ws-teal);
+  }
+  .pf-hint-link:hover {
+    text-decoration-color: currentColor;
+  }
+  .pf-hint-link:focus-visible {
+    box-shadow: var(--ws-ring);
+  }
+  /* The separator becomes an empty block: each hint gets its own line. */
+  .pf-hint-sep {
+    display: block;
+    height: 0;
+    overflow: hidden;
+  }
+  .pf-actions .pf-btn {
+    height: 40px;
+  }
   .pf-privacy {
     display: flex;
     gap: 8px;
@@ -435,13 +440,15 @@
     color: var(--pf-ink);
   }
 
-  /* Miniature: a bespoke Canvas page in oxblood & cream, from the résumé's own name and title only.
-     Warm ink and hairlines are scoped here so the surrounding workspace stays neutral. */
+  /* Miniature: a bespoke Canvas page in petrol & off-white, from the résumé's own name and title only.
+     Ink, page and hairlines are scoped here so the surrounding workspace stays neutral. */
   .pf-mini {
-    --pf-ink: #271e1c;
-    --pf-hair: rgba(39, 30, 28, 0.1);
-    --pf-hair-strong: rgba(39, 30, 28, 0.16);
-    --pf-shadow: 0 1px 2px rgba(39, 30, 28, 0.05), 0 16px 36px -22px rgba(39, 30, 28, 0.3);
+    --pf-ink: #14282c;
+    --pf-petrol: #1d5662;
+    --pf-page: #f5f4f0;
+    --pf-hair: rgba(20, 40, 44, 0.1);
+    --pf-hair-strong: rgba(20, 40, 44, 0.16);
+    --pf-shadow: 0 1px 2px rgba(20, 40, 44, 0.05), 0 16px 36px -22px rgba(20, 40, 44, 0.3);
     position: relative;
     display: flex;
     align-items: flex-end;
@@ -466,7 +473,7 @@
     min-height: 100%;
     padding: 16px 22px 28px;
     border-radius: 8px 0 0 0;
-    background: var(--pf-cream);
+    background: var(--pf-page);
     box-shadow: 0 0 0 1px var(--pf-hair), var(--pf-shadow);
     animation: pf-rise 420ms var(--pf-ease) both;
   }
@@ -481,22 +488,21 @@
   .pf-mini-phone b {
     margin-right: auto;
     font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    font-weight: 650;
+    letter-spacing: 0.02em;
     color: var(--pf-ink);
   }
   .pf-mini-nav span {
     width: 22px;
     height: 3px;
     border-radius: 2px;
-    background: rgba(39, 30, 28, 0.14);
+    background: rgba(20, 40, 44, 0.14);
   }
   .pf-mini-hero {
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding: 26px 0 24px;
-    border-bottom: 1px solid var(--pf-hair);
+    gap: 18px;
+    padding: 24px 0 22px;
   }
   .pf-mini-hero-text {
     display: flex;
@@ -510,10 +516,10 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
-    font-size: 28px;
-    line-height: 1.02;
-    font-weight: 700;
-    letter-spacing: -0.045em;
+    font-size: 24px;
+    line-height: 1.08;
+    font-weight: 560;
+    letter-spacing: -0.03em;
     color: var(--pf-ink);
     overflow-wrap: anywhere;
   }
@@ -521,9 +527,8 @@
     margin-bottom: 6px;
     font-size: 11px;
     font-style: normal;
-    font-weight: 550;
-    letter-spacing: 0.01em;
-    color: var(--pf-oxblood);
+    font-weight: 500;
+    color: var(--pf-petrol);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -532,36 +537,52 @@
     display: block;
     height: 4px;
     border-radius: 2px;
-    background: rgba(39, 30, 28, 0.09);
+    background: rgba(20, 40, 44, 0.09);
   }
   .pf-sketch {
     flex: none;
-    width: 92px;
-    height: 92px;
-    stroke: var(--pf-oxblood);
-    stroke-width: 0.75;
-    opacity: 0.75;
+    width: 104px;
+    height: auto;
+    aspect-ratio: 120 / 84;
+    border-radius: 3px;
   }
-  .pf-sketch-dot {
-    fill: var(--pf-oxblood);
-    stroke: none;
+  .pf-sketch-paper {
+    fill: #eef0ec;
+    stroke: var(--pf-hair-strong);
+  }
+  .pf-sketch-sun {
+    fill: var(--pf-petrol);
+    opacity: 0.22;
+  }
+  .pf-sketch-far {
+    fill: var(--pf-petrol);
+    opacity: 0.28;
+  }
+  .pf-sketch-mid {
+    fill: var(--pf-petrol);
+    opacity: 0.55;
+  }
+  .pf-sketch-near {
+    fill: var(--pf-petrol);
   }
   .pf-mini-index {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
-    padding-top: 16px;
   }
   .pf-mini-index div {
     display: flex;
     flex-direction: column;
     gap: 6px;
   }
-  .pf-mini-index small {
-    font-size: 9.5px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: var(--pf-oxblood);
+  .pf-mini-cover {
+    aspect-ratio: 4 / 3;
+    margin-bottom: 2px;
+    border-radius: 3px;
+    background: linear-gradient(160deg, rgba(29, 86, 98, 0.08), rgba(29, 86, 98, 0.2));
+  }
+  .pf-mini-index div + div .pf-mini-cover {
+    background: linear-gradient(160deg, rgba(20, 40, 44, 0.06), rgba(20, 40, 44, 0.14));
   }
   .pf-mini-phone {
     position: absolute;
@@ -573,7 +594,7 @@
     width: 108px;
     padding: 12px 11px 26px;
     border-radius: 14px;
-    background: var(--pf-cream);
+    background: var(--pf-page);
     box-shadow: 0 0 0 1px var(--pf-hair-strong), var(--pf-shadow);
     animation: pf-rise 420ms 90ms var(--pf-ease) both;
   }
@@ -590,8 +611,7 @@
     border-bottom: 1px solid var(--pf-hair);
   }
   .pf-mini-phone .pf-sketch {
-    width: 44px;
-    height: 44px;
+    width: 100%;
     margin-bottom: 2px;
   }
   .pf-mini-phone .pf-mini-name {
@@ -608,19 +628,37 @@
   /* ───────── Preview studio ───────── */
   .pf-studio {
     overflow: hidden;
+    overflow: clip;
+    container: pf-studio / inline-size;
   }
+  /* Three zones: edit tools · device switch · view tools. Side zones size to content, so labels never
+     overlap the switch; on wide panels equal side columns centre the switch over the preview. */
   .pf-toolbar {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 12px;
-    min-height: 52px;
-    padding: 8px;
+    gap: 8px;
+    min-height: 48px;
+    padding: 7px 8px;
     border-bottom: 1px solid var(--pf-hair);
   }
+  .pf-toolbar-start,
+  .pf-toolbar-end {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+  /* Pinned to the last column so it stays right when the device switch is hidden. */
+  .pf-toolbar-end {
+    grid-column: 3;
+    justify-content: flex-end;
+  }
 
-  /* Segmented control with a sliding thumb; buttons share one width so the thumb can travel by index. */
+  /* Icon-only device switch with a sliding thumb; equal columns let the thumb travel by index. */
   .pf-seg {
     position: relative;
+    justify-self: center;
     display: grid;
     grid-auto-columns: 1fr;
     grid-auto-flow: column;
@@ -644,52 +682,42 @@
   }
   .pf-seg-btn {
     position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    height: 32px;
-    padding: 0 12px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 28px;
+    padding: 0;
     border: 0;
     border-radius: 7px;
     background: transparent;
     color: var(--ws-muted);
-    font-size: 13px;
-    font-weight: 550;
     cursor: pointer;
     outline: none;
     transition: color var(--ws-dur) var(--pf-ease);
   }
   .pf-seg-btn svg {
-    flex: none;
     width: 16px;
     height: 16px;
   }
-  .pf-seg-btn:hover,
-  .pf-seg-btn[aria-pressed="true"] {
+  .pf-seg-btn:hover {
     color: var(--pf-ink);
   }
-  .pf-seg-btn[aria-pressed="true"] svg {
+  .pf-seg-btn[aria-pressed="true"] {
     color: var(--ws-teal);
   }
   .pf-seg-btn:focus-visible {
     box-shadow: inset 0 0 0 2px var(--ws-teal);
   }
-
-  .pf-readout {
-    display: flex;
-    gap: 6px;
-    margin: 0;
-    font-size: 12.5px;
-    font-variant-numeric: tabular-nums;
-    color: var(--ws-muted);
+  .pf-seg-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
     white-space: nowrap;
   }
-  .pf-readout-width {
-    font-weight: 600;
-    color: var(--pf-ink);
-  }
 
+  /* Secondary tools: quiet until hovered. */
   .pf-tool {
     display: inline-flex;
     flex: none;
@@ -697,36 +725,43 @@
     justify-content: center;
     gap: 6px;
     height: 32px;
-    margin-left: auto;
-    padding: 0 11px;
+    padding: 0 10px;
     border: 0;
     border-radius: 8px;
-    background: #fff;
-    box-shadow: inset 0 0 0 1px var(--pf-hair-strong);
-    color: var(--pf-ink);
+    background: transparent;
+    color: var(--ws-muted);
     font-size: 13px;
     font-weight: 550;
     white-space: nowrap;
     cursor: pointer;
     outline: none;
-    transition: background-color var(--ws-dur) var(--pf-ease), box-shadow var(--ws-dur) var(--pf-ease);
+    transition: background-color var(--ws-dur) var(--pf-ease), color var(--ws-dur) var(--pf-ease),
+      box-shadow var(--ws-dur) var(--pf-ease);
   }
   .pf-tool svg {
     width: 16px;
     height: 16px;
-    color: var(--ws-muted);
   }
   .pf-tool:hover {
     background: var(--pf-stage);
+    color: var(--pf-ink);
   }
   .pf-tool:active {
     transform: translateY(0.5px);
   }
   .pf-tool:focus-visible {
-    box-shadow: inset 0 0 0 1px var(--ws-teal), var(--ws-ring);
+    box-shadow: var(--ws-ring);
+  }
+  .pf-tool:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .pf-tool-icon {
+    width: 32px;
+    padding: 0;
   }
 
-  /* Edit toggle: quiet when off, teal-tinted while the editor is open. */
+  /* Edit toggle: the one framed tool; teal-tinted while the editor is open. */
   .pf-edit-toggle {
     display: inline-flex;
     flex: none;
@@ -754,8 +789,7 @@
     transition: rotate 220ms var(--pf-ease);
   }
   .pf-edit-toggle:hover {
-    background: var(--ws-mint);
-    box-shadow: inset 0 0 0 1px var(--ws-mint-line);
+    background: var(--pf-stage);
   }
   .pf-edit-toggle[aria-pressed="true"] {
     background: var(--ws-mint);
@@ -763,25 +797,104 @@
     box-shadow: inset 0 0 0 1px var(--ws-mint-line);
   }
   .pf-edit-toggle[aria-pressed="true"] svg {
-    color: var(--ws-teal);
     rotate: 90deg;
   }
   .pf-edit-toggle:active {
     transform: translateY(0.5px);
   }
   .pf-edit-toggle:focus-visible {
-    box-shadow: var(--ws-ring);
+    box-shadow: inset 0 0 0 1px var(--ws-teal), var(--ws-ring);
   }
 
   @media (pointer: coarse) {
-    .pf-seg-btn,
     .pf-tool,
     .pf-edit-toggle {
       height: 40px;
     }
+    .pf-tool-icon {
+      width: 40px;
+    }
+    .pf-seg-btn {
+      width: 40px;
+      height: 36px;
+    }
+  }
+
+  @container pf-studio (min-width: 640px) {
+    .pf-toolbar {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+  }
+  /* Labels give way by width only while the device switch shares the row (preview mode);
+     in narrow editing the switch is hidden, so Edit and Import always keep their text.
+     Fits both labels from a ~390px phone; Edit keeps its text down to ~340px. */
+  @container pf-studio (max-width: 371px) {
+    .pf-toolbar {
+      gap: 6px;
+      padding-inline: 6px;
+    }
+    .pf-seg-btn {
+      width: 34px;
+    }
+  }
+  @container pf-studio (max-width: 349px) {
+    .pf-studio:not([data-editing]) .pf-import .pf-tool-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .pf-studio:not([data-editing]) .pf-import {
+      width: 32px;
+      padding: 0;
+    }
+  }
+  @container pf-studio (max-width: 299px) {
+    .pf-studio:not([data-editing]) .pf-edit-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .pf-studio:not([data-editing]) .pf-edit-toggle {
+      width: 36px;
+      justify-content: center;
+      padding: 0;
+    }
+  }
+  @media (pointer: coarse) {
+    @container pf-studio (max-width: 371px) {
+      .pf-seg-btn {
+        width: 38px;
+      }
+    }
+    @container pf-studio (max-width: 349px) {
+      .pf-studio:not([data-editing]) .pf-import {
+        width: 40px;
+      }
+    }
+    @container pf-studio (max-width: 299px) {
+      .pf-studio:not([data-editing]) .pf-edit-toggle {
+        width: 40px;
+      }
+    }
   }
 
   /* ───────── Editor + preview workspace ───────── */
+  /* The studio measures down to the window's bottom edge, so the page keeps only a small gap below it. */
+  .ws-content:has(> .pf .pf-studio) {
+    padding-bottom: 20px;
+  }
+  /* Editing parks the nav on its rail; the freed width goes to the preview (desktop 1280 + editor at most). */
+  @media (min-width: 1024px) {
+    .ws-content:has(> .pf .pf-studio[data-editing]) {
+      max-width: 1680px;
+    }
+  }
   .pf-work {
     min-width: 0;
   }
@@ -804,56 +917,41 @@
     flex-direction: column;
     min-height: 0;
   }
-  .pf-editor-head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0 10px;
-    padding: 12px 10px 11px 16px;
-    border-bottom: 1px solid var(--pf-hair);
+  .pf-editor-body {
+    min-width: 0;
   }
-  .pf-editor-title {
-    grid-column: 1;
-    margin: 0;
-    font-size: 14px;
-    line-height: 19px;
-    font-weight: 650;
-    letter-spacing: -0.012em;
-    color: var(--pf-ink);
-    border-radius: 4px;
-    outline: none;
-  }
-  .pf-editor-title:focus-visible {
-    box-shadow: var(--ws-ring);
-  }
-  .pf-editor-sub {
-    grid-column: 1;
-    margin: 1px 0 0;
-    font-size: 12px;
-    line-height: 16px;
-    color: var(--ws-muted);
-  }
-  .pf-editor-close {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    display: inline-flex;
+  /* Pinned footer (narrow layouts only): back to preview on the left, save actions on the right. */
+  .pf-editor-foot {
+    display: flex;
     align-items: center;
     gap: 6px;
-    height: 30px;
+    min-height: 52px;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--pf-hair);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+  }
+  .pf-editor-close {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    margin-right: auto;
     padding: 0 10px;
     border: 0;
-    border-radius: 7px;
+    border-radius: 8px;
     background: transparent;
     box-shadow: inset 0 0 0 1px var(--pf-hair-strong);
     color: var(--pf-ink);
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     outline: none;
   }
   .pf-editor-close svg {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
     color: var(--ws-muted);
   }
   .pf-editor-close:hover {
@@ -862,42 +960,43 @@
   .pf-editor-close:focus-visible {
     box-shadow: inset 0 0 0 1px var(--ws-teal), var(--ws-ring);
   }
-  @media (pointer: coarse) {
-    .pf-editor-close {
-      height: 38px;
-    }
-  }
-  /* Side padding keeps section cards, focus rings and selected options clear of the panel edge. */
-  .pf-editor-body {
-    min-width: 0;
-    padding: 10px 10px 14px;
-  }
-  .pf-editor-foot {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 10px 12px calc(10px + env(safe-area-inset-bottom)) 16px;
-    border-top: 1px solid var(--pf-hair);
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(8px);
-  }
   .pf-editor-foot-status {
-    flex: 1;
     min-width: 0;
     font-size: 12.5px;
-    font-weight: 550;
     color: var(--ws-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .pf-editor-foot-status[data-tone="warn"] {
-    color: #b45309;
-  }
   .pf-editor-foot .ws-btn {
-    height: 36px;
+    height: 34px;
     padding: 0 12px;
     font-size: 13.5px;
+    font-weight: 600;
+  }
+  .pf-editor-foot .ws-btn.ws-ghost {
+    padding: 0 10px;
+  }
+  @media (pointer: coarse) {
+    .pf-editor-close,
+    .pf-editor-foot .ws-btn {
+      height: 40px;
+    }
+  }
+  @media (max-width: 359px) {
+    .pf-editor-foot:has(.pf-save) .pf-editor-close-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .pf-editor-foot:has(.pf-save) .pf-editor-close {
+      width: 40px;
+      justify-content: center;
+      padding: 0;
+    }
   }
 
   /* Wide: editor column beside a live preview that keeps fitting the window. */
@@ -920,6 +1019,13 @@
       overflow-y: auto;
       overscroll-behavior: contain;
       scrollbar-width: thin;
+      scrollbar-gutter: stable;
+    }
+    /* Content / Design tabs stay in reach while the column scrolls. */
+    .pf-editor .pe-tabs {
+      position: sticky;
+      top: 0;
+      z-index: 2;
     }
     .pf-editor-foot {
       display: none;
@@ -928,11 +1034,16 @@
       padding: 0;
     }
   }
-  /* Narrow: the toggle swaps between editor and preview; save stays pinned to the bottom. */
+  /* Short laptops: tighter section rhythm so the Design tab's last control isn't clipped; controls keep their size. */
+  @media (min-width: 1024px) and (max-height: 760px) {
+    .pf-editor .pe-choices {
+      padding-block: 10px 12px;
+    }
+  }
+  /* Narrow: the toggle swaps between editor and preview; the footer stays pinned to the bottom. */
   @media (max-width: 1023px) {
     .pf-studio[data-editing] .pf-stage,
-    .pf-studio[data-editing] .pf-seg,
-    .pf-studio[data-editing] .pf-readout {
+    .pf-studio[data-editing] .pf-seg {
       display: none;
     }
     .pf-studio[data-editing] {
@@ -948,32 +1059,6 @@
       border-radius: 0 0 12px 12px;
     }
   }
-  /* Narrow screens: icon-only controls that keep their accessible names. */
-  @media (max-width: 599px) {
-    .pf-seg-text,
-    .pf-tool-text,
-    .pf-readout-scale {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-    .pf-seg-btn {
-      padding: 0 13px;
-    }
-    .pf-toolbar {
-      gap: 8px;
-    }
-    .pf-readout {
-      display: none;
-    }
-    .pf-tool:not(.pf-full-exit) {
-      width: 40px;
-      padding: 0;
-    }
-  }
 
   /* Stage: desktop (and anything on a phone) fills the panel edge to edge; smaller devices sit on a quiet ground. */
   .pf-stage {
@@ -982,7 +1067,7 @@
   }
   @media (min-width: 600px) {
     .pf-stage:not([data-device="desktop"]) {
-      padding: 20px;
+      padding: 16px;
     }
   }
   .pf-fit {
@@ -1020,6 +1105,48 @@
     border-radius: inherit;
     box-shadow: inset 0 0 0 2px var(--ws-teal);
     pointer-events: none;
+  }
+
+  /* Too small to use in place (< 50%): the page stays scrollable but inert; a small button opens fullscreen. */
+  .pf-overview {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    z-index: 1;
+    translate: -50% 0;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    cursor: pointer;
+    outline: none;
+  }
+  .pf-overview-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px 0 12px;
+    border-radius: 999px;
+    background: var(--ws-panel);
+    box-shadow: 0 0 0 1px var(--pf-hair-strong), 0 8px 18px -10px rgba(15, 27, 45, 0.35);
+    color: var(--pf-ink);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color var(--ws-dur) var(--pf-ease), box-shadow var(--ws-dur) var(--pf-ease);
+  }
+  .pf-overview-cta svg {
+    width: 16px;
+    height: 16px;
+    color: var(--ws-teal);
+  }
+  .pf-overview:hover .pf-overview-cta {
+    background: var(--ws-mint);
+    box-shadow: 0 0 0 1px var(--ws-mint-line), 0 8px 18px -10px rgba(15, 27, 45, 0.35);
+  }
+  .pf-overview:focus-visible .pf-overview-cta {
+    box-shadow: 0 0 0 1px var(--ws-teal), var(--ws-ring);
   }
 
   /* Real-size device viewport, scaled from its top-left corner. */
@@ -1098,27 +1225,8 @@
     min-width: 0;
     margin: 0 auto 0 0;
     font-size: 13px;
-    font-weight: 550;
+    font-weight: 600;
     white-space: nowrap;
-  }
-  .pf-full-meta svg {
-    flex: none;
-    width: 14px;
-    height: 14px;
-    color: #0f766e;
-  }
-  .pf-full-meta[data-tone="warn"] svg {
-    color: #b45309;
-  }
-  .pf-full-device {
-    padding-left: 8px;
-    margin-left: 2px;
-    border-left: 1px solid rgba(15, 27, 45, 0.14);
-    font-weight: 450;
-    font-variant-numeric: tabular-nums;
-    color: #57666a;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .pf-full-hint {
     font-size: 12px;
@@ -1142,8 +1250,12 @@
   }
   /* The dialog renders inside .pf, so it inherits the page tokens. */
   .pf-full-exit {
-    margin-left: 0;
-    padding: 0 14px 0 12px;
+    padding: 0 12px 0 10px;
+    color: var(--pf-ink);
+    box-shadow: inset 0 0 0 1px var(--pf-hair-strong);
+  }
+  .pf-full-exit:focus-visible {
+    box-shadow: inset 0 0 0 1px var(--ws-teal), var(--ws-ring);
   }
   .pf-full-scroll {
     outline: none;
@@ -1227,7 +1339,7 @@
     .pf-edit-toggle:focus-visible,
     .pf-editor-close:focus-visible,
     .pf-problem-x:focus-visible,
-    .pf-editor-title:focus-visible {
+    .pf-hint-link:focus-visible {
       outline: 2px solid Highlight;
       outline-offset: 2px;
     }
@@ -1240,7 +1352,8 @@
       color: HighlightText;
     }
     .pf-seg-btn:focus-visible,
-    .pf-tool:focus-visible {
+    .pf-tool:focus-visible,
+    .pf-overview:focus-visible {
       outline: 2px solid Highlight;
       outline-offset: 2px;
     }

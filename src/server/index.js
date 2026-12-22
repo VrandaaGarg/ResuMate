@@ -15,6 +15,7 @@ if (production && missing.length) {
   process.exit(1);
 }
 if (!process.env.OPENROUTER_API_KEY) console.warn("OPENROUTER_API_KEY is not set: AI features will return an error.");
+if (!process.env.EXA_API_KEY) console.warn("EXA_API_KEY is not set: website import only accepts pasted text.");
 const port = Number(process.env.PORT) || 3001;
 const host = production ? "0.0.0.0" : "localhost";
 

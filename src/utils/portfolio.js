@@ -1,6 +1,7 @@
 import { richTextToPlainText } from "./sanitize.js";
 import { list, str, webHref } from "../Components/Portrait/portraitHelpers.js";
 import { portfolioDesign, portfolioTemplate } from "./portfolioDesign.js";
+import { hiddenFields, isHidden, visibleDetails } from "./visibility.js";
 
 function link(value) {
   const href = webHref(value);
@@ -9,14 +10,25 @@ function link(value) {
   return url.username || url.password || !url.hostname.includes(".") ? "" : href;
 }
 
-function portrait(value, uid, published) {
+// Only images in our own storage, and in a draft only the owner's.
+function storedImage(value, uid, published) {
   const href = link(value);
   if (!href) return "";
   const url = new URL(href);
   if (url.origin !== "https://res.cloudinary.com") return "";
-  const match = url.pathname.match(/^\/[^/]+\/image\/upload\/(?:v\d+\/)?resumate\/(?:avatars|resume-photos)\/([\w-]+)\/[\w.-]+$/);
+  const match = url.pathname.match(/^\/[^/]+\/image\/upload\/(?:v\d+\/)?resumate\/(?:avatars|resume-photos|portfolio-images)\/([\w-]+)\/[\w.-]+$/);
   return match && (published || match[1] === uid) ? url.origin + url.pathname : "";
 }
+
+// The same image, resized and compressed by Cloudinary.
+export const imageSrc = (url, width) => url.replace("/image/upload/", `/image/upload/f_auto,q_auto,c_limit,w_${width}/`);
+
+const IMAGE_LISTS = ["projects", "achievements", "certifications"];
+
+export const portfolioImages = (content) => [
+  str(content?.imgUrl),
+  ...IMAGE_LISTS.flatMap((key) => list(content?.[key]).map((item) => str(item.image))),
+].filter(Boolean);
 
 export function portfolioIdentity(source) {
   return {
@@ -29,10 +41,16 @@ export function portfolioIdentity(source) {
 export function portfolioContent(source, uid, { fromResume = false, published = false } = {}) {
   const description = fromResume ? richTextToPlainText : str;
   const education = Array.isArray(source.education) ? source.education : [source.education];
+  const flag = (item) => isHidden(item) && { hidden: true };
+  const image = (item) => {
+    const src = storedImage(item.image, uid, published);
+    return { image: src, ...(src && item.imageHidden === true && { imageHidden: true }) };
+  };
   return {
+    hiddenFields: hiddenFields(source).filter((field) => !["email", "phone", "location"].includes(field)),
     ...portfolioIdentity(source),
     description: description(source.description),
-    imgUrl: portrait(source.imgUrl, uid, published),
+    imgUrl: storedImage(source.imgUrl, uid, published),
     contact: {
       linkedin: link(source.contact?.linkedin),
       github: link(source.contact?.github),
@@ -41,25 +59,26 @@ export function portfolioContent(source, uid, { fromResume = false, published = 
     skills: list(source.skills).map((group) => ({
       domain: str(group.domain),
       languages: Array.isArray(group.languages) ? group.languages.map(str).filter(Boolean) : [],
+      ...flag(group),
     })).filter((group) => group.languages.length),
     projects: list(source.projects).map((item) => ({
       name: str(item.name), description: description(item.description),
-      demo: link(item.demo), github: link(item.github),
+      demo: link(item.demo), github: link(item.github), ...image(item), ...flag(item),
     })).filter((item) => item.name || item.description),
     experience: list(source.experience).map((item) => ({
       role: str(item.role), company: str(item.company), years: str(item.years),
-      technologies: str(item.technologies), description: description(item.description),
+      technologies: str(item.technologies), description: description(item.description), ...flag(item),
     })).filter((item) => item.role || item.company || item.description),
     education: list(education).map((item) => ({
       degree: str(item.degree), specialization: str(item.specialization), college: str(item.college),
       school: str(item.school), location: str(item.location),
-      startYear: str(item.startYear), endYear: str(item.endYear),
+      startYear: str(item.startYear), endYear: str(item.endYear), ...flag(item),
     })).filter((item) => item.degree || item.college || item.specialization || item.school),
     achievements: list(source.achievements).map((item) => ({
-      title: str(item.title), description: description(item.description), month: str(item.month), year: str(item.year),
+      title: str(item.title), description: description(item.description), month: str(item.month), year: str(item.year), ...image(item), ...flag(item),
     })).filter((item) => item.title || item.description),
     certifications: list(source.certifications).map((item) => ({
-      name: str(item.name), issuer: str(item.issuer), year: str(item.year),
+      name: str(item.name), issuer: str(item.issuer), year: str(item.year), ...image(item), ...flag(item),
     })).filter((item) => item.name),
   };
 }
@@ -75,8 +94,12 @@ export function normalizePortfolio(data, uid, { published = false } = {}) {
 // Build the public document from scratch. Hidden data must never reach a visitor's browser.
 export function visiblePortfolio(draft, uid, options) {
   const result = normalizePortfolio(draft, uid, options);
-  const { design, content } = result;
+  const { design } = result;
+  const content = result.content = visibleDetails(result.content);
   if (!design.showPhoto) content.imgUrl = "";
+  for (const key of IMAGE_LISTS) {
+    content[key] = content[key].map(({ imageHidden, ...item }) => (imageHidden ? { ...item, image: "" } : item));
+  }
   for (const key of design.hidden) {
     if (key === "recognition") {
       content.achievements = [];

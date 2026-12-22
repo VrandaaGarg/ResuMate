@@ -2,7 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useBlocker, useOutletContext } from "react-router-dom";
 import { useAuth } from "../Contexts/AuthContext";
 import { createPortfolioDraft, loadPortfolio, PortfolioError, updatePortfolio } from "../db/portfolio";
-import { visiblePortfolio } from "../utils/portfolio";
+import { deletePortfolioImages, deleteUnsavedImages, uploadPortfolioImage } from "../services/fileStorage";
+import { portfolioImages, visiblePortfolio } from "../utils/portfolio";
+import { mergePortfolio } from "../utils/websiteImport";
 
 const initial = {
   draft: null, saved: null, source: null, loading: true, creating: false, error: "", busy: "", problem: "",
@@ -26,7 +28,27 @@ export function usePortfolioDraft() {
   const { user } = useAuth();
   const uid = user.uid;
   const [state, setState] = useState({ ...initial, uid });
+  const [uploading, setUploading] = useState(false);
   const pending = useRef(null);
+  const latest = useRef(null);
+  // Images stored in this visit. Any that don't end up in the saved draft are deleted.
+  const uploads = useRef(new Set());
+
+  const dropUploads = useCallback((draft) => {
+    const saved = portfolioImages(draft?.content);
+    const unused = [...uploads.current].filter((url) => !saved.includes(url));
+    uploads.current.clear();
+    void deleteUnsavedImages(unused, uid);
+  }, [uid]);
+
+  // Declared before the loader, whose cleanup clears `pending`: a save in progress still needs its images.
+  useEffect(() => {
+    latest.current = { saved: null };
+    return () => {
+      if (!pending.current) dropUploads(latest.current?.saved);
+      latest.current = null;
+    };
+  }, [dropUploads]);
 
   const retry = useCallback(async () => {
     if (pending.current) return;
@@ -58,10 +80,17 @@ export function usePortfolioDraft() {
   }, [retry]);
 
   const current = state.uid === uid ? state : initial;
-  const { draft, saved, busy } = current;
+  const { draft, saved } = current;
+  const busy = current.busy || (uploading ? "upload" : "");
   const dirty = useMemo(() => draft !== saved && JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved]);
   const preview = useMemo(() => draft && visiblePortfolio(draft, uid), [draft, uid]);
   const canCreate = Boolean(current.source);
+
+  useEffect(() => {
+    if (latest.current) latest.current.saved = saved;
+    if (saved && !dirty && !busy) dropUploads(saved);
+  }, [saved, dirty, busy, dropUploads]);
+
   async function create() {
     if (!canCreate || current.loading || current.draft || pending.current) return;
     setState({ ...current, creating: true, error: "" });
@@ -85,14 +114,63 @@ export function usePortfolioDraft() {
     return true;
   }
 
+  const uploadImage = (file) => uploadPortfolioImage(file, uid);
+
+  // The editor keeps the list in order while an image uploads, so its index still points to the same item.
+  function setItemImage(field, index, url) {
+    if (!latest.current) {
+      void deleteUnsavedImages([url], uid);
+      return false;
+    }
+    uploads.current.add(url);
+    setState((prev) => {
+      if (prev.uid !== uid || !prev.draft) return prev;
+      // Replacing an image never opts it back into publication.
+      if (field === "imgUrl") {
+        return { ...prev, draft: { ...prev.draft, content: { ...prev.draft.content, imgUrl: url } } };
+      }
+      if (!prev.draft.content[field]?.[index]) return prev;
+      const items = prev.draft.content[field].map((item, i) => i === index ? { ...item, image: url } : item);
+      return { ...prev, draft: { ...prev.draft, content: { ...prev.draft.content, [field]: items } } };
+    });
+    return true;
+  }
+
+  // Fills the open draft as unsaved edits, or creates a private draft. Returns "" when nothing changed.
+  async function importPortfolio(imported, choices) {
+    if (pending.current || current.loading || current.error) return "";
+    if (draft) {
+      for (const url of portfolioImages(imported)) uploads.current.add(url);
+      setState((prev) => prev.uid === uid && prev.draft
+        ? { ...prev, draft: { ...prev.draft, content: mergePortfolio(prev.draft.content, imported, choices) }, problem: "" }
+        : prev);
+      return "edited";
+    }
+    const request = createPortfolioDraft(uid, mergePortfolio(null, imported, choices));
+    pending.current = request;
+    try {
+      const created = await request;
+      if (pending.current !== request) return "";
+      setState({ ...initial, uid, loading: false, draft: created, saved: created });
+      return "created";
+    } catch (error) {
+      throw new PortfolioError(portfolioError(error, "save"));
+    } finally {
+      if (pending.current === request) pending.current = null;
+    }
+  }
+
   async function persist(action, slug) {
-    if (!draft || pending.current) return false;
+    if (!draft || pending.current || uploading) return false;
     if (action === "save" && !dirty) return true;
     setState({ ...current, busy: action, problem: "" });
     const request = updatePortfolio(uid, draft, action, slug);
     pending.current = request;
     try {
-      const result = await request;
+      const { draft: result, unusedImages } = await request;
+      void deletePortfolioImages(unusedImages, uid);
+      // "Save and leave" can unmount this page before the next render.
+      if (latest.current) latest.current.saved = result;
       if (pending.current !== request) return false;
       // Taking the site offline must not save or erase in-progress edits.
       const working = action === "unpublish" && dirty
@@ -111,9 +189,10 @@ export function usePortfolioDraft() {
   }
 
   const save = () => persist("save");
-  const guardDialog = usePortfolioGuard(uid, dirty, busy, save);
+  // Leaving during an upload is fine: the finished image is deleted.
+  const guardDialog = usePortfolioGuard(uid, dirty, current.busy, save);
   return {
-    ...current, canCreate, create, preview, change, dirty, save, guardDialog,
+    ...current, busy, uploadImage, setItemImage, setUploading, canCreate, create, importPortfolio, preview, change, dirty, save, guardDialog,
     publish: (slug) => persist("publish", slug),
     unpublish: () => persist("unpublish"),
     discard: () => change(saved),

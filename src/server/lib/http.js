@@ -43,18 +43,23 @@ export function requireResume(value) {
 
 export const readStyle = (style) => (style === "elaborative" ? "elaborative" : "concise");
 
-export function sendError(res, error, fallbackMessage) {
+export function errorDetails(error, fallbackMessage) {
   const status = error instanceof ServiceError ? error.status : 500;
 
   // Log the cause without resume content or model output.
   console.error(`${fallbackMessage}:`, error instanceof ServiceError ? error.message : error?.name);
-  return res.status(status).json({ error: error instanceof ServiceError && error.expose ? error.message : fallbackMessage });
+  return { status, error: error instanceof ServiceError && error.expose ? error.message : fallbackMessage };
+}
+
+export function sendError(res, error, fallbackMessage) {
+  const details = errorDetails(error, fallbackMessage);
+  return res.status(details.status).json({ error: details.error });
 }
 
 // Wraps a route so every failure goes through sendError with a safe message.
 export const route = (fallbackMessage, run) => async (req, res) => {
   try {
-    return res.json(await run(req.body, req));
+    return res.json(await run(req.body, req, res));
   } catch (error) {
     return sendError(res, error, fallbackMessage);
   }

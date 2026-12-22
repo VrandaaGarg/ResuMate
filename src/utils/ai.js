@@ -1,8 +1,9 @@
-import { postJson } from "./api.js";
+import { ApiError, postJson } from "./api.js";
 import { sanitizeRichText } from "./sanitize.js";
 
-async function postFileJob(path, body) {
-  const data = await postJson(path, body);
+async function postFileJob(path, body, options) {
+  const data = await postJson(path, body, options);
+  if (data.success === false && data.error) throw new ApiError(data.error, data.status);
   if (data.success !== true || !data.data || typeof data.data !== "object") {
     throw new Error("Invalid response from the server");
   }
@@ -39,4 +40,15 @@ export function checkATSFromUpload(fileId) {
 
 export function matchJDFromFile(fileId, jobDescription, style) {
   return postJson("/jd-match-file", { fileId, jobDescription, style });
+}
+
+// source: { url } or { text }
+export function importWebsite(source, signal, onRead) {
+  return postFileJob("/import-website", { ...source, progress: Boolean(onRead) }, {
+    signal,
+    onHeaders(headers) {
+      const count = Number(headers.get("X-Import-Pages"));
+      if (Number.isInteger(count) && count > 0) onRead?.(count);
+    },
+  });
 }
