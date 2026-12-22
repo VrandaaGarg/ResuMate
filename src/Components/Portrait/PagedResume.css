@@ -181,10 +181,10 @@
 
 /* Break policy */
 /*
- * List and grid skill groups may split between sheets; each skill stays whole (li avoids breaks) and the
+ * List, grid and slash skill groups may split between sheets; each skill stays whole (li avoids breaks) and the
  * domain heading keeps to its first item through break-after: avoid below.
  */
-.paged-resume :is(.pd-skills--list, .pd-skills--grid) .pd-skills__group {
+.paged-resume :is(.pd-skills--list, .pd-skills--grid, .pd-skills--slash) .pd-skills__group {
   break-inside: auto;
 }
 
@@ -212,7 +212,16 @@
   break-inside: avoid;
 }
 
-.paged-resume :is(.pd-h, .pd-entry__row, .pd-entry__when-below, .pd-skills__domain, .pd-refs__name) {
+.paged-resume
+  :is(
+    .pd-h,
+    .pd-entry__row,
+    .pd-entry__when-below,
+    .pd-entry__detail,
+    .pd-entry__links,
+    .pd-skills__domain,
+    .pd-refs__name
+  ) {
   break-after: avoid;
 }
 
@@ -220,7 +229,17 @@
  * break-after on a last child propagates to its ancestors, which would forbid the clean break between
  * sections and push whole sections (or the column grid) to the next sheet.
  */
-.paged-resume .pd-page :is(.pd-h, .pd-entry__row, .pd-entry__when-below, .pd-skills__domain, .pd-refs__name):last-child {
+.paged-resume
+  .pd-page
+  :is(
+    .pd-h,
+    .pd-entry__row,
+    .pd-entry__when-below,
+    .pd-entry__detail,
+    .pd-entry__links,
+    .pd-skills__domain,
+    .pd-refs__name
+  ):last-child {
   break-after: auto;
 }
 
