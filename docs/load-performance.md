@@ -47,7 +47,7 @@ Images now use `f_auto,q_auto` and a width that fits how they are displayed:
 
 The Templates page used the large JPGs from `/public`. It now uses the same Cloudinary images.
 
-The "How ResuMate Works" section autoplayed 5 videos with `preload="auto"` (about 4 MB as soon as the page opened). `LazyVideo` in `src/Components/Home/Steps.jsx` shows a Cloudinary poster frame, and each video downloads and plays only while it is on screen.
+The "How ResuMate Works" section autoplayed 5 videos with `preload="auto"` (about 4 MB as soon as the page opened). That section and its videos have since been removed.
 
 ## Fonts
 

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import toast from "react-hot-toast";
-import { useNavigate } from "react-router-dom";
-import { HiArrowLeft, HiArrowRight, HiBolt, HiCheck, HiPlus, HiTrash, HiXMark } from "react-icons/hi2";
+import { useLocation, useNavigate } from "react-router-dom";
+import { HiArrowLeft, HiArrowRight, HiBolt, HiCheck, HiEye, HiEyeSlash, HiPlus, HiTrash, HiXMark } from "react-icons/hi2";
 import { FaSpinner } from "react-icons/fa6";
 import { useResumeData } from "../Contexts/ResumeDataContext";
 import { useAuth } from "../Contexts/AuthContext";
@@ -12,6 +12,7 @@ import showSuccessToast from "../Components/showSuccessToast";
 import { auth } from "../firebase";
 import { createResume } from "../db/database";
 import { enhance } from "../utils/ai";
+import { fieldHidden, hasText, isHidden, setHidden, toggleField } from "../utils/visibility";
 import { cleanupUnusedPhoto, uploadResumeImage } from "../services/fileStorage";
 import "./workspace-form.css";
 
@@ -81,7 +82,7 @@ const createDefaultResume = () => ({
 
 const asString = (v) => (typeof v === "string" ? v : v == null ? "" : String(v));
 
-// Fills gaps in older records without dropping any fields they already have.
+// Fills gaps in older records without dropping any fields they already have (incl. hiddenFields and row `hidden`).
 const normalizeResume = (data) => {
   const base = createDefaultResume();
   if (!data || typeof data !== "object") return base;
@@ -89,6 +90,7 @@ const normalizeResume = (data) => {
   return {
     ...base,
     ...data,
+    ...(Array.isArray(data.hiddenFields) ? { hiddenFields: [...data.hiddenFields] } : {}),
     name: asString(data.name),
     professionalTitle: asString(data.professionalTitle),
     description: asString(data.description),
@@ -115,9 +117,7 @@ const normalizeResume = (data) => {
 const prepareForSave = (data) => {
   const out = { ...data, professionalTitle: asString(data.professionalTitle).trim() };
   for (const key of EXTRA_LISTS) {
-    out[key] = (data[key] || []).filter((row) =>
-      Object.values(row || {}).some((v) => asString(v).trim())
-    );
+    out[key] = (data[key] || []).filter((row) => hasText(row));
   }
   for (const key of EXTRA_TEXTS) out[key] = asString(data[key]).trim();
   return out;
@@ -149,7 +149,7 @@ const stepFilled = (index, d) => {
     case 0:
       return Boolean(d.name.trim());
     case 1:
-      return anyText(Object.values(d.education || {}));
+      return hasText(d.education || {});
     case 2:
       return d.skills.some((s) => anyText([s?.domain, ...(s?.languages || [])]));
     case 3:
@@ -159,10 +159,10 @@ const stepFilled = (index, d) => {
     case 5:
       return d.achievements.some((a) => anyText([a?.title, a?.description]));
     case 6:
-      return anyText(Object.values(d.contact || {}));
+      return hasText(d.contact || {});
     case 7:
       return (
-        EXTRA_LISTS.some((k) => (d[k] || []).some((row) => anyText(Object.values(row || {})))) ||
+        EXTRA_LISTS.some((k) => (d[k] || []).some((row) => hasText(row))) ||
         EXTRA_TEXTS.some((k) => plainText(d[k]))
       );
     default:
@@ -175,8 +175,24 @@ const prefersReducedMotion = () =>
 
 /* ---------- Presentational pieces (module level so inputs keep focus) ---------- */
 
-const Field = ({ id, label, optional, required, hint, error, action, span, children }) => (
-  <div className={`wf-field${span ? " wf-span-2" : ""}`}>
+// Show/hide on the résumé. `eye` = { hidden, onToggle }; the content stays saved either way.
+const EyeToggle = ({ label, eye, small }) => (
+  <button
+    type="button"
+    className={`ws-icon-btn wf-eye${small ? " wf-eye-sm" : ""}`}
+    aria-pressed={!eye.hidden}
+    aria-label={`Show ${label} on résumé`}
+    title={eye.hidden ? "Hidden on résumé. Select to show." : "Shown on résumé. Select to hide."}
+    onClick={eye.onToggle}
+  >
+    {eye.hidden ? <HiEyeSlash aria-hidden="true" /> : <HiEye aria-hidden="true" />}
+  </button>
+);
+
+const HiddenBadge = () => <span className="wf-hidden-badge">Hidden</span>;
+
+const Field = ({ id, label, optional, required, hint, error, action, span, eye, children }) => (
+  <div className={`wf-field${span ? " wf-span-2" : ""}`} data-hidden={eye?.hidden || undefined}>
     <div className="wf-label-row">
       <label htmlFor={id} id={`${id}-label`} className="ws-label">
         {label}
@@ -186,8 +202,10 @@ const Field = ({ id, label, optional, required, hint, error, action, span, child
           </span>
         )}
         {optional && <span className="wf-optional">Optional</span>}
+        {eye?.hidden && <HiddenBadge />}
       </label>
       {action}
+      {eye && <EyeToggle label={label} eye={eye} small />}
     </div>
     {children}
     {error ? (
@@ -239,14 +257,16 @@ const TextField = ({
   </Field>
 );
 
-const EntryHead = ({ index, title, fallback, onRemove, removeLabel, canRemove = true, disabled }) => (
-  <div className="wf-entry-head">
+const EntryHead = ({ index, title, fallback, onRemove, removeLabel, canRemove = true, disabled, eye }) => (
+  <div className="wf-entry-head" data-hidden={eye?.hidden || undefined}>
     <span className="wf-entry-index" aria-hidden="true">
       {index + 1}
     </span>
     <h3 className="wf-entry-title" data-empty={!title}>
       {title || fallback}
     </h3>
+    {eye?.hidden && <HiddenBadge />}
+    {eye && <EyeToggle label={title || `${fallback.replace(/^Untitled /, "")} ${index + 1}`} eye={eye} />}
     {canRemove && (
       <button
         type="button"
@@ -275,16 +295,20 @@ const RichField = ({
   onApply,
   onDiscard,
   hint,
+  eye,
 }) => {
   const loading = aiLoadingField === fieldKey;
   const empty = !plainText(value);
   const hintId = hint ? `${id}-hint` : undefined;
   return (
-    <div className="wf-field wf-span-2">
+    <div className="wf-field wf-span-2" data-hidden={eye?.hidden || undefined}>
       <div className="wf-label-row">
         <span id={`${id}-label`} className="ws-label">
           {label}
+          {eye?.hidden && <HiddenBadge />}
         </span>
+        {eye && <span className="wf-label-spacer" />}
+        {eye && <EyeToggle label={label} eye={eye} small />}
         <button
           type="button"
           className="ws-btn ws-ghost wf-btn-sm"
@@ -343,7 +367,9 @@ const RichField = ({
 
 const ResumeFormInner = ({ uid }) => {
   const navigate = useNavigate();
-  const { resume, setResume } = useResumeData();
+  const location = useLocation();
+  // The full record, hidden details included; the context's `resume` is the visible-only version.
+  const { fullResume: resume, setResume } = useResumeData();
 
   const [aiLoadingField, setAiLoadingField] = useState(null);
   const [aiSuggestions, setAiSuggestions] = useState({});
@@ -536,6 +562,19 @@ const ResumeFormInner = ({ uid }) => {
     });
   };
 
+  const fieldEye = (field) => ({
+    hidden: fieldHidden(formData, field),
+    onToggle: () => setFormData((prev) => ({ ...prev, hiddenFields: toggleField(prev, field) })),
+  });
+  const itemEye = (section, index) => ({
+    hidden: isHidden(formData[section]?.[index]),
+    onToggle: () =>
+      setFormData((prev) => ({
+        ...prev,
+        [section]: prev[section].map((item, i) => (i === index ? setHidden(item, !isHidden(item)) : item)),
+      })),
+  });
+
   const addEntry = (section, focusField) => {
     addItem(section);
     setPendingFocus(`rf-${section}-${formData[section].length}-${focusField}`);
@@ -605,7 +644,7 @@ const ResumeFormInner = ({ uid }) => {
       if (!sameAccount()) return;
       setResume(data);
       showSuccessToast("Resume saved successfully!");
-      if (mountedRef.current) navigate("/resume");
+      if (mountedRef.current) navigate(location.state?.next === "/portfolio" ? "/portfolio" : "/resume");
     } catch (err) {
       console.error("Resume save error:", err?.message);
       if (!sameAccount()) return;
@@ -668,10 +707,12 @@ const ResumeFormInner = ({ uid }) => {
               placeholder="e.g., Senior frontend engineer"
               value={formData.professionalTitle}
               onChange={setField("professionalTitle")}
+              eye={fieldEye("professionalTitle")}
             />
             <RichField
               id="rf-summary"
               label="Professional summary"
+              eye={fieldEye("description")}
               value={formData.description}
               onChange={setField("description")}
               placeholder="Two or three sentences on your experience, strengths and what you're looking for."
@@ -702,8 +743,23 @@ const ResumeFormInner = ({ uid }) => {
           value: formData.education[field],
           onChange: setField(`education.${field}`),
         });
+        const eduHidden = isHidden(formData.education);
         return (
-          <div className="wf-grid">
+          <div className="wf-grid" data-hidden={eduHidden || undefined}>
+            <div className="wf-span-2 wf-vis-row">
+              <button
+                type="button"
+                className="wf-vis-toggle"
+                aria-pressed={!eduHidden}
+                onClick={() => setFormData((prev) => ({ ...prev, education: setHidden(prev.education, !eduHidden) }))}
+              >
+                {eduHidden ? <HiEyeSlash aria-hidden="true" /> : <HiEye aria-hidden="true" />}
+                Show on résumé
+              </button>
+              <span className="wf-hint">
+                {eduHidden ? "Hidden. Your education stays saved but is left off the résumé." : "Your education appears on the résumé."}
+              </span>
+            </div>
             <TextField id="rf-college" label="College or university" span placeholder="e.g., MIT" {...edu("college")} />
             <TextField
               id="rf-degree"
@@ -753,6 +809,7 @@ const ResumeFormInner = ({ uid }) => {
                     index={domainIndex}
                     title={skill.domain.trim()}
                     fallback="Untitled group"
+                    eye={itemEye("skills", domainIndex)}
                     onRemove={() => removeItem("skills", domainIndex)}
                     removeLabel={`Remove skill group ${domainIndex + 1}`}
                   />
@@ -843,7 +900,7 @@ const ResumeFormInner = ({ uid }) => {
                     index={index}
                     title={asString(project.name).trim()}
                     fallback="Untitled project"
-                    canRemove={formData.projects.length > 1}
+                    eye={itemEye("projects", index)}
                     onRemove={() => removeItem("projects", index)}
                     removeLabel={`Remove project ${index + 1}`}
                   />
@@ -906,6 +963,7 @@ const ResumeFormInner = ({ uid }) => {
                     index={index}
                     title={[asString(exp.role).trim(), asString(exp.company).trim()].filter(Boolean).join(" · ")}
                     fallback="Untitled role"
+                    eye={itemEye("experience", index)}
                     onRemove={() => removeItem("experience", index)}
                     removeLabel={`Remove experience ${index + 1}`}
                   />
@@ -971,6 +1029,7 @@ const ResumeFormInner = ({ uid }) => {
                     index={index}
                     title={asString(achieve.title).trim()}
                     fallback="Untitled achievement"
+                    eye={itemEye("achievements", index)}
                     onRemove={() => removeItem("achievements", index)}
                     removeLabel={`Remove achievement ${index + 1}`}
                   />
@@ -1023,6 +1082,7 @@ const ResumeFormInner = ({ uid }) => {
         const contact = (field) => ({
           value: formData.contact[field],
           onChange: (v) => handleSingleChange("contact", field, v),
+          eye: fieldEye(field),
         });
         return (
           <div className="wf-grid">
@@ -1098,6 +1158,10 @@ const ResumeFormInner = ({ uid }) => {
         <div>
           <h1 className="ws-title">Build your resume</h1>
           <p className="ws-subtitle">Work through each section. Nothing is saved until you build your resume.</p>
+          <p className="wf-vis-note">
+            <HiEyeSlash aria-hidden="true" />
+            Hidden details stay saved but are left off your résumé and PDF.
+          </p>
         </div>
       </header>
 

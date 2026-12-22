@@ -34,7 +34,7 @@ export default function Navbar() {
       <div className="lp-account">
         {user ? <AccountMenu variant="header" /> : <>
           <Link to="/login">Sign in</Link>
-          <Link className="lp-btn lp-small" to="/signup" state={{ next: "/resume-form" }}>Get started</Link>
+          <Link className="lp-btn lp-small" to="/signup" state={{ next: "/dashboard" }}>Get started</Link>
         </>}
       </div>
     </header>

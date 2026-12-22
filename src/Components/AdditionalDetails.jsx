@@ -1,6 +1,7 @@
 import React, { useId, useState } from "react";
-import { HiChevronDown, HiGlobeAlt, HiHeart, HiPlus, HiStar, HiTrash, HiUserGroup } from "react-icons/hi2";
+import { HiChevronDown, HiEye, HiEyeSlash, HiGlobeAlt, HiHeart, HiPlus, HiStar, HiTrash, HiUserGroup } from "react-icons/hi2";
 import { FaMedal } from "react-icons/fa6";
+import { hasText, isHidden, setHidden } from "../utils/visibility";
 import "../Pages/workspace-form.css";
 
 const PROFICIENCY = ["Native", "Fluent", "Professional", "Intermediate", "Basic"];
@@ -58,7 +59,7 @@ const ORDER = ["certifications", "languages", "references", "interests", "activi
 
 const hasContent = (key, value) =>
   Array.isArray(value)
-    ? value.some((item) => Object.values(item || {}).some((v) => String(v ?? "").trim()))
+    ? value.some((item) => hasText(item || {}))
     : typeof value === "string" && value.trim() !== "";
 
 const rowLabel = (row, fallback) => {
@@ -113,6 +114,8 @@ const AdditionalDetails = ({ value = {}, onChange, disabled = false }) => {
   };
 
   const removeRow = (key, index) => onChange(key, listOf(key).filter((_, i) => i !== index));
+  const toggleRow = (key, index) =>
+    onChange(key, listOf(key).map((row, i) => (i === index ? setHidden(row, !isHidden(row)) : row)));
 
   const renderList = (key) => {
     const cfg = LIST_SECTIONS[key];
@@ -128,18 +131,32 @@ const AdditionalDetails = ({ value = {}, onChange, disabled = false }) => {
           <div className="wf-entries" style={{ paddingTop: 12 }}>
             {rows.map((row, index) => {
               const label = rowLabel(row, `New ${cfg.noun}`);
+              const hidden = isHidden(row);
+              const named = rowLabel(row, `${cfg.noun} ${index + 1}`);
               return (
                 <fieldset key={index} className="wf-entry" style={{ margin: 0, minWidth: 0 }}>
                   <legend className="sr-only">
                     {cfg.title}, entry {index + 1}
                   </legend>
-                  <div className="wf-entry-head">
+                  <div className="wf-entry-head" data-hidden={hidden || undefined}>
                     <span className="wf-entry-index" aria-hidden="true">
                       {index + 1}
                     </span>
                     <p className="wf-entry-title" data-empty={!rowLabel(row, "")} aria-hidden="true">
                       {label}
                     </p>
+                    {hidden && <span className="wf-hidden-badge">Hidden</span>}
+                    <button
+                      type="button"
+                      className="ws-icon-btn wf-eye"
+                      onClick={() => toggleRow(key, index)}
+                      disabled={disabled}
+                      aria-pressed={!hidden}
+                      aria-label={`Show ${named} on résumé`}
+                      title={hidden ? "Hidden on résumé. Select to show." : "Shown on résumé. Select to hide."}
+                    >
+                      {hidden ? <HiEyeSlash size={15} aria-hidden="true" /> : <HiEye size={15} aria-hidden="true" />}
+                    </button>
                     <button
                       type="button"
                       className="ws-icon-btn wf-remove"

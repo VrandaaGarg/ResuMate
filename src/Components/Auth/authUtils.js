@@ -7,6 +7,8 @@ const DESTINATIONS = {
   // Dashboard opens its upload dialog from router state, not the query string.
   "/dashboard?upload=1": { to: "/dashboard", state: { openUpload: true } },
   "/dashboard": { to: "/dashboard" },
+  // Portfolio opens its website import the same way.
+  "/portfolio?import=1": { to: "/portfolio", state: { openImport: true } },
 };
 
 export const readNext = (state) =>

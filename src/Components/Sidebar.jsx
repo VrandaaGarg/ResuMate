@@ -8,6 +8,7 @@ import {
   HiChevronDoubleRight,
   HiClipboardDocumentCheck,
   HiDocumentArrowDown,
+  HiGlobeAlt,
   HiHome,
   HiPencilSquare,
   HiSquares2X2,
@@ -26,6 +27,11 @@ const NAV = [
       { to: "/resume", label: "Design & export", icon: HiDocumentArrowDown },
       { to: "/templates", label: "Templates", icon: HiSquares2X2 },
     ],
+  },
+  {
+    key: "portfolio",
+    label: "Portfolio",
+    items: [{ to: "/portfolio", label: "My portfolio", icon: HiGlobeAlt }],
   },
   {
     key: "tools",

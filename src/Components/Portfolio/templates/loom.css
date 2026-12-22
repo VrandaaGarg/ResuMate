@@ -1,0 +1,1138 @@
+/* =====================================================================
+   LOOM — a couture studio sheet. Porcelain or night paper, mulberry and copper inks,
+   a seeded skein of silk threads (LoomArt) beside the intro, running-stitch seams,
+   knotted timeline, cross-stitch separators. Every rule is scoped to data-template="loom".
+   ===================================================================== */
+
+/* ——— Silk palette (default for Loom). Text tokens ≥4.5:1 on --cv-bg and --cv-surface. ——— */
+.cv-canvas[data-template="loom"][data-palette="silk"] {
+  --cv-bg: #f7f4f1;
+  --cv-surface: #efe9e6;
+  --cv-ink: #221a22;
+  --cv-muted: #4f4350;
+  --cv-faint: #675966;
+  --cv-rule: #e1d6d4;
+  --cv-accent: #7a2357;
+  --cv-mark: #c8643c;
+  --cv-on-ink: #f7f4f1;
+  /* Copper for small text (6.0:1 bg, 5.4:1 surface). */
+  --lm-copper: #9a4520;
+  --lm-t0: #8a2a62;
+  --lm-t1: #c4683f;
+  --lm-t2: #e08a73;
+  --lm-t3: #4a2048;
+  --lm-t4: #d6a1b4;
+}
+
+.cv-canvas[data-template="loom"][data-palette="silk"][data-theme="dark"] {
+  --cv-bg: #17121a;
+  --cv-surface: #211a25;
+  --cv-ink: #f1e9ee;
+  --cv-muted: #c9bcc6;
+  --cv-faint: #a8989f;
+  --cv-rule: #342a37;
+  --cv-accent: #e7a3c9;
+  --cv-mark: #e8895c;
+  --cv-on-ink: #17121a;
+  --lm-copper: #eba07c;
+  --lm-t0: #d98bbb;
+  --lm-t1: #e8956a;
+  --lm-t2: #f2a796;
+  --lm-t3: #a7639a;
+  --lm-t4: #f0c6d3;
+}
+
+/* ——— Template frame; threads follow any user palette via the shared tokens ——— */
+.cv-canvas[data-template="loom"] {
+  --lm-copper: var(--cv-accent);
+  --lm-t0: var(--cv-accent);
+  --lm-t1: var(--cv-mark);
+  --lm-t2: color-mix(in oklab, var(--cv-accent) 50%, var(--cv-mark));
+  --lm-t3: color-mix(in oklab, var(--cv-accent) 60%, var(--cv-ink));
+  --lm-t4: color-mix(in oklab, var(--cv-mark) 55%, var(--cv-bg));
+  --lm-seam: color-mix(in srgb, var(--cv-faint) 55%, var(--cv-rule));
+  --lm-aside: clamp(210px, 30cqi, 400px);
+  --lm-col: clamp(20px, 3.2cqi, 44px);
+  --cv-gutter: clamp(18px, 5cqi, 64px);
+  font-size: 16px;
+}
+
+/* Small label voice: garment-tag caps */
+.cv-canvas[data-template="loom"] :is(.cv-work__meta, .cv-skills__domain, .cv-recog__title, .cv-sec__meta) {
+  font-family: var(--cv-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ——— Threads ——— */
+.cv-canvas[data-template="loom"] .cv-loom {
+  position: relative;
+  pointer-events: none;
+}
+
+.cv-canvas[data-template="loom"] .cv-loom svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  overflow: hidden;
+}
+
+.cv-canvas[data-template="loom"] .cv-loom path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cv-canvas[data-template="loom"] .cv-loom__thread--0 { color: var(--lm-t0); }
+.cv-canvas[data-template="loom"] .cv-loom__thread--1 { color: var(--lm-t1); }
+.cv-canvas[data-template="loom"] .cv-loom__thread--2 { color: var(--lm-t2); }
+.cv-canvas[data-template="loom"] .cv-loom__thread--3 { color: var(--lm-t3); }
+.cv-canvas[data-template="loom"] .cv-loom__thread--4 { color: var(--lm-t4); }
+
+.cv-canvas[data-template="loom"] .cv-loom__core {
+  stroke: currentColor;
+}
+
+.cv-canvas[data-template="loom"] .cv-loom__sheen {
+  stroke: currentColor;
+  stroke-width: 9;
+  opacity: 0.11;
+}
+
+.cv-canvas[data-template="loom"] .cv-loom path.cv-loom__gap {
+  stroke: var(--cv-bg);
+  stroke-linecap: butt;
+  transition: stroke 0.25s ease;
+}
+
+.cv-canvas[data-template="loom"] .cv-loom__wrap {
+  stroke: var(--lm-t1);
+  stroke-width: 2.2;
+}
+
+.cv-canvas[data-template="loom"] .cv-loom__stitch {
+  stroke: var(--lm-t0);
+  stroke-width: 1.3;
+  opacity: 0.75;
+}
+
+.cv-canvas[data-template="loom"] .cv-loom__tall {
+  display: none;
+}
+
+.cv-canvas[data-template="loom"] .cv-loom__wide {
+  animation: lm-unspool-x 1.5s 0.1s var(--cv-ease) both;
+}
+
+.cv-canvas[data-template="loom"] .cv-loom__tall {
+  animation: lm-unspool-y 1.7s 0.1s var(--cv-ease) both;
+}
+
+@keyframes lm-unspool-x {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes lm-unspool-y {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* ——— Introduction (narrow first: a woven band, then the signature) ——— */
+.cv-canvas[data-template="loom"] .cv-intro {
+  --lm-name-w: var(--cv-measure);
+  --lm-name: max(24px, min(clamp(28px, 2.6cqi + 18px, 50px), calc(var(--lm-name-w) / (var(--cv-name-len) * 0.56))));
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "loom" "name" "role" "art" "lede" "links";
+  padding: calc(clamp(12px, 3cqi, 28px) * var(--cv-s)) 0 calc(clamp(40px, 6cqi, 72px) * var(--cv-s));
+}
+
+.cv-canvas[data-template="loom"] .cv-intro[data-photo] {
+  --lm-name-w: calc(var(--cv-measure) - clamp(84px, 24cqi, 116px) - 18px);
+  grid-template-columns: minmax(0, 1fr) clamp(84px, 24cqi, 116px);
+  grid-template-areas: "loom loom" "name art" "role art" "lede lede" "links links";
+  column-gap: 18px;
+}
+
+.cv-canvas[data-template="loom"] .cv-intro > .cv-loom {
+  grid-area: loom;
+  height: clamp(84px, 26cqi, 150px);
+  margin: 0 calc(var(--cv-gutter) * -1) calc(clamp(14px, 3cqi, 24px) * var(--cv-s));
+}
+
+.cv-canvas[data-template="loom"] .cv-intro__name {
+  grid-area: name;
+  align-self: end;
+  font-family: var(--cv-display);
+  font-size: var(--lm-name);
+  font-weight: 380;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  animation: cv-rise 0.9s var(--cv-ease) both;
+}
+
+.cv-canvas[data-template="loom"][data-font="serif"] .cv-intro__name {
+  font-weight: 360;
+  letter-spacing: -0.02em;
+}
+
+.cv-canvas[data-template="loom"] .cv-intro__name[data-words="many"] {
+  font-size: calc(var(--lm-name) * 0.86);
+}
+
+.cv-canvas[data-template="loom"] .cv-intro__stop {
+  display: inline;
+  color: var(--cv-mark);
+}
+
+.cv-canvas[data-template="loom"] .cv-intro__role {
+  grid-area: role;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: clamp(15.5px, 0.4cqi + 14px, 18px);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--cv-accent);
+  text-wrap: balance;
+  animation: cv-rise 0.9s 0.06s var(--cv-ease) both;
+}
+
+/* A short drawn thread leads into the role. */
+.cv-canvas[data-template="loom"] .cv-intro__role::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 1.5px;
+  transform: translateY(-0.3em);
+  background: linear-gradient(90deg, var(--cv-accent) 0 60%, transparent 60% 72%, var(--cv-mark) 72%);
+}
+
+.cv-canvas[data-template="loom"] .cv-intro__art {
+  grid-area: art;
+  position: relative;
+  z-index: 1;
+  align-self: start;
+  animation: cv-fade 1s 0.2s ease both;
+}
+
+.cv-canvas[data-template="loom"] .cv-intro__art:empty {
+  display: none;
+}
+
+/* Portrait as a pinned swatch: paper mount, running-stitch border, slight tilt. */
+.cv-canvas[data-template="loom"] .cv-portrait {
+  aspect-ratio: 4 / 5;
+  padding: clamp(5px, 1.2cqi, 9px);
+  background: var(--cv-bg);
+  box-shadow: 0 0 0 1px var(--cv-rule), 0 18px 32px -24px color-mix(in srgb, var(--cv-ink) 55%, transparent);
+  transform: rotate(1.4deg);
+  transition: transform 0.6s var(--cv-ease);
+}
+
+.cv-canvas[data-template="loom"] .cv-portrait::after {
+  content: "";
+  position: absolute;
+  inset: clamp(2px, 0.5cqi, 4px);
+  border: 1px dashed color-mix(in srgb, var(--cv-mark) 75%, transparent);
+  pointer-events: none;
+}
+
+.cv-canvas[data-template="loom"] .cv-intro__art:hover .cv-portrait {
+  transform: rotate(0deg);
+}
+
+.cv-canvas[data-template="loom"] .cv-intro__lede {
+  grid-area: lede;
+  max-width: 56ch;
+  margin-top: calc(18px * var(--cv-s));
+  font-size: clamp(16px, 0.25cqi + 15.2px, 17.5px);
+  line-height: 1.65;
+  color: color-mix(in srgb, var(--cv-ink) 70%, var(--cv-muted));
+  animation: cv-rise 0.9s 0.12s var(--cv-ease) both;
+}
+
+.cv-canvas[data-template="loom"] .cv-intro__links {
+  grid-area: links;
+  gap: 6px 26px;
+  margin-top: calc(22px * var(--cv-s));
+  animation: cv-fade 0.9s 0.22s ease both;
+}
+
+.cv-canvas[data-template="loom"] .cv-profile {
+  gap: 8px;
+  min-height: 40px;
+}
+
+.cv-canvas[data-template="loom"] .cv-profile .cv-link__icon {
+  width: 15px;
+  height: 15px;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="loom"] .cv-profile .cv-link__text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+
+.cv-canvas[data-template="loom"] .cv-profile__label {
+  font-size: 14.5px;
+  font-weight: 560;
+  background: linear-gradient(var(--cv-accent), var(--cv-accent)) 0 100% / 0 1px no-repeat,
+    linear-gradient(var(--cv-rule), var(--cv-rule)) 0 100% / 100% 1px no-repeat;
+  padding-bottom: 2px;
+  transition: background-size 0.45s var(--cv-ease);
+}
+
+.cv-canvas[data-template="loom"] .cv-profile:hover .cv-profile__label {
+  background-size: 100% 1px, 100% 1px;
+}
+
+.cv-canvas[data-template="loom"] .cv-profile__handle {
+  font-family: var(--cv-mono);
+  font-size: 12px;
+  color: var(--cv-faint);
+}
+
+/* ——— Sections: title on a seam with a running stitch ——— */
+.cv-canvas[data-template="loom"] .cv-sec {
+  padding: calc(clamp(36px, 5.5cqi, 76px) * var(--cv-s)) 0;
+  scroll-margin-top: var(--cv-bar-h);
+}
+
+.cv-canvas[data-template="loom"] .cv-sec__head {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+  margin-bottom: calc(clamp(22px, 3cqi, 36px) * var(--cv-s));
+  padding-bottom: 12px;
+  background: linear-gradient(var(--cv-rule), var(--cv-rule)) 0 100% / 100% 1px no-repeat;
+}
+
+.cv-canvas[data-template="loom"] .cv-sec__head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -0.5px;
+  width: 64px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--cv-accent) 0 38px, transparent 38px 46px, var(--cv-mark) 46px);
+}
+
+.cv-canvas[data-template="loom"] .cv-sec__title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cv-canvas[data-template="loom"] .cv-sec__num {
+  font-family: var(--cv-serif);
+  font-size: 16px;
+  font-weight: 450;
+  font-variant-numeric: oldstyle-nums;
+  color: var(--lm-copper);
+}
+
+.cv-canvas[data-template="loom"] .cv-sec__label {
+  font-family: var(--cv-display);
+  font-size: clamp(22px, 0.8cqi + 18px, 28px);
+  font-weight: 450;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.cv-canvas[data-template="loom"][data-font="serif"] .cv-sec__label {
+  font-weight: 420;
+  letter-spacing: -0.01em;
+}
+
+.cv-canvas[data-template="loom"] .cv-sec__meta {
+  margin-left: auto;
+  color: var(--cv-faint);
+}
+
+/* Lists: a short copper stitch instead of a bullet */
+.cv-canvas[data-template="loom"] .cv-points__list li::before {
+  top: 0.8em;
+  width: 8px;
+  height: 1.5px;
+  background: var(--cv-mark);
+  opacity: 1;
+}
+
+.cv-canvas[data-template="loom"] .cv-points {
+  font-size: 15.5px;
+  line-height: 1.65;
+}
+
+.cv-canvas[data-template="loom"] .cv-link {
+  font-size: 14px;
+  font-weight: 560;
+}
+
+/* ——— Work: plates and text-only entries ——— */
+.cv-canvas[data-template="loom"] .cv-work {
+  gap: calc(clamp(36px, 5cqi, 64px) * var(--cv-s));
+}
+
+.cv-canvas[data-template="loom"] .cv-work__item {
+  display: grid;
+  gap: 16px var(--lm-col);
+}
+
+.cv-canvas[data-template="loom"] .cv-work__text {
+  gap: 9px;
+}
+
+.cv-canvas[data-template="loom"] .cv-work__meta {
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="loom"] .cv-work__idx {
+  color: var(--lm-copper);
+}
+
+.cv-canvas[data-template="loom"] .cv-work__idx::before {
+  content: "No.";
+  margin-right: 0.4em;
+}
+
+.cv-canvas[data-template="loom"] .cv-work__name {
+  font-family: var(--cv-display);
+  font-size: clamp(20px, 0.6cqi + 17px, 25px);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+}
+
+.cv-canvas[data-template="loom"] .cv-work__links {
+  margin-top: 2px;
+}
+
+.cv-canvas[data-template="loom"] .cv-cover {
+  aspect-ratio: 4 / 3;
+  border-radius: 2px;
+}
+
+.cv-canvas[data-template="loom"] .cv-cover img {
+  transition: transform 0.9s var(--cv-ease);
+}
+
+.cv-canvas[data-template="loom"] .cv-work__item:hover .cv-cover img {
+  transform: scale(1.03);
+}
+
+/* Feature plate: first project with an image */
+.cv-canvas[data-template="loom"] .cv-work__item:first-child:has(.cv-cover) .cv-cover {
+  aspect-ratio: 16 / 9;
+}
+
+/* Text-only project: a numbered entry on a stitched seam, deliberately unlike the plates */
+.cv-canvas[data-template="loom"] .cv-work__item:not(:has(.cv-cover)) {
+  padding-top: calc(clamp(18px, 2.4cqi, 26px) * var(--cv-s));
+  border-top: 1px dashed var(--lm-seam);
+}
+
+.cv-canvas[data-template="loom"] .cv-work__item:not(:has(.cv-cover)) .cv-work__idx {
+  font-family: var(--cv-serif);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0;
+  font-variant-numeric: oldstyle-nums;
+  text-transform: none;
+}
+
+.cv-canvas[data-template="loom"] .cv-work__item:not(:has(.cv-cover)) .cv-work__idx::before {
+  content: none;
+}
+
+/* ——— Timeline: one thread, a knot per entry ——— */
+.cv-canvas[data-template="loom"] .cv-line {
+  --lm-when: 0px;
+  --lm-cg: 26px;
+  max-width: 920px;
+}
+
+.cv-canvas[data-template="loom"] .cv-line__item {
+  position: relative;
+  grid-template-areas: "when" "head" "detail";
+  gap: 6px;
+  padding: 0 0 calc(30px * var(--cv-s)) var(--lm-cg);
+}
+
+.cv-canvas[data-template="loom"] .cv-line__item:last-child {
+  padding-bottom: 0;
+}
+
+.cv-canvas[data-template="loom"] .cv-line__item::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: -10px;
+  left: calc(var(--lm-when) + 4.5px);
+  width: 1px;
+  background: var(--cv-rule);
+}
+
+.cv-canvas[data-template="loom"] .cv-line__item:last-child::before {
+  bottom: 0;
+  background: linear-gradient(var(--cv-rule) 40%, transparent);
+}
+
+.cv-canvas[data-template="loom"] .cv-line__item::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: var(--lm-when);
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--cv-accent);
+  border-radius: 50%;
+  background: var(--cv-bg);
+}
+
+.cv-canvas[data-template="loom"] .cv-line__item:first-child::after {
+  border-color: var(--cv-mark);
+  background: var(--cv-mark);
+}
+
+.cv-canvas[data-template="loom"] .cv-line__when {
+  grid-area: when;
+  font-size: 12px;
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="loom"] .cv-line__head {
+  grid-area: head;
+  gap: 2px;
+}
+
+.cv-canvas[data-template="loom"] .cv-line__detail {
+  grid-area: detail;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.cv-canvas[data-template="loom"] .cv-line__title {
+  font-family: var(--cv-display);
+  font-size: clamp(17px, 0.3cqi + 16px, 19px);
+  font-weight: 560;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+.cv-canvas[data-template="loom"] .cv-line__org {
+  font-size: 15px;
+  font-weight: 520;
+}
+
+.cv-canvas[data-template="loom"] .cv-line__extra {
+  font-size: 14.5px;
+}
+
+.cv-canvas[data-template="loom"] .cv-tags {
+  gap: 2px 0;
+}
+
+.cv-canvas[data-template="loom"] .cv-tags li {
+  padding: 0;
+  border: 0;
+  font-family: var(--cv-mono);
+  font-size: 12px;
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="loom"] .cv-tags li:not(:last-child)::after {
+  content: "/";
+  content: "/" / "";
+  margin: 0 9px;
+  color: var(--cv-faint);
+}
+
+/* ——— Skills: cross-stitched runs ——— */
+.cv-canvas[data-template="loom"] .cv-skills {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: calc(26px * var(--cv-s)) clamp(28px, 4cqi, 48px);
+}
+
+.cv-canvas[data-template="loom"] .cv-skills__domain {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--lm-seam);
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="loom"] .cv-skills__list {
+  display: block;
+  font-size: 15.5px;
+  line-height: 1.75;
+}
+
+.cv-canvas[data-template="loom"] .cv-skills__list li {
+  display: inline;
+}
+
+.cv-canvas[data-template="loom"] .cv-skills__list li:not(:last-child)::after {
+  content: "×";
+  content: "×" / "";
+  margin: 0 0.5em;
+  font-size: 0.85em;
+  color: var(--lm-copper);
+}
+
+/* ——— Recognition: ledger with stitched leaders ——— */
+.cv-canvas[data-template="loom"] .cv-recog__title {
+  padding-bottom: 6px;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="loom"] .cv-ledger__item {
+  padding: calc(12px * var(--cv-s)) 0;
+}
+
+.cv-canvas[data-template="loom"] .cv-ledger__item + .cv-ledger__item {
+  border-top: 1px solid var(--cv-rule);
+}
+
+.cv-canvas[data-template="loom"] .cv-ledger__name {
+  font-size: 16px;
+  font-weight: 560;
+  line-height: 1.4;
+}
+
+.cv-canvas[data-template="loom"] .cv-ledger__leader {
+  align-self: flex-end;
+  min-width: 20px;
+  margin-bottom: 0.45em;
+  border-bottom: 1px dashed var(--lm-seam);
+}
+
+.cv-canvas[data-template="loom"] .cv-ledger__when {
+  font-size: 12px;
+}
+
+.cv-canvas[data-template="loom"] .cv-ledger__desc {
+  font-size: 15px;
+}
+
+.cv-canvas[data-template="loom"] .cv-thumb {
+  border-radius: 2px;
+}
+
+/* ——— Wide layout ——— */
+@container cv (min-width: 700px) {
+  /* Threads hang in the right column, bleeding to the page edge; text keeps the left. */
+  .cv-canvas[data-template="loom"] .cv-intro,
+  .cv-canvas[data-template="loom"] .cv-intro[data-photo] {
+    --lm-name-w: calc(var(--cv-measure) - var(--lm-aside) - var(--lm-col));
+    grid-template-columns: minmax(0, 1fr) var(--lm-aside);
+    grid-template-areas: "name art" "role art" "lede art" "links art";
+    grid-template-rows: auto auto auto auto;
+    align-content: center;
+    column-gap: var(--lm-col);
+    min-height: calc(clamp(340px, 32cqi, 440px) * (0.6 + 0.4 * var(--cv-s)));
+    padding: calc(clamp(36px, 5cqi, 64px) * var(--cv-s)) 0 calc(clamp(24px, 3cqi, 40px) * var(--cv-s));
+  }
+
+  .cv-canvas[data-template="loom"] .cv-stream > .cv-sec:first-child {
+    padding-top: calc(clamp(20px, 2.5cqi, 36px) * var(--cv-s));
+  }
+
+  .cv-canvas[data-template="loom"] .cv-intro > .cv-loom {
+    grid-area: auto;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: calc(var(--cv-gutter) * -1);
+    width: calc(var(--lm-aside) + var(--cv-gutter) + var(--lm-col) * 0.5);
+    height: auto;
+    margin: 0;
+    /* Threads dissolve into the paper instead of stopping on a hard edge. */
+    -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent);
+    mask-image: linear-gradient(to bottom, #000 84%, transparent);
+  }
+
+  .cv-canvas[data-template="loom"] .cv-loom__wide {
+    display: none;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-loom__tall {
+    display: block;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-intro > :not(.cv-loom) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-intro__art {
+    grid-row: 1 / -1;
+    align-self: center;
+    justify-self: center;
+    width: min(66%, 240px);
+  }
+
+  .cv-canvas[data-template="loom"] .cv-intro__role {
+    margin-top: 12px;
+  }
+
+  /* Plates alternate sides; text settles to the plate's foot like a caption. */
+  .cv-canvas[data-template="loom"] .cv-work__item:has(.cv-cover) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: end;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-work__item:has(.cv-cover) > .cv-cover {
+    grid-column: 1 / 8;
+    grid-row: 1;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-work__item:has(.cv-cover) > .cv-work__text {
+    grid-column: 8 / -1;
+    grid-row: 1;
+    padding-bottom: 4px;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-work__item:nth-child(even):has(.cv-cover) > .cv-cover {
+    grid-column: 6 / -1;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-work__item:nth-child(even):has(.cv-cover) > .cv-work__text {
+    grid-column: 1 / 6;
+  }
+
+  /* Feature: a wide 16:9 plate with its caption hung from the top on a stitched seam,
+     unlike the foot-aligned captions that follow; sized so the whole entry fits one screen. */
+  .cv-canvas[data-template="loom"] .cv-work__item:first-child:has(.cv-cover) {
+    align-items: start;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-work__item:first-child:has(.cv-cover) > .cv-work__text {
+    position: relative;
+    gap: 10px;
+    padding: 16px 0 0;
+    background: linear-gradient(var(--cv-rule), var(--cv-rule)) 0 0 / 100% 1px no-repeat;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-work__item:first-child:has(.cv-cover) > .cv-work__text::before {
+    content: "";
+    position: absolute;
+    top: -0.5px;
+    left: 0;
+    width: 40px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--cv-accent) 0 24px, transparent 24px 30px, var(--cv-mark) 30px);
+  }
+
+  .cv-canvas[data-template="loom"] .cv-work__item:first-child:has(.cv-cover) .cv-work__name {
+    font-size: clamp(22px, 0.6cqi + 18px, 26px);
+  }
+
+  /* Text-only entries: an editorial split, title left, story right. */
+  .cv-canvas[data-template="loom"] .cv-work__item:not(:has(.cv-cover)) > .cv-work__text {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "meta desc" "name desc" "links desc";
+    gap: 8px var(--lm-col);
+    align-items: start;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-work__text > .cv-work__meta {
+    grid-area: meta;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-work__text > .cv-work__name {
+    grid-area: name;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-work__text > .cv-points {
+    grid-area: desc;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-work__text > .cv-work__links {
+    grid-area: links;
+    align-self: start;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-line {
+    --lm-when: 9rem;
+    --lm-cg: 32px;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-line__item {
+    grid-template-columns: var(--lm-when) minmax(0, 1fr);
+    grid-template-areas: "when head" ". detail";
+    column-gap: var(--lm-cg);
+    padding-left: 0;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-line__item::before {
+    left: calc(var(--lm-when) + var(--lm-cg) / 2 - 0.5px);
+  }
+
+  .cv-canvas[data-template="loom"] .cv-line__item::after {
+    left: calc(var(--lm-when) + var(--lm-cg) / 2 - 5px);
+  }
+
+  .cv-canvas[data-template="loom"] .cv-line__head,
+  .cv-canvas[data-template="loom"] .cv-line__detail {
+    padding-left: calc(var(--lm-cg) / 2);
+  }
+
+  .cv-canvas[data-template="loom"] .cv-line__when {
+    padding-top: 3px;
+    text-align: right;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-recog[data-groups="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Feature plate at about two-thirds width once the caption column has room. */
+@container cv (min-width: 1000px) {
+  .cv-canvas[data-template="loom"] .cv-work__item:first-child:has(.cv-cover) > .cv-cover {
+    grid-column: 1 / 9;
+  }
+
+  .cv-canvas[data-template="loom"] .cv-work__item:first-child:has(.cv-cover) > .cv-work__text {
+    grid-column: 9 / -1;
+  }
+}
+
+/* =====================================================================
+   CHROME — masthead and colophon (SiteChrome.jsx markup)
+   ===================================================================== */
+.cv-canvas[data-template="loom"] .cv-page {
+  --cv-bar-h: 58px;
+}
+
+@container cv (width > 820px) {
+  .cv-canvas[data-template="loom"] .cv-page {
+    --cv-bar-h: 64px;
+  }
+}
+
+/* A selvedge of inks along the bar's top edge */
+.cv-canvas[data-template="loom"] header.sc-bar.cv-bar {
+  background:
+    linear-gradient(90deg, var(--cv-accent) 0 72px, transparent 72px 80px, var(--cv-mark) 80px 104px, transparent 104px) 0 0 / 100% 2px no-repeat,
+    var(--cv-bg);
+  border-bottom-color: var(--cv-rule);
+}
+
+.cv-canvas[data-template="loom"] .sc-burger {
+  --sc-ln: 1.5px;
+  --sc-ih: 11px;
+}
+
+.cv-canvas[data-template="loom"] .sc-burger__icon {
+  width: 22px;
+}
+
+.cv-canvas[data-template="loom"] .sc-bar:not([data-open]) .sc-burger__icon > span:last-child {
+  width: 62%;
+  background: var(--cv-accent);
+}
+
+/* Embroidered monogram: ring plus a stitched inner ring */
+.cv-canvas[data-template="loom"] .sc-brand__mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--cv-accent);
+  box-shadow: inset 0 0 0 1px var(--cv-accent);
+  font-family: var(--cv-serif);
+  font-size: 12px;
+  font-weight: 560;
+  letter-spacing: 0.04em;
+}
+
+.cv-canvas[data-template="loom"] .sc-brand__mark::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px dashed color-mix(in srgb, var(--cv-mark) 80%, transparent);
+  border-radius: 50%;
+  transition: transform 0.6s var(--cv-ease);
+}
+
+.cv-canvas[data-template="loom"] .sc-brand:hover .sc-brand__mark::after {
+  transform: rotate(40deg);
+}
+
+.cv-canvas[data-template="loom"] .sc-brand__name {
+  font-family: var(--cv-display);
+  font-size: 15px;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+}
+
+.cv-canvas[data-template="loom"] .sc-brand__now {
+  font-family: var(--cv-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="loom"] .sc-nav__link {
+  font-size: 13.5px;
+  font-weight: 520;
+}
+
+.cv-canvas[data-template="loom"] .sc-nav__num {
+  font-size: 10px;
+}
+
+.cv-canvas[data-template="loom"] .sc-theme__track {
+  width: 44px;
+  height: 24px;
+  background: transparent;
+}
+
+.cv-canvas[data-template="loom"] .sc-theme__thumb {
+  width: 18px;
+  height: 18px;
+  background: var(--cv-accent);
+}
+
+.cv-canvas[data-template="loom"] .sc-theme[aria-pressed="true"] .sc-theme__thumb {
+  transform: translateX(20px);
+}
+
+.cv-canvas[data-template="loom"] .sc-theme__thumb svg {
+  width: 11px;
+  height: 11px;
+}
+
+@container cv (width > 820px) {
+  /* Current section: a thread drawn beneath the label */
+  .cv-canvas[data-template="loom"] .sc-nav__link::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 2px;
+    height: 1.5px;
+    background: linear-gradient(90deg, var(--cv-accent) 0 70%, transparent 70% 78%, var(--cv-mark) 78%);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.45s var(--cv-ease);
+  }
+
+  .cv-canvas[data-template="loom"] .sc-nav__link:hover::after,
+  .cv-canvas[data-template="loom"] .sc-nav__link[aria-current]::after {
+    transform: scaleX(1);
+  }
+}
+
+@container cv (820px < width < 1100px) {
+  .cv-canvas[data-template="loom"] .sc-nav__num {
+    display: none;
+  }
+}
+
+@container cv (width <= 820px) {
+  .cv-canvas[data-template="loom"] header.sc-bar.cv-bar[data-open] {
+    background:
+      linear-gradient(90deg, var(--cv-accent) 0 72px, transparent 72px 80px, var(--cv-mark) 80px 104px, transparent 104px) 0 0 / 100% 2px no-repeat,
+      var(--cv-bg);
+  }
+
+  .cv-canvas[data-template="loom"] .sc-bar[data-menu] .sc-nav__item + .sc-nav__item {
+    border-top: 1px dashed var(--lm-seam);
+  }
+
+  .cv-canvas[data-template="loom"] .sc-bar[data-menu] .sc-nav__link {
+    align-items: center;
+    gap: 14px;
+    padding-block: 12px;
+    font-family: var(--cv-display);
+    font-size: clamp(19px, 4.6cqi, 22px);
+    font-weight: 450;
+    letter-spacing: -0.015em;
+    color: var(--cv-ink);
+  }
+
+  .cv-canvas[data-template="loom"] .sc-bar[data-menu] .sc-nav__num {
+    min-width: 2ch;
+    font-size: 11px;
+    color: var(--lm-copper);
+  }
+
+  .cv-canvas[data-template="loom"] .sc-bar[data-menu] .sc-nav__label {
+    transition: transform 0.35s var(--cv-ease), color 0.2s ease;
+  }
+
+  .cv-canvas[data-template="loom"] .sc-bar[data-menu] .sc-nav__link:hover .sc-nav__label {
+    transform: translateX(4px);
+  }
+
+  .cv-canvas[data-template="loom"] .sc-bar[data-menu] .sc-nav__link[aria-current] .sc-nav__label {
+    color: var(--cv-accent);
+  }
+
+  .cv-canvas[data-template="loom"] .sc-bar[data-menu] .sc-nav__link[aria-current]::after {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-left: auto;
+    border-radius: 50%;
+    background: var(--cv-mark);
+  }
+
+  .cv-canvas[data-template="loom"] .sc-bar[data-short] .sc-nav__link {
+    padding-block: 8px;
+    font-size: 17px;
+  }
+}
+
+/* Footer: a seam, a quiet contact index, an embroidered sign-off */
+.cv-canvas[data-template="loom"] footer.sc-foot.cv-foot {
+  position: relative;
+  gap: calc(clamp(32px, 5cqi, 56px) * var(--cv-s));
+  padding: calc(clamp(44px, 6cqi, 80px) * var(--cv-s)) 0 calc(28px * var(--cv-s));
+  border-top: 0;
+  background: linear-gradient(var(--cv-rule), var(--cv-rule)) 0 0 / 100% 1px no-repeat;
+}
+
+.cv-canvas[data-template="loom"] footer.sc-foot.cv-foot::before {
+  content: "";
+  position: absolute;
+  top: -0.5px;
+  left: 0;
+  width: 64px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--cv-accent) 0 38px, transparent 38px 46px, var(--cv-mark) 46px);
+}
+
+.cv-canvas[data-template="loom"] .sc-foot__contact {
+  gap: calc(18px * var(--cv-s)) var(--lm-col);
+}
+
+.cv-canvas[data-template="loom"] .sc-foot__title {
+  font-family: var(--cv-display);
+  font-size: clamp(24px, 1.2cqi + 18px, 32px);
+  font-weight: 450;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.cv-canvas[data-template="loom"] .sc-foot__title::after {
+  content: ".";
+  color: var(--cv-mark);
+}
+
+.cv-canvas[data-template="loom"] .sc-foot__link {
+  min-height: 56px;
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--lm-seam);
+}
+
+.cv-canvas[data-template="loom"] .sc-foot__links li:first-child .sc-foot__link {
+  border-top: 1px dashed var(--lm-seam);
+}
+
+.cv-canvas[data-template="loom"] .sc-foot__icon {
+  width: 18px;
+  height: 18px;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="loom"] .sc-foot__label {
+  font-size: 16.5px;
+  font-weight: 540;
+  transition: color 0.2s ease, transform 0.4s var(--cv-ease);
+}
+
+.cv-canvas[data-template="loom"] .sc-foot__href {
+  font-family: var(--cv-mono);
+  font-size: 12px;
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="loom"] .sc-foot__arrow {
+  width: 18px;
+  height: 18px;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="loom"] .sc-foot__link:hover .sc-foot__label {
+  color: var(--cv-accent);
+  transform: translateX(4px);
+}
+
+.cv-canvas[data-template="loom"] .sc-foot__mark {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--cv-accent);
+  box-shadow: inset 0 0 0 1px var(--cv-accent);
+  font-family: var(--cv-serif);
+  font-size: 10.5px;
+  font-weight: 560;
+}
+
+.cv-canvas[data-template="loom"] .sc-foot__mark::after {
+  content: "";
+  position: absolute;
+  inset: 2.5px;
+  border: 1px dashed color-mix(in srgb, var(--cv-mark) 80%, transparent);
+  border-radius: 50%;
+}
+
+.cv-canvas[data-template="loom"] .sc-foot__name {
+  font-size: 14px;
+  font-weight: 560;
+}
+
+.cv-canvas[data-template="loom"] .sc-foot__top {
+  font-family: var(--cv-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+@container cv (min-width: 700px) {
+  .cv-canvas[data-template="loom"] .sc-foot__contact {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    align-items: start;
+  }
+
+  .cv-canvas[data-template="loom"] .sc-foot__link {
+    grid-template-columns: auto minmax(0, auto) minmax(0, 1fr) auto;
+    grid-template-areas: "icon label href arrow";
+    column-gap: 16px;
+  }
+
+  .cv-canvas[data-template="loom"] .sc-foot__href {
+    justify-self: end;
+  }
+}

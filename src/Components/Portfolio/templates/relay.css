@@ -1,0 +1,1173 @@
+/* =====================================================================
+   RELAY — a single ledger sheet: one centered reading column framed by
+   hairline rails, every block divided by a rail-to-rail rule. Ink on paper.
+   ===================================================================== */
+
+@font-face {
+  font-family: "Geist Pixel Square";
+  src: url("/GeistPixel-Square.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ——— Mono palette: paper white / near black, pure neutral grays. Text tokens ≥4.5:1 on bg and surface. ——— */
+.cv-canvas[data-palette="mono"] {
+  --cv-bg: #fcfcfc;
+  --cv-surface: #f2f2f2;
+  --cv-ink: #111111;
+  --cv-muted: #474747;
+  --cv-faint: #686868;
+  --cv-rule: #e4e4e4;
+  --cv-accent: #111111;
+  --cv-mark: #111111;
+  --cv-on-ink: #fcfcfc;
+}
+
+.cv-canvas[data-palette="mono"][data-theme="dark"] {
+  --cv-bg: #0b0b0b;
+  --cv-surface: #161616;
+  --cv-ink: #ededed;
+  --cv-muted: #b5b5b5;
+  --cv-faint: #909090;
+  --cv-rule: #262626;
+  --cv-accent: #ededed;
+  --cv-mark: #ededed;
+  --cv-on-ink: #0b0b0b;
+}
+
+/* ——— Frame ——— */
+.cv-canvas[data-template="relay"] {
+  --rl-pad: clamp(18px, 4cqi, 32px);
+  --rl-col: 760px;
+  --rl-radius: 6px;
+  --rl-pixel: "Geist Pixel Square", var(--cv-display);
+  --rl-hair: color-mix(in srgb, var(--cv-ink) 9%, transparent);
+  --rl-tone: color-mix(in srgb, var(--cv-ink) 5%, var(--cv-bg));
+  --cv-gutter: var(--rl-pad);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* The sheet: content column + inner padding + the two rails. */
+.cv-canvas[data-template="relay"] .cv-page {
+  --cv-bar-h: 56px;
+  --cv-measure: calc(min(100cqi, var(--rl-col) + 2 * var(--rl-pad)) - 2 * var(--rl-pad));
+  max-width: calc(var(--rl-col) + 2 * var(--rl-pad) + 2px);
+  border-inline: 1px solid transparent;
+}
+
+@container cv (width > 820px) {
+  .cv-canvas[data-template="relay"] .cv-page {
+    --cv-bar-h: 60px;
+  }
+}
+
+@container cv (width > 880px) {
+  .cv-canvas[data-template="relay"] .cv-page {
+    border-inline-color: var(--cv-rule);
+  }
+}
+
+.cv-canvas[data-template="relay"] .cv-body {
+  display: block;
+  padding: 0;
+}
+
+.cv-canvas[data-template="relay"] .cv-stream {
+  display: grid;
+  gap: 0;
+  padding: 0;
+}
+
+/* Blocks run rail to rail; their rule is the only divider on the page. */
+.cv-canvas[data-template="relay"] :is(.rl-about, .cv-intro__links, .cv-sec, footer.sc-foot.cv-foot) {
+  margin-inline: calc(-1 * var(--rl-pad));
+  padding-inline: var(--rl-pad);
+  border-top: 1px solid var(--cv-rule);
+}
+
+/* ——— Intro ——— */
+.cv-canvas[data-template="relay"] .cv-intro {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Staggered by block, not position, so header artwork never joins the fade. */
+.cv-canvas[data-template="relay"] .cv-intro > :is(.rl-identity, .rl-about, .cv-intro__links) {
+  animation: rl-rise 0.55s var(--cv-ease) both;
+}
+
+.cv-canvas[data-template="relay"] .cv-intro > .rl-about {
+  animation-delay: 0.06s;
+}
+
+.cv-canvas[data-template="relay"] .cv-intro > .cv-intro__links {
+  animation-delay: 0.12s;
+}
+
+.cv-canvas[data-template="relay"] .rl-identity {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.4cqi, 20px);
+  min-width: 0;
+  padding-block: calc(clamp(28px, 4cqi, 40px) * var(--cv-s)) calc(clamp(24px, 3cqi, 30px) * var(--cv-s));
+}
+
+.cv-canvas[data-template="relay"] .cv-intro__art {
+  flex: none;
+}
+
+.cv-canvas[data-template="relay"] :is(.cv-portrait, .rl-initials) {
+  width: clamp(60px, 4cqi + 46px, 80px);
+  aspect-ratio: 1;
+  border-radius: 10px;
+}
+
+.cv-canvas[data-template="relay"] .cv-portrait {
+  overflow: hidden;
+  background: var(--cv-surface);
+}
+
+.cv-canvas[data-template="relay"] .cv-portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--rl-hair);
+  pointer-events: none;
+}
+
+.cv-canvas[data-template="relay"] .rl-initials {
+  display: grid;
+  place-items: center;
+  background: var(--rl-tone);
+  box-shadow: inset 0 0 0 1px var(--rl-hair);
+  color: var(--cv-muted);
+  font-family: var(--cv-display);
+  font-size: clamp(20px, 1cqi + 16px, 26px);
+  font-weight: 560;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.cv-canvas[data-template="relay"] .rl-identity__text {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cv-canvas[data-template="relay"] .cv-intro__name {
+  font-family: var(--cv-display);
+  font-size: clamp(26px, 1.2cqi + 20px, 33px);
+  font-weight: 620;
+  line-height: 1.12;
+  letter-spacing: -0.028em;
+  color: var(--cv-ink);
+}
+
+.cv-canvas[data-template="relay"][data-font="serif"] .cv-intro__name {
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.cv-canvas[data-template="relay"] .cv-intro__role {
+  font-size: clamp(15px, 0.3cqi + 14px, 16.5px);
+  line-height: 1.45;
+  color: var(--cv-muted);
+}
+
+.cv-canvas[data-template="relay"] .rl-about {
+  padding-block: calc(24px * var(--cv-s)) calc(28px * var(--cv-s));
+}
+
+.cv-canvas[data-template="relay"] .cv-intro__lede {
+  max-width: 68ch;
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: var(--cv-muted);
+}
+
+.cv-canvas[data-template="relay"] .rl-about__title + .cv-intro__lede {
+  margin-top: calc(12px * var(--cv-s));
+}
+
+/* Profiles: a quiet two-up list of single-line links */
+.cv-canvas[data-template="relay"] .cv-intro__links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 0 24px;
+  padding-block: calc(12px * var(--cv-s));
+}
+
+.cv-canvas[data-template="relay"] .cv-intro__links > li {
+  min-width: 0;
+}
+
+.cv-canvas[data-template="relay"] .cv-profile {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  color: var(--cv-ink);
+}
+
+.cv-canvas[data-template="relay"] .cv-profile .cv-link__icon {
+  color: var(--cv-muted);
+  transition: color 0.2s ease;
+}
+
+.cv-canvas[data-template="relay"] .cv-profile .cv-link__text {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.cv-canvas[data-template="relay"] .cv-profile__label {
+  flex: none;
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.cv-canvas[data-template="relay"] .cv-profile__handle {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="relay"] :is(.cv-profile, .cv-link) .cv-link__arrow {
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="relay"] .cv-profile:hover .cv-profile__label {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.cv-canvas[data-template="relay"] .cv-profile:hover :is(.cv-link__icon, .cv-link__arrow) {
+  color: var(--cv-ink);
+}
+
+/* ——— Section heads (About shares the same voice) ——— */
+.cv-canvas[data-template="relay"] .cv-sec {
+  display: grid;
+  gap: calc(16px * var(--cv-s));
+  padding-block: calc(24px * var(--cv-s)) calc(30px * var(--cv-s));
+}
+
+.cv-canvas[data-template="relay"] .cv-sec__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 16px;
+  min-width: 0;
+}
+
+.cv-canvas[data-template="relay"] :is(.cv-sec__title, .rl-about__title) {
+  min-width: 0;
+  font-family: var(--cv-display);
+  font-size: clamp(20px, 0.3cqi + 17.5px, 22px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--cv-ink);
+}
+
+.cv-canvas[data-template="relay"][data-font="serif"] :is(.cv-sec__title, .rl-about__title) {
+  font-weight: 520;
+  letter-spacing: -0.008em;
+}
+
+/* Template default type: block headings in Geist Pixel. Explicit sans/serif choices keep the rules above. */
+.cv-canvas[data-template="relay"][data-template-font] :is(.cv-sec__title, .rl-about__title) {
+  font-family: var(--rl-pixel);
+  font-size: clamp(24px, 0.5cqi + 20px, 28px);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+
+.cv-canvas[data-template="relay"][data-template-font] .cv-pp[data-view="archive"] .cv-pp__title {
+  font-family: var(--rl-pixel);
+  font-size: clamp(28px, 0.8cqi + 22px, 32px);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+
+.cv-canvas[data-template="relay"][data-template-font] .rl-about__title + .cv-intro__lede {
+  margin-top: calc(14px * var(--cv-s));
+}
+
+.cv-canvas[data-template="relay"] .cv-sec__num {
+  display: none;
+}
+
+.cv-canvas[data-template="relay"] .cv-sec__meta {
+  margin-left: auto;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--cv-faint);
+}
+
+/* ——— Shared bits ——— */
+.cv-canvas[data-template="relay"] .cv-points {
+  max-width: 68ch;
+  font-size: 15.5px;
+  line-height: 1.65;
+}
+
+.cv-canvas[data-template="relay"] .cv-points__list {
+  gap: 6px;
+}
+
+.cv-canvas[data-template="relay"] .cv-points__list li {
+  padding-left: 16px;
+}
+
+.cv-canvas[data-template="relay"] .cv-points__list li::before {
+  top: 0.72em;
+  left: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--cv-faint);
+  opacity: 1;
+}
+
+.cv-canvas[data-template="relay"] .cv-more summary {
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--cv-muted);
+}
+
+.cv-canvas[data-template="relay"] .cv-more summary:hover {
+  color: var(--cv-ink);
+}
+
+.cv-canvas[data-template="relay"] :is(.cv-tags, .cv-skills__list) {
+  gap: 6px;
+}
+
+.cv-canvas[data-template="relay"] :is(.cv-tags, .cv-skills__list) li {
+  padding: 2px 8px;
+  border: 1px solid var(--cv-rule);
+  border-radius: 6px;
+  font-family: var(--cv-sans);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--cv-muted);
+}
+
+.cv-canvas[data-template="relay"] .cv-link {
+  font-size: 13.5px;
+  font-weight: 520;
+  color: var(--cv-muted);
+  transition: color 0.2s ease;
+}
+
+.cv-canvas[data-template="relay"] .cv-link:hover {
+  color: var(--cv-ink);
+}
+
+.cv-canvas[data-template="relay"] .cv-link:hover .cv-link__text {
+  text-decoration-color: currentColor;
+}
+
+.cv-canvas[data-template="relay"] .cv-all-projects {
+  min-height: 40px;
+  margin-top: calc(4px * var(--cv-s));
+  padding: 0;
+  border: 0;
+  color: var(--cv-ink);
+  font-size: 14px;
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-color: var(--cv-rule);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  transition: text-decoration-color 0.2s ease;
+}
+
+.cv-canvas[data-template="relay"] .cv-all-projects:hover {
+  color: var(--cv-ink);
+  text-decoration-color: currentColor;
+}
+
+/* ——— Work: view switch ——— */
+.cv-canvas[data-template="relay"] .rl-work {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cv-canvas[data-template="relay"] .rl-work__bar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.cv-canvas[data-template="relay"] .rl-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--cv-rule);
+  border-radius: 6px;
+}
+
+.cv-canvas[data-template="relay"] .rl-switch__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cv-faint);
+  font: inherit;
+  font-family: var(--cv-sans);
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.cv-canvas[data-template="relay"] .rl-switch__btn:hover {
+  color: var(--cv-ink);
+}
+
+.cv-canvas[data-template="relay"] .rl-switch__btn[aria-pressed="true"] {
+  background: var(--cv-ink);
+  color: var(--cv-bg);
+}
+
+/* Offset ring reads apart from the solid pressed fill. */
+.cv-canvas[data-template="relay"] .rl-switch__btn:focus-visible {
+  outline: 2px solid var(--cv-ink);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.cv-canvas[data-template="relay"] .rl-switch__icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* ——— Work: shared item parts ——— */
+.cv-canvas[data-template="relay"] .cv-work__text {
+  min-width: 0;
+}
+
+.cv-canvas[data-template="relay"] .cv-work__meta {
+  gap: 4px 10px;
+  margin-bottom: 2px;
+  font-family: var(--cv-sans);
+  font-size: 12.5px;
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="relay"] .cv-work__idx {
+  display: none;
+}
+
+.cv-canvas[data-template="relay"] .cv-work__meta:not(:has(.cv-work__host)) {
+  display: none;
+}
+
+.cv-canvas[data-template="relay"] .cv-work__name {
+  font-family: var(--cv-display);
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+  color: var(--cv-ink);
+  overflow-wrap: anywhere;
+}
+
+.cv-canvas[data-template="relay"][data-font="serif"] .cv-work__name {
+  font-weight: 540;
+  letter-spacing: 0;
+}
+
+.cv-canvas[data-template="relay"] .cv-work__title {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.cv-canvas[data-template="relay"] .cv-work__title:hover {
+  color: var(--cv-ink);
+  text-decoration-color: currentColor;
+}
+
+.cv-canvas[data-template="relay"] .cv-work__desc {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.cv-canvas[data-template="relay"] .cv-work__links {
+  align-items: center;
+  gap: 2px 18px;
+  margin-top: 8px;
+}
+
+.cv-canvas[data-template="relay"] .cv-work__links .cv-link {
+  min-height: 32px;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.cv-canvas[data-template="relay"] .cv-work__links .cv-work__details {
+  color: var(--cv-ink);
+}
+
+.cv-canvas[data-template="relay"] .cv-work__links :is(.cv-link__icon, .cv-link__arrow) {
+  width: 14px;
+  height: 14px;
+}
+
+.cv-canvas[data-template="relay"] .cv-cover {
+  border-radius: 5px;
+}
+
+.cv-canvas[data-template="relay"] .cv-cover::after {
+  border-color: var(--rl-hair);
+  border-radius: inherit;
+}
+
+/* Missing / broken image: fine diagonal hatching on the tone, a small rule on a clear plate at its center. */
+.cv-canvas[data-template="relay"] .cv-cover--fallback {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 6px, var(--rl-hair) 6px 7px),
+    var(--rl-tone);
+}
+
+.cv-canvas[data-template="relay"] .cv-cover--fallback .cv-rule {
+  box-sizing: content-box;
+  width: clamp(40px, 34%, 84px);
+  height: auto;
+  aspect-ratio: 10 / 1;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: var(--rl-tone);
+  fill: none;
+  stroke: color-mix(in srgb, var(--cv-ink) 24%, transparent);
+  stroke-width: 1;
+  animation: none;
+}
+
+.cv-canvas[data-template="relay"] .cv-cover--fallback .cv-rule__mark {
+  fill: color-mix(in srgb, var(--cv-ink) 24%, transparent);
+  stroke: none;
+}
+
+/* ——— Work: List (default) ——— */
+.cv-canvas[data-template="relay"] .rl-work[data-view="list"] .cv-work {
+  gap: 0;
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="list"] .cv-work__item {
+  --rl-thumb: clamp(76px, 14cqi + 30px, 132px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: clamp(16px, 3cqi, 24px);
+  align-items: start;
+  padding-block: calc(18px * var(--cv-s));
+  animation: rl-in-list 0.4s var(--cv-ease) both;
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="list"] .cv-work__item + .cv-work__item {
+  border-top: 1px solid var(--cv-rule);
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="list"] .cv-work__item:first-child {
+  padding-top: 2px;
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="list"] .cv-work__item:last-child {
+  padding-bottom: 0;
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="list"] .cv-work__item:has(> .cv-cover:not([data-missing])) {
+  grid-template-columns: minmax(0, 1fr) var(--rl-thumb);
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="list"] .cv-work__text {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="list"] .cv-cover {
+  grid-row: 1;
+  grid-column: 2;
+  aspect-ratio: 4 / 3;
+  margin-top: 3px;
+  border-radius: 5px;
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="list"] .cv-cover[data-missing] {
+  display: none;
+}
+
+/* ——— Work: Grid (two equal cards when there is room) ——— */
+.cv-canvas[data-template="relay"] .rl-work[data-view="grid"] .cv-work {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@container cv (min-width: 700px) {
+  .cv-canvas[data-template="relay"] .rl-work[data-view="grid"] .cv-work {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+  }
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="grid"] .cv-work__item {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--cv-rule);
+  border-radius: var(--rl-radius);
+  background: var(--cv-bg);
+  transition: border-color 0.25s ease;
+  animation: rl-in-grid 0.4s var(--cv-ease) both;
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="grid"] .cv-work__item:nth-child(2) {
+  animation-delay: 0.04s;
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="grid"] .cv-work__item:nth-child(n + 3) {
+  animation-delay: 0.08s;
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="grid"] .cv-work__item:hover {
+  border-color: color-mix(in srgb, var(--cv-ink) 28%, var(--cv-rule));
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="grid"] .cv-cover {
+  flex: none;
+  aspect-ratio: 16 / 10;
+  border-radius: 0;
+  border-bottom: 1px solid var(--cv-rule);
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="grid"] .cv-cover::after {
+  display: none;
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="grid"] .cv-work__text {
+  flex: 1;
+  padding: 14px 16px 0;
+}
+
+/* No host line in cards, so every title starts on the same row. */
+.cv-canvas[data-template="relay"] .rl-work[data-view="grid"] .cv-work__meta {
+  display: none;
+}
+
+/* Two lines max so one long title can't stretch the row; the full title lives on Details. */
+.cv-canvas[data-template="relay"] .rl-work[data-view="grid"] .cv-work__name {
+  font-size: clamp(17.5px, 0.25cqi + 16px, 19px);
+  line-height: 1.3;
+  letter-spacing: -0.016em;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="grid"] .cv-work__title:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Actions pinned to the card foot so they line up across a row. */
+.cv-canvas[data-template="relay"] .rl-work[data-view="grid"] .cv-work__text > :has(+ .cv-work__links) {
+  margin-bottom: 14px;
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="grid"] .cv-work__links {
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin: auto -16px 0;
+  padding: 4px 16px;
+  border-top: 1px solid var(--cv-rule);
+}
+
+.cv-canvas[data-template="relay"] .rl-work[data-view="grid"] .cv-work__links .cv-link {
+  min-height: 38px;
+}
+
+@keyframes rl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes rl-in-list {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes rl-in-grid {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ——— Timeline: experience / education ——— */
+.cv-canvas[data-template="relay"] .cv-line {
+  --rl-tl-gap: calc(22px * var(--cv-s));
+  display: grid;
+  gap: var(--rl-tl-gap);
+}
+
+.cv-canvas[data-template="relay"] .cv-line__item {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "head" "when" "detail";
+  row-gap: 2px;
+}
+
+.cv-canvas[data-template="relay"] .cv-line__head {
+  grid-area: head;
+  gap: 1px;
+}
+
+.cv-canvas[data-template="relay"] .cv-line__when {
+  grid-area: when;
+  font-family: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="relay"] .cv-line__detail {
+  grid-area: detail;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.cv-canvas[data-template="relay"] .cv-line__title {
+  font-family: var(--cv-display);
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+  color: var(--cv-ink);
+}
+
+.cv-canvas[data-template="relay"][data-font="serif"] .cv-line__title {
+  font-weight: 540;
+  letter-spacing: 0;
+}
+
+.cv-canvas[data-template="relay"] .cv-line__org {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--cv-muted);
+}
+
+.cv-canvas[data-template="relay"] .cv-line__extra {
+  font-size: 14px;
+  color: var(--cv-faint);
+}
+
+/* Experience rail: a 3-cell square node per role on the title's first line (16.5px × 1.35),
+   joined to the next node by a column of 3px pixels. Ends at the last node. */
+.cv-canvas[data-template="relay"] .cv-sec[data-kind="experience"] .cv-line {
+  --rl-tl-rail: 22px;
+  --rl-tl-node: 9px;
+  --rl-tl-cell: 3px;
+  --rl-tl-pitch-gap: 2px;
+  --rl-tl-top: 7px;
+  --rl-tl-air: 4px;
+  --rl-tl-ink: color-mix(in srgb, var(--cv-ink) 26%, transparent);
+}
+
+.cv-canvas[data-template="relay"] .cv-sec[data-kind="experience"] .cv-line__item {
+  position: relative;
+  padding-left: var(--rl-tl-rail);
+}
+
+.cv-canvas[data-template="relay"] .cv-sec[data-kind="experience"] .cv-line__item::after {
+  content: "";
+  position: absolute;
+  top: var(--rl-tl-top);
+  left: 0;
+  width: var(--rl-tl-node);
+  height: var(--rl-tl-node);
+  border: var(--rl-tl-cell) solid color-mix(in srgb, var(--cv-ink) 42%, transparent);
+  background: var(--cv-bg);
+  pointer-events: none;
+}
+
+.cv-canvas[data-template="relay"] .cv-sec[data-kind="experience"] .cv-line__item[data-now]::after {
+  border-color: var(--cv-ink);
+  background: var(--cv-ink);
+}
+
+/* Each tile is one cell plus a 2px gap; `space` keeps whole cells, and the box overshoots by that trailing gap. */
+.cv-canvas[data-template="relay"] .cv-sec[data-kind="experience"] .cv-line__item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--rl-tl-top) + var(--rl-tl-node) + var(--rl-tl-air));
+  bottom: calc(-1 * (var(--rl-tl-gap) + var(--rl-tl-top) - var(--rl-tl-air) + var(--rl-tl-pitch-gap)));
+  left: calc((var(--rl-tl-node) - var(--rl-tl-cell)) / 2);
+  width: var(--rl-tl-cell);
+  background: linear-gradient(var(--rl-tl-ink) 0 var(--rl-tl-cell), transparent var(--rl-tl-cell)) 0 0 / var(--rl-tl-cell)
+    calc(var(--rl-tl-cell) + var(--rl-tl-pitch-gap)) no-repeat space;
+  pointer-events: none;
+}
+
+/* ——— Skills: one row per domain ——— */
+.cv-canvas[data-template="relay"] .cv-skills {
+  gap: calc(14px * var(--cv-s));
+}
+
+.cv-canvas[data-template="relay"] .cv-skills__group {
+  display: grid;
+  gap: 8px;
+}
+
+.cv-canvas[data-template="relay"] .cv-skills__domain {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--cv-ink);
+}
+
+/* ——— Recognition ——— */
+.cv-canvas[data-template="relay"] .cv-recog {
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(24px * var(--cv-s));
+}
+
+.cv-canvas[data-template="relay"] .cv-recog__title {
+  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cv-ink);
+}
+
+.cv-canvas[data-template="relay"] .cv-ledger__item {
+  gap: 14px;
+  padding-block: calc(12px * var(--cv-s));
+}
+
+.cv-canvas[data-template="relay"] .cv-ledger__item + .cv-ledger__item {
+  border-top: 1px solid var(--cv-rule);
+}
+
+.cv-canvas[data-template="relay"] .cv-ledger__item:last-child {
+  padding-bottom: 0;
+}
+
+.cv-canvas[data-template="relay"] .cv-ledger__row {
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+.cv-canvas[data-template="relay"] .cv-ledger__name {
+  flex: 1 1 auto;
+  font-size: 15.5px;
+  font-weight: 550;
+  line-height: 1.4;
+  color: var(--cv-ink);
+}
+
+.cv-canvas[data-template="relay"] .cv-ledger__leader {
+  display: none;
+}
+
+.cv-canvas[data-template="relay"] .cv-ledger__when {
+  margin-left: auto;
+  font-family: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cv-canvas[data-template="relay"] .cv-ledger__desc {
+  font-size: 14.5px;
+}
+
+.cv-canvas[data-template="relay"] .cv-thumb {
+  width: 56px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+/* ——— Wider breakpoints ——— */
+@container cv (min-width: 560px) {
+  .cv-canvas[data-template="relay"] .cv-line__item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "head when" "detail detail";
+    column-gap: 20px;
+  }
+
+  .cv-canvas[data-template="relay"] .cv-line__when {
+    max-width: 15rem;
+    padding-top: 2px;
+    text-align: right;
+  }
+
+  .cv-canvas[data-template="relay"] .cv-sec[data-kind="experience"] .cv-line {
+    --rl-tl-rail: 28px;
+  }
+
+  .cv-canvas[data-template="relay"] .cv-skills__group {
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 20px;
+  }
+}
+
+/* The switch joins the section head row; wrappers dissolve so head, switch and list share the section grid. */
+@container cv (min-width: 600px) {
+  .cv-canvas[data-template="relay"] .cv-sec[data-kind="projects"]:has(.rl-work__bar) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 16px;
+  }
+
+  .cv-canvas[data-template="relay"] .cv-sec[data-kind="projects"]:has(.rl-work__bar) :is(.cv-sec__body, .rl-work) {
+    display: contents;
+  }
+
+  .cv-canvas[data-template="relay"] .cv-sec[data-kind="projects"]:has(.rl-work__bar) .cv-sec__head {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .cv-canvas[data-template="relay"] .cv-sec[data-kind="projects"]:has(.rl-work__bar) .rl-work__bar {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .cv-canvas[data-template="relay"] .cv-sec[data-kind="projects"]:has(.rl-work__bar) .cv-work {
+    grid-column: 1 / -1;
+    align-self: start;
+  }
+
+  .cv-canvas[data-template="relay"] .rl-switch__btn {
+    min-height: 30px;
+  }
+}
+
+/* =====================================================================
+   Site chrome (shared SiteChrome markup)
+   ===================================================================== */
+.cv-canvas[data-template="relay"] header.sc-bar.cv-bar {
+  background: var(--cv-bg);
+}
+
+.cv-canvas[data-template="relay"] header.sc-bar.cv-bar[data-open] {
+  background: var(--cv-bg);
+}
+
+.cv-canvas[data-template="relay"] .sc-burger {
+  --sc-ih: 9px;
+  --sc-ln: 1.5px;
+  border-radius: 8px;
+}
+
+.cv-canvas[data-template="relay"] .sc-burger__icon {
+  width: 18px;
+}
+
+.cv-canvas[data-template="relay"] .sc-brand {
+  gap: 10px;
+}
+
+.cv-canvas[data-template="relay"] .sc-brand__mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--cv-ink);
+  color: var(--cv-bg);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.cv-canvas[data-template="relay"] .sc-brand__mark[data-photo] {
+  background: var(--cv-surface);
+}
+
+.cv-canvas[data-template="relay"] .sc-brand__name {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.cv-canvas[data-template="relay"] .sc-brand__now {
+  font-size: 11.5px;
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="relay"] .sc-nav__num {
+  display: none;
+}
+
+.cv-canvas[data-template="relay"] .sc-theme__track {
+  width: 42px;
+  height: 24px;
+}
+
+.cv-canvas[data-template="relay"] .sc-theme__thumb {
+  width: 18px;
+  height: 18px;
+}
+
+.cv-canvas[data-template="relay"] .sc-theme[aria-pressed="true"] .sc-theme__thumb {
+  transform: translateX(18px);
+}
+
+/* Wide: every link fits the column; the brand truncates first. */
+@container cv (width > 820px) {
+  .cv-canvas[data-template="relay"] .sc-brand {
+    flex: 0 1000 auto;
+    min-width: 28px;
+  }
+
+  .cv-canvas[data-template="relay"] .sc-nav {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .cv-canvas[data-template="relay"] .sc-nav__list {
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .cv-canvas[data-template="relay"] .sc-nav__list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cv-canvas[data-template="relay"] .sc-nav__link {
+    padding: 8px 9px;
+    font-size: 13.5px;
+    font-weight: 520;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 6px;
+    transition: color 0.2s ease, text-decoration-color 0.2s ease;
+  }
+
+  .cv-canvas[data-template="relay"] .sc-nav__link:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .cv-canvas[data-template="relay"] .sc-nav__link[aria-current] {
+    text-decoration-color: currentColor;
+  }
+}
+
+@container cv (820px < width <= 960px) {
+  .cv-canvas[data-template="relay"] .sc-nav__link {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+}
+
+/* Narrow panel: a plain stacked list */
+@container cv (width <= 820px) {
+  .cv-canvas[data-template="relay"] .sc-bar[data-menu] .sc-nav {
+    padding-top: 4px;
+    box-shadow: 0 24px 32px -28px rgb(0 0 0 / 0.3);
+  }
+
+  .cv-canvas[data-template="relay"] .sc-bar[data-menu] .sc-nav__item + .sc-nav__item {
+    border-top: 1px solid var(--cv-rule);
+  }
+
+  .cv-canvas[data-template="relay"] .sc-bar[data-menu] .sc-nav__link {
+    padding: 12px 0;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--cv-muted);
+  }
+
+  .cv-canvas[data-template="relay"] .sc-bar[data-menu] .sc-nav__link:hover,
+  .cv-canvas[data-template="relay"] .sc-bar[data-menu] .sc-nav__link[aria-current] {
+    color: var(--cv-ink);
+  }
+
+  .cv-canvas[data-template="relay"] .sc-bar[data-menu] .sc-nav__link[aria-current] {
+    font-weight: 600;
+  }
+
+  .cv-canvas[data-template="relay"] .sc-bar[data-short] .sc-nav__link {
+    padding-block: 8px;
+    font-size: 15.5px;
+  }
+}
+
+/* ——— Forced colors & motion ——— */
+@media (forced-colors: active) {
+  .cv-canvas[data-template="relay"] .cv-sec[data-kind="experience"] .cv-line__item::before,
+  .cv-canvas[data-template="relay"] .cv-sec[data-kind="experience"] .cv-line__item::after {
+    forced-color-adjust: none;
+    --rl-tl-ink: CanvasText;
+  }
+
+  .cv-canvas[data-template="relay"] .cv-sec[data-kind="experience"] .cv-line__item::after {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+
+  .cv-canvas[data-template="relay"] .cv-sec[data-kind="experience"] .cv-line__item[data-now]::after {
+    background: CanvasText;
+  }
+
+  .cv-canvas[data-template="relay"] .rl-switch__btn {
+    forced-color-adjust: none;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+
+  .cv-canvas[data-template="relay"] .rl-switch__btn[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .cv-canvas[data-template="relay"] .rl-switch__btn:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+
+  .cv-canvas[data-template="relay"] :is(.rl-initials, .cv-portrait, .rl-work[data-view="grid"] .cv-work__item) {
+    border: 1px solid CanvasText;
+  }
+
+  .cv-canvas[data-template="relay"] .sc-brand__mark {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-canvas[data-template="relay"] .cv-intro > *,
+  .cv-canvas[data-template="relay"] .cv-work__item {
+    animation: none;
+  }
+}

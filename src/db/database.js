@@ -1,5 +1,6 @@
 import { auth, loadFirestore } from "../firebase";
 import { adaptOriginalSettings, normalizeSettings, templates } from "../utils/portrait.js";
+import { validSlug } from "../utils/portfolioDesign.js";
 
 // Firestore downloads on first use. The account is fixed before that wait, and nothing runs
 // if someone else signed in meanwhile, so data never lands in (or comes from) another account.
@@ -40,6 +41,32 @@ export const createResume = async (resumeData, { expectedUid, expectedImageUrl }
   if (auth.currentUser?.uid !== user.uid) throw new Error("Account changed. Sign in again to view this resume.");
 };
 
+const resumeVersion = (resume) => (resume ? String(resume.updatedOn?.valueOf() ?? "") : null);
+
+// Nothing is written if the résumé changed after `reviewed` was loaded. The error carries the current one.
+export const mergeResume = async (expectedUid, reviewed, merge) => {
+  const user = photoOwner(expectedUid);
+  const { db, doc, runTransaction, serverTimestamp } = await firestoreFor(user);
+  const ref = doc(db, "users", user.uid, "resume", "data");
+  const merged = await runTransaction(db, async (transaction) => {
+    const previous = (await transaction.get(ref)).data();
+    photoOwner(expectedUid);
+    if (resumeVersion(previous) !== resumeVersion(reviewed)) {
+      throw Object.assign(new Error("Resume changed."), { currentResume: previous ?? null });
+    }
+    const resume = { ...merge(previous), imgUrl: previous?.imgUrl ?? "" };
+    transaction.set(ref, {
+      ...resume,
+      gmail: user.email,
+      createdOn: previous?.createdOn ?? serverTimestamp(),
+      updatedOn: serverTimestamp(),
+    });
+    return resume;
+  });
+  photoOwner(expectedUid);
+  return merged;
+};
+
 export const getResumeData = async () => {
   const user = auth.currentUser;
   if (!user) return null;
@@ -47,63 +74,6 @@ export const getResumeData = async () => {
 
   const resumeRef = doc(db, "users", user.uid, "resume", "data");
   const snapshot = await getDoc(resumeRef);
-  return snapshot.exists() ? snapshot.data() : null;
-};
-
-export const editClassicSettings = async (settings) => {
-  const user = auth.currentUser;
-  if (!user) return;
-  const { db, doc, setDoc, serverTimestamp } = await firestoreFor(user);
-
-  const ref = doc(db, "users", user.uid, "classicSettings", "data");
-  await setDoc(ref, { ...settings, updatedOn: serverTimestamp() });
-};
-
-export const getClassicSettings = async () => {
-  const user = auth.currentUser;
-  if (!user) return null;
-  const { db, doc, getDoc } = await firestoreFor(user);
-
-  const ref = doc(db, "users", user.uid, "classicSettings", "data");
-  const snapshot = await getDoc(ref);
-  return snapshot.exists() ? snapshot.data() : null;
-};
-
-export const editSidebarSettings = async (settings) => {
-  const user = auth.currentUser;
-  if (!user) return;
-  const { db, doc, setDoc, serverTimestamp } = await firestoreFor(user);
-
-  const ref = doc(db, "users", user.uid, "sidebarSettings", "data");
-  await setDoc(ref, { ...settings, updatedOn: serverTimestamp() });
-};
-
-export const getSidebarSettings = async () => {
-  const user = auth.currentUser;
-  if (!user) return null;
-  const { db, doc, getDoc } = await firestoreFor(user);
-
-  const ref = doc(db, "users", user.uid, "sidebarSettings", "data");
-  const snapshot = await getDoc(ref);
-  return snapshot.exists() ? snapshot.data() : null;
-};
-
-export const editStandardSettings = async (settings) => {
-  const user = auth.currentUser;
-  if (!user) return;
-  const { db, doc, setDoc, serverTimestamp } = await firestoreFor(user);
-
-  const ref = doc(db, "users", user.uid, "standardSettings", "data");
-  await setDoc(ref, { ...settings, updatedOn: serverTimestamp() });
-};
-
-export const getStandardSettings = async () => {
-  const user = auth.currentUser;
-  if (!user) return null;
-  const { db, doc, getDoc } = await firestoreFor(user);
-
-  const ref = doc(db, "users", user.uid, "standardSettings", "data");
-  const snapshot = await getDoc(ref);
   return snapshot.exists() ? snapshot.data() : null;
 };
 
@@ -162,7 +132,7 @@ export const deleteUploadedResume = async (resumeId) => {
 
 function photoOwner(expectedUid) {
   const user = auth.currentUser;
-  if (!user || user.uid !== expectedUid) throw new Error("Account changed. Sign in again to manage photos.");
+  if (!user || user.uid !== expectedUid) throw new Error("Account changed. Sign in again to continue.");
   return user;
 }
 
@@ -221,14 +191,22 @@ export async function savePortraitSettings(templateId, settings, revision, expec
 
 export const getSavedPhotoUrls = async (expectedUid) => {
   const user = photoOwner(expectedUid);
-  const { db, doc, getDocFromServer } = await firestoreFor(user);
-  const [profile, resume] = await Promise.all([
-    getDocFromServer(doc(db, "users", user.uid)),
-    getDocFromServer(doc(db, "users", user.uid, "resume", "data")),
-  ]);
+  const { db, doc, runTransaction } = await firestoreFor(user);
+  // A photo can move from the résumé to a draft between reads in different tabs.
+  const urls = await runTransaction(db, async (transaction) => {
+    photoOwner(expectedUid);
+    const profile = (await transaction.get(doc(db, "users", user.uid))).data();
+    const resume = (await transaction.get(doc(db, "users", user.uid, "resume", "data"))).data();
+    const slug = profile?.portfolioDraft?.publication?.slug;
+    const live = validSlug(slug) ? (await transaction.get(doc(db, "publishedPortfolios", slug))).data() : null;
+    photoOwner(expectedUid);
+    return [
+      profile?.imgUrl, resume?.imgUrl, profile?.portfolioDraft?.content?.imgUrl, live?.content?.imgUrl,
+      ...Object.values(profile?.photoTemplateSettings ?? {}).map((s) => s?.customImageUrl),
+    ];
+  });
   photoOwner(expectedUid);
-  const data = profile.data();
-  return [data?.imgUrl, resume.data()?.imgUrl, ...Object.values(data?.photoTemplateSettings ?? {}).map((s) => s?.customImageUrl)];
+  return urls;
 };
 
 // Profile photos and uploaded files share one document, including changes from other tabs.
@@ -243,10 +221,11 @@ export function watchProfile(uid, onChange, onError) {
     if (!current()) return;
     unsubscribe = onSnapshot(doc(db, "users", uid), (snapshot) => {
       if (!current()) return;
-      const { imgUrl, uploadedResumes } = snapshot.data() ?? {};
+      const { imgUrl, uploadedResumes, portfolioDraft } = snapshot.data() ?? {};
       onChange({
         photo: typeof imgUrl === "string" ? imgUrl : "",
         uploads: Array.isArray(uploadedResumes) ? uploadedResumes : [],
+        hasPortfolio: portfolioDraft != null,
       });
     }, fail);
   }).catch(fail);

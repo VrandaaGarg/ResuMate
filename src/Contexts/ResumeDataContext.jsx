@@ -1,6 +1,7 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { getResumeData } from "../db/database";
 import { useAuth } from "./AuthContext";
+import { visibleDetails } from "../utils/visibility";
 
 const ResumeDataContext = createContext();
 
@@ -43,11 +44,15 @@ export const ResumeDataProvider = ({ children }) => {
   }, [uid]);
 
   const current = state.uid === uid;
+  // `resume` leaves out hidden details, so previews, exports and AI checks can't expose them by accident.
+  // Only screens that edit the résumé should use `fullResume`.
+  const fullResume = current ? state.resume : null;
+  const resume = useMemo(() => visibleDetails(fullResume), [fullResume]);
   // Pages render right away; only signed-in pages wait for the résumé (see DashboardLayout).
   const loading = Boolean(uid) && !(current && state.loaded);
 
   return (
-    <ResumeDataContext.Provider value={{ resume: current ? state.resume : null, setResume, loading }}>
+    <ResumeDataContext.Provider value={{ resume, fullResume, setResume, loading }}>
       {children}
     </ResumeDataContext.Provider>
   );

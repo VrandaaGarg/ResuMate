@@ -1,0 +1,466 @@
+/* Publish dialog (.pf-pub-*): native modal in the workspace teal, Geist type. */
+@layer components {
+  .pf-pub {
+    width: min(100% - 24px, 480px);
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: var(--ws-panel, #fff);
+    color: #0f1b2d;
+    font-family: "Geist Variable", var(--ws-font);
+    font-feature-settings: "ss01", "cv11";
+    box-shadow: 0 0 0 1px rgba(15, 27, 45, 0.08), 0 24px 60px -20px rgba(15, 27, 45, 0.4);
+    overflow: auto;
+  }
+  .pf-pub :where(button, a, input) {
+    font-family: inherit;
+  }
+  .pf-pub[open] {
+    animation: pf-pub-in 200ms var(--ws-ease, ease-out);
+  }
+  .pf-pub::backdrop {
+    background: rgba(15, 27, 45, 0.42);
+    backdrop-filter: blur(2px);
+  }
+  @keyframes pf-pub-in {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+      scale: 0.985;
+    }
+  }
+  /* Phones: a bottom sheet that clears the home indicator. */
+  @media (max-width: 599px) {
+    .pf-pub {
+      width: 100%;
+      max-width: none;
+      margin: auto 0 0;
+      border-radius: 16px 16px 0 0;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  }
+
+  .pf-pub-panel {
+    display: flex;
+    flex-direction: column;
+  }
+  .pf-pub-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 18px 14px 0 20px;
+  }
+  .pf-pub-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #f3eee6;
+    color: #57666a;
+    box-shadow: inset 0 0 0 1px rgba(15, 27, 45, 0.08);
+  }
+  .pf-pub-mark[data-tone="live"] {
+    background: var(--ws-mint);
+    color: var(--ws-teal);
+    box-shadow: inset 0 0 0 1px var(--ws-mint-line);
+  }
+  .pf-pub-mark[data-tone="danger"] {
+    background: var(--ws-danger-soft);
+    color: var(--ws-danger);
+    box-shadow: inset 0 0 0 1px rgba(180, 35, 24, 0.16);
+  }
+  .pf-pub-mark svg {
+    width: 18px;
+    height: 18px;
+  }
+  .pf-pub-head-copy {
+    flex: 1;
+    min-width: 0;
+    padding-top: 1px;
+  }
+  .pf-pub-title {
+    margin: 0;
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+  .pf-pub-desc {
+    margin: 3px 0 0;
+    font-size: 13.5px;
+    line-height: 19px;
+    color: var(--ws-muted);
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  .pf-pub-x {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ws-muted);
+    cursor: pointer;
+    outline: none;
+  }
+  .pf-pub-x:hover {
+    background: rgba(70, 58, 32, 0.055);
+    color: #0f1b2d;
+  }
+  .pf-pub-x:focus-visible {
+    box-shadow: var(--ws-ring);
+  }
+  .pf-pub-x:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .pf-pub-x svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .pf-pub-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 18px 20px 18px;
+  }
+
+  /* Live link card */
+  .pf-pub-live {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    padding: 10px 10px 10px 14px;
+    border-radius: 10px;
+    background: var(--ws-mint);
+    box-shadow: inset 0 0 0 1px var(--ws-mint-line);
+  }
+  .pf-pub-live-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--ws-teal);
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
+  }
+  .pf-pub-live-url {
+    flex: 1 1 180px;
+    min-width: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ws-teal-ink);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    border-radius: 4px;
+    outline: none;
+  }
+  .pf-pub-live-url:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .pf-pub-live-url:focus-visible {
+    box-shadow: var(--ws-ring);
+  }
+  .pf-pub-live-actions {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .pf-pub-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 7px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--ws-mint-line);
+    color: #0f1b2d;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+    transition: background-color var(--ws-dur) var(--ws-ease);
+  }
+  .pf-pub-chip:hover {
+    background: #f6fbf9;
+  }
+  .pf-pub-chip:focus-visible {
+    box-shadow: inset 0 0 0 1px var(--ws-teal), var(--ws-ring);
+  }
+  .pf-pub-chip svg {
+    width: 14px;
+    height: 14px;
+    color: var(--ws-teal);
+  }
+  .pf-pub-chip[data-state="failed"] {
+    color: var(--ws-danger);
+  }
+  @media (pointer: coarse) {
+    .pf-pub-chip {
+      height: 38px;
+    }
+  }
+
+  /* Username */
+  .pf-pub-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pf-pub-label {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .pf-pub-url {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: 40px;
+    border: 1px solid var(--ws-warm-line-strong);
+    border-radius: 9px;
+    background: var(--ws-panel);
+    transition: border-color var(--ws-dur) var(--ws-ease), box-shadow var(--ws-dur) var(--ws-ease);
+  }
+  .pf-pub-url:hover {
+    border-color: #c4beb2;
+  }
+  .pf-pub-url:focus-within {
+    border-color: var(--ws-teal);
+    box-shadow: var(--ws-ring);
+  }
+  .pf-pub-url[data-invalid] {
+    border-color: var(--ws-danger);
+  }
+  .pf-pub-url[data-invalid]:focus-within {
+    box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.2);
+  }
+  .pf-pub-url[data-disabled] {
+    background: var(--ws-paper-sunk);
+  }
+  .pf-pub-prefix {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding-left: 12px;
+    font-size: 14px;
+    color: var(--ws-subtle);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    direction: rtl;
+    text-align: left;
+  }
+  .pf-pub-input {
+    flex: 1 0 96px;
+    min-width: 96px;
+    height: 100%;
+    padding: 0 12px 0 1px;
+    border: 0;
+    background: transparent;
+    color: #0f1b2d;
+    font-size: 14px;
+    font-weight: 600;
+    outline: none;
+  }
+  .pf-pub-input:disabled {
+    color: var(--ws-muted);
+    cursor: not-allowed;
+  }
+  .pf-pub-hint,
+  .pf-pub-error {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 17px;
+    color: var(--ws-muted);
+  }
+  .pf-pub-error {
+    color: var(--ws-danger);
+    font-weight: 550;
+  }
+  .pf-pub-inline {
+    margin-top: -4px;
+  }
+
+  .pf-pub-note {
+    display: flex;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #faf7f1;
+    box-shadow: inset 0 0 0 1px var(--ws-warm-line);
+  }
+  .pf-pub-note svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+    color: var(--ws-teal);
+  }
+  .pf-pub-note p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--ws-muted);
+    text-wrap: pretty;
+  }
+  .pf-pub-note strong {
+    font-weight: 600;
+    color: #0f1b2d;
+  }
+
+  .pf-pub-facts {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pf-pub-facts li {
+    position: relative;
+    padding-left: 16px;
+    font-size: 13.5px;
+    line-height: 20px;
+    color: var(--ws-muted);
+  }
+  .pf-pub-facts li::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 2px;
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--ws-line-strong);
+  }
+  .pf-pub-facts strong {
+    font-weight: 600;
+    color: #0f1b2d;
+  }
+
+  .pf-pub-problem {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: var(--ws-danger-soft);
+    box-shadow: inset 0 0 0 1px rgba(180, 35, 24, 0.16);
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--ws-danger-strong);
+  }
+  .pf-pub-problem svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 1.5px;
+  }
+
+  .pf-pub-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin: 2px -20px -18px;
+    padding: 12px 20px 14px;
+    border-top: 1px solid rgba(15, 27, 45, 0.08);
+  }
+  .pf-pub-spacer {
+    flex: 1;
+  }
+  .pf-pub-foot .ws-btn {
+    font-weight: 600;
+  }
+  .pf-pub .ws-btn.pf-pub-danger {
+    padding-inline: 10px;
+    color: var(--ws-danger);
+  }
+  .pf-pub .ws-btn.pf-pub-danger:hover {
+    background: var(--ws-danger-soft);
+    color: var(--ws-danger-strong);
+  }
+  /* Busy stays readable: a working button shouldn't look unavailable. */
+  .pf-pub[aria-busy="true"] .ws-btn.ws-primary:disabled,
+  .pf-pub[aria-busy="true"] .ws-btn.ws-danger:disabled {
+    opacity: 0.85;
+    cursor: progress;
+  }
+  @media (pointer: coarse) {
+    .pf-pub-foot .ws-btn {
+      height: 42px;
+    }
+  }
+  /* Narrow sheets: actions fill rows and wrap; the primary action stays last on its own full-width row if needed. */
+  @media (max-width: 479px) {
+    .pf-pub-body {
+      padding-inline: 16px;
+    }
+    .pf-pub-foot {
+      margin-inline: -16px;
+      padding-inline: 16px;
+    }
+    .pf-pub-head {
+      padding-left: 16px;
+    }
+    .pf-pub-spacer {
+      display: none;
+    }
+    .pf-pub-foot .ws-btn {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .pf-pub-foot .ws-btn[type="submit"],
+    .pf-pub-foot .ws-btn.ws-danger {
+      flex-basis: 100%;
+    }
+  }
+
+  .pf-pub-spin {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #fff;
+    animation: pf-pub-spin 700ms linear infinite;
+  }
+  @keyframes pf-pub-spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .pf-pub {
+      outline: 1px solid CanvasText;
+    }
+    .pf-pub-url:focus-within,
+    .pf-pub-chip:focus-visible,
+    .pf-pub-x:focus-visible,
+    .pf-pub-live-url:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pf-pub[open] {
+      animation: none;
+    }
+    .pf-pub-spin {
+      animation-duration: 1.6s;
+    }
+  }
+}

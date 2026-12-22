@@ -3,12 +3,14 @@ import { ServiceError } from "./errors.js";
 // Stays under Cloudflare's 100 s proxy timeout, so the app answers before the proxy gives up.
 const REQUEST_BUDGET_MS = 85_000;
 
-export function startDeadline(ms = REQUEST_BUDGET_MS) {
+// cancelled: optional signal that also ends the work, such as the browser disconnecting.
+export function startDeadline(ms = REQUEST_BUDGET_MS, cancelled) {
   const endsAt = Date.now() + ms;
   return {
-    signal: AbortSignal.timeout(ms),
+    signal: cancelled ? AbortSignal.any([AbortSignal.timeout(ms), cancelled]) : AbortSignal.timeout(ms),
     remaining: () => endsAt - Date.now(),
     check() {
+      if (cancelled?.aborted) throw new ServiceError("Request cancelled", 499);
       if (Date.now() >= endsAt) throw new ServiceError("The request took too long. Please try again.", 504, { expose: true });
     },
   };

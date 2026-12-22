@@ -15,6 +15,7 @@ const pageLoaders = {
   "/profile": () => import("./Pages/Profile"),
   "/resume-form": () => import("./Pages/ResumeForm"),
   "/resume": () => import("./Pages/Resume"),
+  "/portfolio": () => import("./Pages/Portfolio"),
   "/templates": () => import("./Pages/Templates"),
   "/job-fit-analyzer": () => import("./Pages/JobFitAnalyzer"),
   "/ats-checker": () => import("./Pages/ATSCompatibilityChecker"),
@@ -52,6 +53,7 @@ const Dashboard = lazyPage(pageLoaders["/dashboard"]);
 const Profile = lazyPage(pageLoaders["/profile"]);
 const ResumeForm = lazyPage(pageLoaders["/resume-form"]);
 const Resume = lazyPage(pageLoaders["/resume"]);
+const Portfolio = lazyPage(pageLoaders["/portfolio"]);
 const Templates = lazyPage(pageLoaders["/templates"]);
 const JobFitAnalyzer = lazyPage(pageLoaders["/job-fit-analyzer"]);
 const ATSCompatibilityChecker = lazyPage(pageLoaders["/ats-checker"]);
@@ -66,6 +68,7 @@ const pageTitles = {
   "/profile": "Profile",
   "/resume-form": "Edit content",
   "/resume": "Design & export",
+  "/portfolio": "My portfolio",
   "/templates": "Templates",
   "/job-fit-analyzer": "Job fit analyzer",
   "/ats-checker": "ATS check",
@@ -101,6 +104,7 @@ const App = () => {
         <Route path="/profile" element={<Profile />} />
         <Route path="/resume-form" element={<ResumeForm />} />
         <Route path="/resume" element={<Resume />} />
+        <Route path="/portfolio" element={<Portfolio />} />
         <Route path="/job-fit-analyzer" element={<JobFitAnalyzer />} />
         <Route path="/ats-checker" element={<ATSCompatibilityChecker />} />
 

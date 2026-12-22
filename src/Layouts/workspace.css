@@ -728,21 +728,6 @@
     border-radius: 999px;
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
   }
-  .dash-sample {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.85);
-    border: 1px solid var(--ws-line);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--ws-muted);
-  }
-
   .dash-eyebrow {
     margin: 0 0 6px;
     font-size: 12px;
@@ -857,49 +842,209 @@
     gap: 8px;
   }
 
-  .dash-steps {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    counter-reset: dash-step;
-  }
-  .dash-steps li {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-    font-size: 14px;
-    line-height: 20px;
-    color: var(--ws-muted);
-    counter-increment: dash-step;
-  }
-  .dash-steps li::before {
-    content: counter(dash-step);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    width: 22px;
-    height: 22px;
-    border-radius: 999px;
-    border: 1px solid var(--ws-mint-line);
-    background: var(--ws-mint);
-    color: var(--ws-teal);
-    font-size: 12px;
-    font-weight: 700;
-  }
-  .dash-steps strong {
+  /* ───────── First visit (Overview, Portfolio, Résumé) ─────────
+     One panel: heading, guidance, divided choices; a decorative example sits beside it from 768px. */
+  .start {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: hidden;
+    font-family: var(--ws-font);
     color: var(--ws-text);
   }
-
-  .dash-lede {
+  @media (min-width: 768px) {
+    .start[data-art] {
+      grid-template-columns: minmax(0, 1fr) 272px;
+    }
+  }
+  @media (min-width: 1280px) {
+    .start[data-art] {
+      grid-template-columns: minmax(0, 1fr) 320px;
+    }
+  }
+  .start-main {
+    min-width: 0;
+    padding: 22px 16px 18px;
+  }
+  @media (min-width: 768px) {
+    .start-main {
+      align-self: center;
+      padding: 32px 36px;
+    }
+  }
+  .start-heading {
     margin: 0;
-    max-width: 52ch;
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ws-ink);
+    text-wrap: balance;
+  }
+  @media (min-width: 768px) {
+    .start-heading {
+      font-size: 26px;
+      line-height: 32px;
+    }
+  }
+  /* The one serif accent, as on the landing hero. */
+  .start-heading em {
+    font-family: var(--ws-serif);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    color: var(--ws-teal);
+  }
+  .start-lede {
+    margin: 6px 0 0;
+    max-width: 46ch;
     font-size: 14px;
     line-height: 21px;
     color: var(--ws-muted);
+    text-wrap: pretty;
+  }
+
+  .start-options {
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--ws-line);
+    border-bottom: 1px solid var(--ws-line);
+  }
+  .start-options > li + li {
+    border-top: 1px solid var(--ws-line);
+  }
+  /* <button> or <a>: both reset to the same full-width row. */
+  .start-option {
+    appearance: none;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    width: calc(100% + 20px);
+    margin: 4px -10px;
+    padding: 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ws-text);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    outline: 2px solid transparent;
+    outline-offset: 0;
+    transition: background-color var(--ws-dur) var(--ws-ease), box-shadow var(--ws-dur) var(--ws-ease);
+  }
+  .start-option:hover {
+    background: #f6f4ef;
+  }
+  .start-option:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--ws-teal);
+  }
+  .start-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--ws-mint);
+    color: var(--ws-teal);
+  }
+  .start-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .start-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .start-title {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 700;
+  }
+  .start-hint {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ws-muted);
+  }
+  .start-chev {
+    width: 16px;
+    height: 16px;
+    color: #a3a9a6;
+    transition: color var(--ws-dur) var(--ws-ease), translate var(--ws-dur) var(--ws-ease);
+  }
+  .start-option:is(:hover, :focus-visible) .start-chev {
+    color: var(--ws-teal);
+    translate: 2px 0;
+  }
+
+  .start-note {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0 0;
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--ws-muted);
+  }
+  .start-note svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-top: 2.5px;
+    color: var(--ws-teal);
+  }
+  .start-note strong {
+    font-weight: 700;
+    color: var(--ws-text);
+  }
+
+  /* Decorative example: hidden on phones. */
+  .start-art {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .start-art {
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      padding: 28px;
+      background:
+        radial-gradient(ellipse 95% 70% at 50% 104%, rgba(200, 233, 223, 0.95), transparent 78%),
+        linear-gradient(180deg, #f8f6f1 0%, #f3f1eb 100%);
+      border-left: 1px solid var(--ws-line);
+    }
+  }
+  .start-paper {
+    width: min(100%, 196px);
+    border-radius: 3px;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgba(21, 60, 53, 0.07), 0 18px 40px -18px rgba(22, 57, 51, 0.38), 0 4px 10px -6px rgba(22, 57, 51, 0.12);
+    overflow: hidden;
+  }
+  @media (min-width: 1280px) {
+    .start-paper {
+      width: min(100%, 220px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .start-option,
+    .start-chev {
+      transition: none;
+    }
+    .start-option:is(:hover, :focus-visible) .start-chev {
+      translate: none;
+    }
+  }
+  @media (forced-colors: active) {
+    .start-option:focus-visible {
+      outline-color: Highlight;
+      outline-offset: -2px;
+    }
   }
 
   .dash-grid {
@@ -1098,6 +1243,83 @@
     border-radius: 10px;
     border: 1px dashed var(--ws-line-strong);
     color: var(--ws-subtle);
+  }
+
+  /* Portfolio entry: a slim band between the hero and the panels. */
+  .dash-portfolio {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 14px 18px;
+    padding: 16px;
+  }
+  .dash-portfolio-action {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  @media (min-width: 640px) {
+    .dash-portfolio {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      padding: 16px 20px 16px 16px;
+    }
+    .dash-portfolio-action {
+      grid-column: auto;
+    }
+  }
+  .dash-portfolio-text {
+    min-width: 0;
+  }
+  .dash-portfolio-text .dash-eyebrow {
+    margin-bottom: 2px;
+  }
+  .dash-portfolio-desc {
+    margin: 2px 0 0;
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--ws-muted);
+    text-wrap: pretty;
+  }
+  .dash-portfolio-art {
+    position: relative;
+    display: block;
+    flex: none;
+    width: 76px;
+    height: 58px;
+    border-radius: 10px;
+    background:
+      radial-gradient(ellipse 100% 70% at 50% 110%, rgba(200, 233, 223, 0.95), transparent 78%),
+      linear-gradient(180deg, #f8f6f1, #f1eee8);
+    border: 1px solid var(--ws-line);
+    overflow: hidden;
+  }
+  .dash-portfolio-screen {
+    position: absolute;
+    left: 10px;
+    top: 12px;
+    display: flex;
+    gap: 3px;
+    width: 52px;
+    height: 46px;
+    padding: 5px 6px;
+    border-radius: 5px 5px 0 0;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgba(21, 60, 53, 0.08), var(--ws-elev-1);
+  }
+  .dash-portfolio-screen i {
+    width: 4px;
+    height: 4px;
+    border-radius: 999px;
+    background: #ddd8ce;
+  }
+  .dash-portfolio-phone {
+    position: absolute;
+    right: 8px;
+    bottom: -6px;
+    width: 20px;
+    height: 34px;
+    border-radius: 6px;
+    background: #fff;
+    border: 2.5px solid var(--ws-ink);
   }
 }
 

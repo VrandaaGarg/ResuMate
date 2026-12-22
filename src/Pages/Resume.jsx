@@ -2,11 +2,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useBlocker, useNavigate, useOutletContext } from "react-router-dom";
 import { motion as Motion, useReducedMotion } from "framer-motion";
-import { HiArrowRight, HiChartBar, HiClipboardDocumentCheck, HiPencilSquare, HiSquares2X2 } from "react-icons/hi2";
+import { HiChartBar, HiClipboardDocumentCheck, HiGlobeAlt, HiMiniSquares2X2, HiSquares2X2 } from "react-icons/hi2";
 import PortraitEditor from "../Components/Portrait/PortraitEditor.jsx";
 import UnsavedChangesDialog from "../Components/Portrait/UnsavedChangesDialog.jsx";
 import TemplateSelect from "../Components/Portrait/TemplateSelect.jsx";
+import TemplatePreview from "../Components/Portrait/TemplatePreview.jsx";
+import StartOptions from "../Components/StartOptions";
 import { useResumeData } from "../Contexts/ResumeDataContext";
+import { useAccountProfile } from "../Contexts/ProfilePhotoContext";
 import { templates } from "../utils/portrait.js";
 import { readPreference, writePreference } from "../utils/workspacePreferences";
 import showErrorToast from "../Components/showErrorToast";
@@ -25,6 +28,7 @@ export default function Resume() {
   const { guardRef } = useOutletContext();
   const reduceMotion = useReducedMotion();
   const { resume } = useResumeData();
+  const { hasPortfolio } = useAccountProfile();
 
   const [templateId, setTemplateId] = useState(() => validTemplateId(readPreference("selectedTemplate")));
   const controllerRef = useRef(null);
@@ -86,23 +90,27 @@ export default function Resume() {
   if (!resume?.name?.trim()) {
     return (
       <div className="ed-root ws-page">
-        <div className="ws-panel mx-auto flex w-full max-w-md flex-col items-center px-6 py-10 text-center sm:px-8">
-          <span aria-hidden="true" className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg border border-[#e7e3db] bg-[#f8f6f1] text-[#0f766e]">
-            <HiPencilSquare />
-          </span>
-          <h1 className="ws-section-title">Add your details first</h1>
-          <p className="ws-subtitle">
-            Fill in your résumé details to start designing.
-            {template && (
-              <>
-                {" "}Your chosen template, <span className="font-bold text-[#132326]">{template.name}</span>, will be ready.
-              </>
-            )}
-          </p>
-          <button type="button" onClick={() => navigate("/resume-form")} className="ws-btn ws-primary mt-6">
-            Enter details <HiArrowRight aria-hidden="true" />
-          </button>
-        </div>
+        {/* The chosen template is already saved as a preference, so every path keeps it. */}
+        <StartOptions
+          id="resume-start"
+          headingAs="h1"
+          onUpload={() => navigate("/dashboard", { state: { openUpload: true } })}
+          art={
+            <div className="start-paper">
+              <TemplatePreview templateId={templateId} eager />
+            </div>
+          }
+          footer={
+            template && (
+              <p className="start-note">
+                <HiMiniSquares2X2 aria-hidden="true" />
+                <span>
+                  Selected template: <strong>{template.name}</strong>
+                </span>
+              </p>
+            )
+          }
+        />
       </div>
     );
   }
@@ -149,6 +157,9 @@ export default function Resume() {
 
       <nav aria-label="Next steps" className="flex flex-wrap items-center gap-x-1 gap-y-1 border-t border-[#e7e3db] pt-4">
         <span className="ed-eyebrow mr-2">Next steps</span>
+        <button type="button" onClick={() => goTo("/portfolio")} className={`ws-btn ${hasPortfolio === false ? "" : "ws-ghost"}`}>
+          <HiGlobeAlt aria-hidden="true" /> {hasPortfolio === false ? "Create portfolio" : "Open portfolio"}
+        </button>
         <button type="button" onClick={() => goTo("/job-fit-analyzer")} className="ws-btn ws-ghost">
           <HiChartBar aria-hidden="true" /> Analyze job fit
         </button>

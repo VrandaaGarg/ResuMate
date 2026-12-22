@@ -1,0 +1,1449 @@
+/* =====================================================================
+   COVE — a coastal travel print. An arched, hand-drawn seascape beside a
+   compact profile; tide-line rules, buoy timelines and pebble tags below.
+   Scene colours are tokens (--co-*); [data-theme="dark"] turns it to night.
+   ===================================================================== */
+
+/* ——— Palette "coast" (default for Cove). Text tokens ≥4.5:1 on bg and surface. ——— */
+.cv-canvas[data-palette="coast"] {
+  --cv-bg: #f4efe4;
+  --cv-surface: #e9e2d2;
+  --cv-ink: #13262b;
+  --cv-muted: #3a4f55;
+  --cv-faint: #4f6469;
+  --cv-rule: #d5ccb8;
+  --cv-accent: #0e5d62;
+  --cv-mark: #c8553d;
+  --cv-on-ink: #f4efe4;
+}
+
+.cv-canvas[data-palette="coast"][data-theme="dark"] {
+  --cv-bg: #0b1820;
+  --cv-surface: #12232e;
+  --cv-ink: #ece6d8;
+  --cv-muted: #b6c2bf;
+  --cv-faint: #95a5a1;
+  --cv-rule: #223644;
+  --cv-accent: #8fd3c8;
+  --cv-mark: #e9a25a;
+  --cv-on-ink: #0b1820;
+}
+
+.cv-canvas[data-template="cove"] {
+  --cv-gutter: clamp(18px, 5.5cqi, 64px);
+  --co-tide: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='6' viewBox='0 0 24 6'%3E%3Cpath d='M0 3.5Q6 0.5 12 3.5T24 3.5' fill='none' stroke='%23000' stroke-width='1.3'/%3E%3C/svg%3E");
+  --co-gap: clamp(16px, 2.2cqi, 28px);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+/* Small caps label used for meta, dates and group titles */
+.cv-canvas[data-template="cove"] :is(.cv-work__meta, .cv-line__when, .cv-skills__domain, .cv-recog__title, .cv-sec__meta, .cv-ledger__when) {
+  font-family: var(--cv-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* =====================================================================
+   SCENE — day and night tokens, and the sunset ⇄ moonrise timeline
+   ===================================================================== */
+.cv-canvas[data-template="cove"] .co-scene {
+  --co-sky1: #9fcfd0;
+  --co-sky2: #e9eddd;
+  --co-sky3: #f6dcb2;
+  --co-dusk1: #56688f;
+  --co-dusk2: #d4968f;
+  --co-dusk3: #f3a764;
+  --co-nsky1: #050f19;
+  --co-nsky2: #0c2232;
+  --co-nsky3: #1b4357;
+  --co-sea1: #78b9b3;
+  --co-sea2: #3f9295;
+  --co-sea3: #1f6d74;
+  --co-nsea1: #1b4659;
+  --co-nsea2: #103041;
+  --co-nsea3: #081b26;
+  --co-winbg: #e9eddd;
+  --co-horizon: #fffaf0;
+  --co-sun: #f5cc80;
+  --co-haze: #fffaf0;
+  --co-cloud: #fbf6ea;
+  --co-cloud-line: #d9cdb4;
+  --co-far1: #a8c5c1;
+  --co-far2: #84aba8;
+  --co-wave: #e4f3ec;
+  --co-foam: #fbfdf8;
+  --co-glint: #fff3d2;
+  --co-rock: #dbbb8e;
+  --co-rock-shade: #ba966c;
+  --co-rock-dark: #7c6550;
+  --co-strata: #a8845c;
+  --co-grass: #95b471;
+  --co-grass-shade: #7c9c5c;
+  --co-grass-line: #b4cc8c;
+  --co-path: #ead7aa;
+  --co-tower: #fcf8ef;
+  --co-tower-shade: #e2d8c6;
+  --co-iron: #24363d;
+  --co-roof: #c0503d;
+  --co-roof-shade: #9a3d2f;
+  --co-wall: #f6efe2;
+  --co-wall-shade: #ddd0bb;
+  --co-win: #3b5158;
+  --co-glass: #f2e8c8;
+  --co-lamp: #ffcf72;
+  --co-dune: #ebd6ab;
+  --co-dune2: #dbc08f;
+  --co-dune-line: #cfb383;
+  --co-marram: #7c9459;
+  --co-bird: #2b454b;
+  --co-sail: #fcf6e9;
+  --co-moon: #f6ecd2;
+  --co-star: #f6ecd2;
+
+  /* Toward day (dawn): lamp off and beam in, stars out, moon sets, night lifts through twilight, sun rises. */
+  --co-ease: cubic-bezier(0.45, 0.05, 0.25, 1);
+  --co-lamp-d: 0s;
+  --co-lamp-t: 0.35s;
+  --co-beam-d: 0s;
+  --co-beam-t: 0.4s;
+  --co-star-d: 0s;
+  --co-star-t: 0.45s;
+  --co-moon-d: 0.05s;
+  --co-moon-t: 0.95s;
+  --co-night-d: 0.1s;
+  --co-night-t: 0.8s;
+  --co-land-d: 0.2s;
+  --co-land-t: 1.05s;
+  --co-dusk-d: 0.7s;
+  --co-dusk-t: 0.7s;
+  --co-sun-d: 0.4s;
+  --co-sun-t: 1.15s;
+  --co-sunfade-d: 0.4s;
+  --co-sunfade-t: 0.35s;
+  --co-glint-sun-d: 0.85s;
+  --co-glint-moon-d: 0s;
+  --co-glint-lamp-d: 0s;
+
+  grid-area: scene;
+  min-width: 0;
+  animation: cv-fade 1s ease both;
+}
+
+.cv-canvas[data-template="cove"][data-theme="dark"] .co-scene {
+  --co-winbg: #0c2232;
+  --co-horizon: #1b4357;
+  --co-sun: #f0915a;
+  --co-cloud: #16303f;
+  --co-cloud-line: #1f3b4c;
+  --co-far1: #15303e;
+  --co-far2: #102736;
+  --co-wave: #4a8193;
+  --co-foam: #7eaab4;
+  --co-glint: #f3e3b6;
+  --co-rock: #33444e;
+  --co-rock-shade: #26353e;
+  --co-rock-dark: #17232a;
+  --co-strata: #1f2c34;
+  --co-grass: #24402f;
+  --co-grass-shade: #1b3326;
+  --co-grass-line: #2f5140;
+  --co-path: #34474a;
+  --co-tower: #c3cdd1;
+  --co-tower-shade: #8797a1;
+  --co-iron: #0d171d;
+  --co-roof: #7b3a32;
+  --co-roof-shade: #5c2b26;
+  --co-wall: #8e9da4;
+  --co-wall-shade: #6b7c85;
+  --co-win: #ffd27a;
+  --co-glass: #ffe6a6;
+  --co-dune: #1d2f38;
+  --co-dune2: #14242c;
+  --co-dune-line: #26404b;
+  --co-marram: #2e4c3d;
+  --co-bird: #a9c0c6;
+  --co-sail: #8ea3ab;
+
+  /* Toward night (dusk): sun sinks and reddens, twilight, night deepens, moon rises, stars, then the lamp. */
+  --co-sun-d: 0s;
+  --co-sun-t: 1.15s;
+  --co-sunfade-d: 0.75s;
+  --co-sunfade-t: 0.4s;
+  --co-dusk-d: 0s;
+  --co-dusk-t: 0.55s;
+  --co-land-d: 0.2s;
+  --co-land-t: 1.1s;
+  --co-night-d: 0.45s;
+  --co-night-t: 0.9s;
+  --co-moon-d: 0.45s;
+  --co-moon-t: 1s;
+  --co-star-d: 0.85s;
+  --co-star-t: 0.6s;
+  --co-lamp-d: 0.95s;
+  --co-lamp-t: 0.4s;
+  --co-beam-d: 1.05s;
+  --co-beam-t: 0.5s;
+  --co-glint-sun-d: 0s;
+  --co-glint-moon-d: 1s;
+  --co-glint-lamp-d: 1.15s;
+}
+
+/* The print: an arched window on a paper mat */
+.cv-canvas[data-template="cove"] .co-scene__print {
+  position: relative;
+  padding: 7px;
+  border: 1px solid color-mix(in srgb, var(--cv-ink) 22%, transparent);
+  border-radius: 999px 999px 6px 6px;
+  background: var(--cv-bg);
+  box-shadow: 0 30px 50px -34px color-mix(in srgb, var(--cv-ink) 55%, transparent);
+}
+
+.cv-canvas[data-template="cove"] .co-scene__window {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 999px 999px 3px 3px;
+  background: var(--co-winbg);
+  isolation: isolate;
+}
+
+/* Plate line printed just inside the window */
+.cv-canvas[data-template="cove"] .co-scene__window::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgb(255 255 255 / 0.42);
+  border-radius: inherit;
+  pointer-events: none;
+  transition: border-color var(--co-night-t) ease var(--co-night-d);
+}
+
+.cv-canvas[data-template="cove"][data-theme="dark"] .co-scene__window::after {
+  border-color: rgb(246 236 210 / 0.16);
+}
+
+.cv-canvas[data-template="cove"] .co-scene__art {
+  width: 100%;
+  height: 100%;
+}
+
+/* Land, sea marks and shadows recolour together; specific layers below override with their own beat. */
+.cv-canvas[data-template="cove"] .co-scene__art :is(path, rect, circle) {
+  transition:
+    fill var(--co-land-t) ease var(--co-land-d),
+    stroke var(--co-land-t) ease var(--co-land-d),
+    opacity var(--co-land-t) ease var(--co-land-d);
+}
+
+.cv-canvas[data-template="cove"] .co-st-sky1 { stop-color: var(--co-sky1); }
+.cv-canvas[data-template="cove"] .co-st-sky2 { stop-color: var(--co-sky2); }
+.cv-canvas[data-template="cove"] .co-st-sky3 { stop-color: var(--co-sky3); }
+.cv-canvas[data-template="cove"] .co-st-dusk1 { stop-color: var(--co-dusk1); }
+.cv-canvas[data-template="cove"] .co-st-dusk2 { stop-color: var(--co-dusk2); }
+.cv-canvas[data-template="cove"] .co-st-dusk3 { stop-color: var(--co-dusk3); }
+.cv-canvas[data-template="cove"] .co-st-nsky1 { stop-color: var(--co-nsky1); }
+.cv-canvas[data-template="cove"] .co-st-nsky2 { stop-color: var(--co-nsky2); }
+.cv-canvas[data-template="cove"] .co-st-nsky3 { stop-color: var(--co-nsky3); }
+.cv-canvas[data-template="cove"] .co-st-sea1 { stop-color: var(--co-sea1); }
+.cv-canvas[data-template="cove"] .co-st-sea2 { stop-color: var(--co-sea2); }
+.cv-canvas[data-template="cove"] .co-st-sea3 { stop-color: var(--co-sea3); }
+.cv-canvas[data-template="cove"] .co-st-nsea1 { stop-color: var(--co-nsea1); }
+.cv-canvas[data-template="cove"] .co-st-nsea2 { stop-color: var(--co-nsea2); }
+.cv-canvas[data-template="cove"] .co-st-nsea3 { stop-color: var(--co-nsea3); }
+.cv-canvas[data-template="cove"] .co-st-lamp { stop-color: var(--co-lamp); }
+
+.cv-canvas[data-template="cove"] .co-sun { fill: var(--co-sun); }
+.cv-canvas[data-template="cove"] .co-ring { fill: none; stroke: var(--co-sun); }
+.cv-canvas[data-template="cove"] .co-haze { fill: var(--co-haze); }
+.cv-canvas[data-template="cove"] .co-moon,
+.cv-canvas[data-template="cove"] .co-halo { fill: var(--co-moon); }
+.cv-canvas[data-template="cove"] .co-stars { fill: var(--co-star); opacity: 0.75; }
+.cv-canvas[data-template="cove"] .co-stars--bright { opacity: 0.95; }
+.cv-canvas[data-template="cove"] .co-cloud { fill: var(--co-cloud); }
+.cv-canvas[data-template="cove"] .co-cloud-line { fill: none; stroke: var(--co-cloud-line); stroke-width: 1; stroke-linecap: round; }
+.cv-canvas[data-template="cove"] .co-far1 { fill: var(--co-far1); }
+.cv-canvas[data-template="cove"] .co-far2 { fill: var(--co-far2); }
+.cv-canvas[data-template="cove"] .co-sail { fill: var(--co-sail); }
+.cv-canvas[data-template="cove"] .co-hull { fill: var(--co-iron); }
+.cv-canvas[data-template="cove"] .co-horizon { fill: none; stroke: var(--co-horizon); stroke-width: 0.8; opacity: 0.5; }
+.cv-canvas[data-template="cove"] .co-waves { fill: none; stroke: var(--co-wave); stroke-linecap: round; }
+.cv-canvas[data-template="cove"] .co-glint { fill: none; stroke: var(--co-glint); stroke-width: 1.3; stroke-linecap: round; }
+.cv-canvas[data-template="cove"] .co-glint--moon { stroke-width: 1.1; }
+.cv-canvas[data-template="cove"] .co-glint--lamp { stroke: var(--co-lamp); stroke-width: 1.2; }
+.cv-canvas[data-template="cove"] .co-foam { fill: none; stroke: var(--co-foam); stroke-width: 1.3; stroke-linecap: round; }
+.cv-canvas[data-template="cove"] .co-foam--soft { stroke-width: 0.9; opacity: 0.6; }
+.cv-canvas[data-template="cove"] .co-rock { fill: var(--co-rock); }
+.cv-canvas[data-template="cove"] .co-rock-shade { fill: var(--co-rock-shade); }
+.cv-canvas[data-template="cove"] .co-rock-dark { fill: var(--co-rock-dark); }
+.cv-canvas[data-template="cove"] .co-strata { fill: none; stroke: var(--co-strata); stroke-width: 0.8; stroke-linecap: round; opacity: 0.7; }
+.cv-canvas[data-template="cove"] .co-grass { fill: var(--co-grass); }
+.cv-canvas[data-template="cove"] .co-grass-shade { fill: var(--co-grass-shade); }
+.cv-canvas[data-template="cove"] .co-grass-line { fill: none; stroke: var(--co-grass-line); stroke-width: 1; stroke-linecap: round; }
+.cv-canvas[data-template="cove"] .co-path { fill: none; stroke: var(--co-path); stroke-width: 1.6; stroke-linecap: round; }
+.cv-canvas[data-template="cove"] .co-fence { fill: none; stroke: var(--co-iron); stroke-width: 0.8; stroke-linecap: round; opacity: 0.7; }
+.cv-canvas[data-template="cove"] .co-tower { fill: var(--co-tower); }
+.cv-canvas[data-template="cove"] .co-tower-shade { fill: var(--co-tower-shade); }
+.cv-canvas[data-template="cove"] .co-plinth { fill: var(--co-tower-shade); }
+.cv-canvas[data-template="cove"] .co-iron { fill: var(--co-iron); }
+.cv-canvas[data-template="cove"] .co-rail { fill: none; stroke: var(--co-iron); stroke-width: 0.8; }
+.cv-canvas[data-template="cove"] .co-glass { fill: var(--co-glass); }
+.cv-canvas[data-template="cove"] .co-roof { fill: var(--co-roof); }
+.cv-canvas[data-template="cove"] .co-roof-shade { fill: var(--co-roof-shade); }
+.cv-canvas[data-template="cove"] .co-chimney { fill: var(--co-roof-shade); }
+.cv-canvas[data-template="cove"] .co-wall { fill: var(--co-wall); }
+.cv-canvas[data-template="cove"] .co-wall-shade { fill: var(--co-wall-shade); }
+.cv-canvas[data-template="cove"] .co-win { fill: var(--co-win); }
+.cv-canvas[data-template="cove"] .co-smoke { fill: none; stroke: var(--co-cloud-line); stroke-width: 1.1; stroke-linecap: round; }
+.cv-canvas[data-template="cove"] .co-dune { fill: var(--co-dune); }
+.cv-canvas[data-template="cove"] .co-dune2 { fill: var(--co-dune2); }
+.cv-canvas[data-template="cove"] .co-dune-line { fill: none; stroke: var(--co-dune-line); stroke-width: 0.9; stroke-linecap: round; }
+.cv-canvas[data-template="cove"] .co-marram { fill: none; stroke: var(--co-marram); stroke-width: 1.1; stroke-linecap: round; }
+.cv-canvas[data-template="cove"] .co-marram--near { stroke-width: 1.5; }
+.cv-canvas[data-template="cove"] .co-gull { fill: var(--co-tower); }
+.cv-canvas[data-template="cove"] .co-bird { fill: none; stroke: var(--co-bird); stroke-linecap: round; stroke-linejoin: round; }
+
+/* ——— Day ⇄ night beats (light values here, dark values below) ——— */
+.cv-canvas[data-template="cove"] .co-scene__art .co-dusk {
+  opacity: 0;
+  transition: opacity var(--co-dusk-t) ease var(--co-dusk-d);
+}
+
+.cv-canvas[data-template="cove"] .co-scene__art .co-nightsky {
+  opacity: 0;
+  transition: opacity var(--co-night-t) ease var(--co-night-d);
+}
+
+.cv-canvas[data-template="cove"] .co-starfield {
+  opacity: 0;
+  transition: opacity var(--co-star-t) ease var(--co-star-d);
+}
+
+.cv-canvas[data-template="cove"] .co-sunset {
+  transform: none;
+  transition:
+    transform var(--co-sun-t) var(--co-ease) var(--co-sun-d),
+    opacity var(--co-sunfade-t) ease var(--co-sunfade-d);
+}
+
+.cv-canvas[data-template="cove"] .co-moonrise {
+  opacity: 0;
+  transform: translate(16px, 172px);
+  transition:
+    transform var(--co-moon-t) var(--co-ease) var(--co-moon-d),
+    opacity calc(var(--co-moon-t) * 0.6) ease var(--co-moon-d);
+}
+
+.cv-canvas[data-template="cove"] .co-hazeband,
+.cv-canvas[data-template="cove"] .co-scene__art .co-smoke,
+.cv-canvas[data-template="cove"] .co-clouds {
+  transition: opacity var(--co-land-t) ease var(--co-land-d);
+}
+
+.cv-canvas[data-template="cove"] .co-scene__art .co-glint--sun {
+  transition: opacity 0.5s ease var(--co-glint-sun-d);
+}
+
+.cv-canvas[data-template="cove"] .co-scene__art .co-glint--moon {
+  opacity: 0;
+  transition: opacity 0.5s ease var(--co-glint-moon-d);
+}
+
+.cv-canvas[data-template="cove"] .co-scene__art .co-glint--lamp {
+  opacity: 0;
+  transition: opacity 0.4s ease var(--co-glint-lamp-d);
+}
+
+/* Windows and lantern glass light up only after twilight. */
+.cv-canvas[data-template="cove"] .co-scene__art :is(.co-win, .co-glass) {
+  transition: fill var(--co-lamp-t) ease var(--co-lamp-d);
+}
+
+.cv-canvas[data-template="cove"] .co-scene__art .co-lampglow {
+  opacity: 0;
+  transform: scale(0.3);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    opacity var(--co-lamp-t) ease var(--co-lamp-d),
+    transform var(--co-lamp-t) var(--co-ease) var(--co-lamp-d);
+}
+
+/* The beam grows outward from the lantern. */
+.cv-canvas[data-template="cove"] .co-beam {
+  opacity: 0;
+  transform: scaleX(0.001);
+  transform-box: view-box;
+  transform-origin: 306px 179px;
+  transition:
+    transform var(--co-beam-t) var(--co-ease) var(--co-beam-d),
+    opacity calc(var(--co-beam-t) * 0.6) ease var(--co-beam-d);
+}
+
+.cv-canvas[data-template="cove"][data-theme="dark"] .co-scene__art :is(.co-dusk, .co-nightsky),
+.cv-canvas[data-template="cove"][data-theme="dark"] :is(.co-starfield, .co-moonrise, .co-beam),
+.cv-canvas[data-template="cove"][data-theme="dark"] .co-scene__art :is(.co-glint--moon, .co-lampglow) {
+  opacity: 1;
+  transform: none;
+}
+
+.cv-canvas[data-template="cove"][data-theme="dark"] .co-sunset {
+  opacity: 0;
+  transform: translate(-6px, 118px);
+}
+
+.cv-canvas[data-template="cove"][data-theme="dark"] :is(.co-hazeband, .co-scene__art .co-smoke, .co-scene__art .co-glint--sun) {
+  opacity: 0;
+}
+
+.cv-canvas[data-template="cove"][data-theme="dark"] .co-scene__art .co-glint--lamp {
+  opacity: 0.6;
+}
+
+.cv-canvas[data-template="cove"][data-theme="dark"] :is(.co-clouds, .co-birds) {
+  opacity: 0.55;
+}
+
+/* Motion: birds glide in once and drift on hover. */
+.cv-canvas[data-template="cove"] .co-birds {
+  transform-box: fill-box;
+  animation: co-glide 2.4s 0.3s var(--cv-ease) backwards;
+  transition: transform 2.4s var(--cv-ease), opacity var(--co-land-t) ease var(--co-land-d);
+}
+
+.cv-canvas[data-template="cove"] .co-scene:hover .co-birds {
+  transform: translate(10px, -4px);
+}
+
+@keyframes co-glide {
+  from {
+    opacity: 0;
+    transform: translate(-18px, 6px);
+  }
+}
+
+/* =====================================================================
+   INTRO — print beside a compact profile; never text over art
+   ===================================================================== */
+.cv-canvas[data-template="cove"] .cv-intro {
+  --co-textw: var(--cv-measure);
+  --co-name: clamp(26px, 1.6cqi + 21px, 32px);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "scene" "name" "role" "lede" "links";
+  padding: calc(clamp(22px, 4cqi, 64px) * var(--cv-s)) 0 calc(clamp(44px, 6cqi, 88px) * var(--cv-s));
+}
+
+.cv-canvas[data-template="cove"] .co-scene {
+  justify-self: center;
+  width: min(100%, 440px);
+}
+
+.cv-canvas[data-template="cove"] .cv-intro__name {
+  grid-area: name;
+  margin-top: clamp(26px, 4cqi, 36px);
+  font-family: var(--cv-display);
+  font-size: max(22px, min(var(--co-name), calc(var(--co-textw) / (var(--cv-name-len) * 0.58))));
+  font-weight: 480;
+  line-height: 1.08;
+  letter-spacing: -0.018em;
+  overflow-wrap: anywhere;
+  animation: cv-rise 0.9s 0.1s var(--cv-ease) both;
+}
+
+.cv-canvas[data-template="cove"] .cv-intro__name[data-words="many"] {
+  font-size: max(22px, min(calc(var(--co-name) * 0.88), calc(var(--co-textw) / (var(--cv-name-len) * 0.58))));
+}
+
+.cv-canvas[data-template="cove"][data-font="sans"] .cv-intro__name {
+  font-weight: 640;
+  letter-spacing: -0.035em;
+}
+
+/* Tide line under the name */
+.cv-canvas[data-template="cove"] .cv-intro__name::after {
+  content: "";
+  display: block;
+  width: 60px;
+  height: 6px;
+  margin-top: 14px;
+  background: var(--cv-mark);
+  -webkit-mask: var(--co-tide) repeat-x left center / 12px 6px;
+  mask: var(--co-tide) repeat-x left center / 12px 6px;
+}
+
+.cv-canvas[data-template="cove"] .cv-intro__role {
+  grid-area: role;
+  margin-top: 14px;
+  font-family: var(--cv-display);
+  font-size: clamp(17px, 0.4cqi + 15.5px, 20px);
+  font-style: italic;
+  font-weight: 420;
+  line-height: 1.4;
+  color: var(--cv-accent);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  animation: cv-rise 0.9s 0.16s var(--cv-ease) both;
+}
+
+.cv-canvas[data-template="cove"][data-font="sans"] .cv-intro__role {
+  font-style: normal;
+  font-weight: 550;
+}
+
+.cv-canvas[data-template="cove"] .cv-intro__lede {
+  grid-area: lede;
+  max-width: 56ch;
+  margin-top: 16px;
+  font-size: 16.5px;
+  line-height: 1.7;
+  color: color-mix(in srgb, var(--cv-ink) 84%, var(--cv-muted));
+  animation: cv-rise 0.9s 0.22s var(--cv-ease) both;
+}
+
+.cv-canvas[data-template="cove"] .cv-intro__links {
+  grid-area: links;
+  gap: 8px;
+  margin-top: 22px;
+  animation: cv-rise 0.9s 0.28s var(--cv-ease) both;
+}
+
+/* Long handles shrink to an ellipsis inside the column instead of widening the row. */
+.cv-canvas[data-template="cove"] .cv-intro__links > li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cv-canvas[data-template="cove"] .cv-profile {
+  min-width: 0;
+  max-width: 100%;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 14px 6px 12px;
+  border: 1px solid var(--cv-rule);
+  border-radius: 999px;
+  font-family: var(--cv-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--cv-ink);
+  transition: border-color 0.2s ease, background-color 0.25s ease;
+}
+
+.cv-canvas[data-template="cove"] .cv-profile:hover {
+  border-color: var(--cv-accent);
+  background: var(--cv-surface);
+}
+
+.cv-canvas[data-template="cove"] .cv-profile .cv-link__icon {
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="cove"] .cv-profile .cv-link__text {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.cv-canvas[data-template="cove"] .cv-profile__label {
+  flex: none;
+}
+
+.cv-canvas[data-template="cove"] .cv-profile__handle {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 450;
+  color: var(--cv-faint);
+}
+
+/* Portrait: a perforated stamp pinned to the print */
+.cv-canvas[data-template="cove"] .cv-intro__art {
+  grid-area: scene;
+  z-index: 1;
+  align-self: end;
+  justify-self: end;
+  width: 90px;
+  margin: 0 max(4px, calc(50% - 216px)) -30px 0;
+  transform: rotate(4deg);
+  animation: cv-grow 0.8s 0.5s var(--cv-ease) both;
+}
+
+.cv-canvas[data-template="cove"] .cv-portrait {
+  aspect-ratio: 9 / 11;
+  padding: 7px;
+  background: radial-gradient(circle, transparent 2.6px, var(--cv-bg) 3px) -5px -5px / 10px 10px;
+  filter: drop-shadow(0 8px 10px color-mix(in srgb, var(--cv-ink) 22%, transparent));
+}
+
+.cv-canvas[data-template="cove"] .cv-portrait img {
+  outline: 1px solid color-mix(in srgb, var(--cv-ink) 12%, transparent);
+  outline-offset: -1px;
+}
+
+.cv-canvas[data-template="cove"] .cv-intro[data-photo] .cv-intro__name {
+  margin-top: clamp(44px, 6cqi, 52px);
+}
+
+/* =====================================================================
+   SECTIONS — tide-line heads, buoy numerals
+   ===================================================================== */
+.cv-canvas[data-template="cove"] .cv-sec {
+  display: grid;
+  gap: calc(clamp(22px, 3cqi, 34px) * var(--cv-s));
+  padding: calc(clamp(40px, 6cqi, 80px) * var(--cv-s)) 0;
+  scroll-margin-top: var(--cv-bar-h);
+}
+
+.cv-canvas[data-template="cove"] .cv-sec__head {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 18px;
+  padding-bottom: 16px;
+}
+
+.cv-canvas[data-template="cove"] .cv-sec__head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background: var(--cv-rule);
+  -webkit-mask: var(--co-tide) repeat-x left center / 24px 6px;
+  mask: var(--co-tide) repeat-x left center / 24px 6px;
+}
+
+.cv-canvas[data-template="cove"] .cv-sec__title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  scroll-margin-top: calc(var(--cv-bar-h) + 16px);
+}
+
+.cv-canvas[data-template="cove"] .cv-sec__num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid var(--cv-accent);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px var(--cv-bg), inset 0 0 0 4px color-mix(in srgb, var(--cv-accent) 30%, transparent);
+  font-family: var(--cv-sans);
+  font-size: 11.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="cove"] .cv-sec__label {
+  min-width: 0;
+  font-family: var(--cv-display);
+  font-size: clamp(22px, 0.8cqi + 18px, 28px);
+  font-weight: 480;
+  line-height: 1.15;
+  letter-spacing: -0.012em;
+}
+
+.cv-canvas[data-template="cove"][data-font="sans"] .cv-sec__label {
+  font-weight: 640;
+  letter-spacing: -0.03em;
+}
+
+.cv-canvas[data-template="cove"] .cv-sec__meta {
+  margin-left: auto;
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="cove"] .cv-points {
+  color: color-mix(in srgb, var(--cv-ink) 72%, var(--cv-muted));
+}
+
+.cv-canvas[data-template="cove"] .cv-points__list li::before {
+  top: calc(0.83em - 3.5px);
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--cv-accent);
+  border-radius: 50%;
+  background: none;
+  opacity: 0.85;
+}
+
+.cv-canvas[data-template="cove"] .cv-more summary {
+  font-size: 13.5px;
+}
+
+.cv-canvas[data-template="cove"] .cv-link {
+  font-family: var(--cv-sans);
+  font-size: 14px;
+  color: var(--cv-ink);
+}
+
+/* ——— Work: equal postcards — fixed cover slot, title, three-line teaser, actions on the floor ——— */
+.cv-canvas[data-template="cove"] .cv-work {
+  gap: var(--co-gap);
+}
+
+.cv-canvas[data-template="cove"] .cv-work__item {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--cv-rule);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--cv-surface) 45%, var(--cv-bg));
+  transition: border-color 0.25s ease, transform 0.4s var(--cv-ease), box-shadow 0.4s var(--cv-ease);
+}
+
+.cv-canvas[data-template="cove"] .cv-work__item:hover {
+  border-color: color-mix(in srgb, var(--cv-accent) 45%, var(--cv-rule));
+  transform: translateY(-2px);
+  box-shadow: 0 18px 30px -24px color-mix(in srgb, var(--cv-ink) 50%, transparent);
+}
+
+.cv-canvas[data-template="cove"] .cv-cover {
+  flex: none;
+  aspect-ratio: 16 / 10;
+  border-radius: 6px;
+}
+
+.cv-canvas[data-template="cove"] .cv-cover::after {
+  border-radius: inherit;
+}
+
+.cv-canvas[data-template="cove"] .cv-work__item:hover .cv-cover img {
+  transform: scale(1.03);
+}
+
+.cv-canvas[data-template="cove"] .cv-cover--fallback .cv-rule {
+  stroke: var(--cv-faint);
+}
+
+.cv-canvas[data-template="cove"] .cv-work__text {
+  flex: 1;
+  gap: 8px;
+  padding: 2px 8px 6px;
+}
+
+.cv-canvas[data-template="cove"] .cv-work__item:not(:has(.cv-cover)) .cv-work__text {
+  padding-top: 10px;
+}
+
+.cv-canvas[data-template="cove"] .cv-work__meta {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 11px;
+}
+
+.cv-canvas[data-template="cove"] .cv-work__idx {
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="cove"] .cv-work__idx::before {
+  content: "No. ";
+}
+
+.cv-canvas[data-template="cove"] .cv-work__host {
+  font-family: var(--cv-mono);
+  font-size: 12px;
+  font-weight: 450;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.cv-canvas[data-template="cove"] .cv-work__name {
+  font-family: var(--cv-display);
+  font-size: clamp(19px, 0.4cqi + 17px, 22px);
+  font-weight: 520;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+}
+
+.cv-canvas[data-template="cove"][data-font="sans"] .cv-work__name {
+  font-weight: 640;
+  letter-spacing: -0.02em;
+}
+
+.cv-canvas[data-template="cove"] .cv-work__title {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.2s ease, color 0.2s ease;
+}
+
+.cv-canvas[data-template="cove"] .cv-work__title:hover {
+  color: var(--cv-accent);
+  text-decoration-color: currentColor;
+}
+
+.cv-canvas[data-template="cove"] .cv-work__desc {
+  font-size: 15.5px;
+  line-height: 1.6;
+}
+
+.cv-canvas[data-template="cove"] .cv-work__teaser {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+/* Floor of the card: level across a row; sized so Details · Visit site · Source share one line in a 2-up column. */
+.cv-canvas[data-template="cove"] .cv-work__links {
+  gap: 2px clamp(10px, 1.4cqi, 18px);
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px dashed color-mix(in srgb, var(--cv-rule) 85%, var(--cv-faint));
+}
+
+.cv-canvas[data-template="cove"] .cv-work__links .cv-link {
+  gap: 4px;
+  min-height: 36px;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+.cv-canvas[data-template="cove"] .cv-work__links .cv-link__icon {
+  width: 14px;
+  height: 14px;
+}
+
+.cv-canvas[data-template="cove"] .cv-work__links .cv-link__arrow {
+  width: 13px;
+  height: 13px;
+}
+
+.cv-canvas[data-template="cove"] .cv-work__details {
+  color: var(--cv-accent);
+}
+
+/* ——— Timeline: a charted route with buoys ——— */
+.cv-canvas[data-template="cove"] .cv-line {
+  position: relative;
+  display: grid;
+}
+
+.cv-canvas[data-template="cove"] .cv-line::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 6px;
+  border-left: 1.5px dashed color-mix(in srgb, var(--cv-accent) 40%, var(--cv-rule));
+}
+
+.cv-canvas[data-template="cove"] .cv-line__item {
+  --co-pt: calc(18px * var(--cv-s));
+  --co-mk: 2px;
+  position: relative;
+  grid-template-areas: "when" "head" "detail";
+  gap: 8px;
+  padding: var(--co-pt) 0 calc(18px * var(--cv-s)) 32px;
+}
+
+.cv-canvas[data-template="cove"] .cv-line__item:first-child {
+  --co-pt: 4px;
+}
+
+.cv-canvas[data-template="cove"] .cv-line__item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: calc(var(--co-pt) + var(--co-mk));
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--cv-accent);
+  border-radius: 50%;
+  background: var(--cv-bg);
+  box-shadow: 0 0 0 4px var(--cv-bg);
+}
+
+.cv-canvas[data-template="cove"] .cv-line__item:first-child::before {
+  border-color: var(--cv-mark);
+  background: var(--cv-mark);
+}
+
+.cv-canvas[data-template="cove"] .cv-line__item + .cv-line__item::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 32px;
+  right: 0;
+  border-top: 1px solid color-mix(in srgb, var(--cv-rule) 70%, transparent);
+}
+
+.cv-canvas[data-template="cove"] .cv-line__when {
+  grid-area: when;
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="cove"] .cv-line__head {
+  grid-area: head;
+}
+
+.cv-canvas[data-template="cove"] .cv-line__detail {
+  grid-area: detail;
+  gap: 12px;
+}
+
+.cv-canvas[data-template="cove"] .cv-line__title {
+  font-family: var(--cv-display);
+  font-size: 19px;
+  font-weight: 520;
+  line-height: 1.3;
+}
+
+.cv-canvas[data-template="cove"][data-font="sans"] .cv-line__title {
+  font-weight: 640;
+  letter-spacing: -0.015em;
+}
+
+.cv-canvas[data-template="cove"] .cv-line__org {
+  font-family: var(--cv-sans);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.cv-canvas[data-template="cove"] .cv-line__extra {
+  font-size: 15px;
+}
+
+.cv-canvas[data-template="cove"] .cv-tags {
+  gap: 6px;
+}
+
+.cv-canvas[data-template="cove"] .cv-tags li {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-family: var(--cv-sans);
+  font-size: 12.5px;
+}
+
+/* ——— Skills: pebbles ——— */
+.cv-canvas[data-template="cove"] .cv-skills {
+  gap: calc(26px * var(--cv-s)) 40px;
+}
+
+.cv-canvas[data-template="cove"] .cv-skills__group {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.cv-canvas[data-template="cove"] .cv-skills__domain {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="cove"] .cv-skills__domain::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 6px;
+  background: var(--cv-mark);
+  -webkit-mask: var(--co-tide) repeat-x left center / 12px 6px;
+  mask: var(--co-tide) repeat-x left center / 12px 6px;
+}
+
+.cv-canvas[data-template="cove"] .cv-skills__list {
+  gap: 7px;
+}
+
+.cv-canvas[data-template="cove"] .cv-skills__list li {
+  padding: 4px 13px;
+  border: 1px solid color-mix(in srgb, var(--cv-rule) 80%, transparent);
+  border-radius: 999px;
+  background: var(--cv-surface);
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--cv-ink);
+}
+
+/* ——— Recognition ——— */
+.cv-canvas[data-template="cove"] .cv-recog__title {
+  padding-bottom: 6px;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="cove"] .cv-ledger__item {
+  padding: calc(14px * var(--cv-s)) 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--cv-rule) 70%, transparent);
+}
+
+.cv-canvas[data-template="cove"] .cv-ledger__item:last-child {
+  border-bottom: 0;
+}
+
+.cv-canvas[data-template="cove"] .cv-ledger__name {
+  font-family: var(--cv-display);
+  font-size: 17px;
+  font-weight: 540;
+  line-height: 1.35;
+}
+
+.cv-canvas[data-template="cove"] .cv-ledger__leader {
+  align-self: flex-end;
+  min-width: 20px;
+  margin-bottom: 0.45em;
+  border-bottom: 1.5px dotted color-mix(in srgb, var(--cv-faint) 70%, transparent);
+}
+
+.cv-canvas[data-template="cove"] .cv-ledger__when {
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="cove"] .cv-ledger__desc {
+  font-size: 15px;
+}
+
+.cv-canvas[data-template="cove"] .cv-thumb {
+  border-radius: 6px;
+}
+
+.cv-canvas[data-template="cove"] .cv-thumb img {
+  border-radius: 3px;
+}
+
+/* ——— Breakpoints (template width) ——— */
+@container cv (min-width: 560px) {
+  .cv-canvas[data-template="cove"] .co-scene {
+    width: min(100%, 520px);
+  }
+
+  .cv-canvas[data-template="cove"] .cv-intro__art {
+    margin-right: max(4px, calc(50% - 256px));
+  }
+}
+
+@container cv (min-width: 720px) {
+  .cv-canvas[data-template="cove"] .cv-intro {
+    --co-textw: calc(var(--cv-measure) * 0.52);
+    --co-name: clamp(34px, 2.4cqi + 16px, 48px);
+    /* Print column caps at ~376px (≈460px tall) so the first section shows on a 720px-tall screen. */
+    grid-template-columns: minmax(0, 1fr) minmax(232px, min(376px, 42%));
+    grid-template-rows: 1fr auto auto auto auto 1fr;
+    grid-template-areas:
+      ".     scene"
+      "name  scene"
+      "role  scene"
+      "lede  scene"
+      "links scene"
+      ".     scene";
+    column-gap: clamp(36px, 5.5cqi, 80px);
+    padding: calc(clamp(20px, 2.4cqi, 36px) * var(--cv-s)) 0 calc(14px * var(--cv-s));
+  }
+
+  .cv-canvas[data-template="cove"] .co-scene {
+    align-self: start;
+    justify-self: stretch;
+    width: 100%;
+  }
+
+  .cv-canvas[data-template="cove"] .cv-stream > .cv-sec:first-child {
+    padding-top: calc(clamp(24px, 2.6cqi, 36px) * var(--cv-s));
+  }
+
+  .cv-canvas[data-template="cove"] .co-scene__window {
+    aspect-ratio: 4 / 5;
+  }
+
+  .cv-canvas[data-template="cove"] .cv-intro__name,
+  .cv-canvas[data-template="cove"] .cv-intro[data-photo] .cv-intro__name {
+    margin-top: 0;
+  }
+
+  /* Pinned to the print's lower-left: % margins resolve against the column width (= print width).
+     Print height = (width − 16px mat) × 5/4 + 16px; the 130px stamp overhangs the base by 22px. */
+  .cv-canvas[data-template="cove"] .cv-intro__art {
+    align-self: start;
+    justify-self: start;
+    width: 100px;
+    margin: calc((100% - 16px) * 1.25 - 92px) 0 0 -28px;
+    transform: rotate(-5deg);
+  }
+
+  .cv-canvas[data-template="cove"] .cv-portrait {
+    aspect-ratio: 10 / 13;
+  }
+
+  /* Equal cards: every row the same height, the odd last card keeps its column. */
+  .cv-canvas[data-template="cove"] .cv-work[data-count="many"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+  }
+
+  /* Two lines max so one long title can't stretch every row; the full title lives on Details. */
+  .cv-canvas[data-template="cove"] .cv-work[data-count="many"] .cv-work__name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .cv-canvas[data-template="cove"] .cv-work[data-count="many"] .cv-work__title:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* A single project reads as one wide postcard: cover beside text. */
+  .cv-canvas[data-template="cove"] .cv-work[data-count="one"] .cv-work__item:has(.cv-cover) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 28px;
+  }
+
+  .cv-canvas[data-template="cove"] .cv-work[data-count="one"] .cv-cover {
+    align-self: center;
+  }
+
+  .cv-canvas[data-template="cove"] .cv-work[data-count="one"] .cv-work__item:has(.cv-cover) .cv-work__text {
+    justify-content: center;
+    padding-block: 8px;
+  }
+
+  .cv-canvas[data-template="cove"] .cv-work[data-count="one"] .cv-work__links {
+    margin-top: 6px;
+  }
+
+  .cv-canvas[data-template="cove"] .cv-line__item {
+    --co-mk: 6px;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    grid-template-areas: "when head" ". detail";
+    column-gap: var(--co-gap);
+  }
+
+  .cv-canvas[data-template="cove"] .cv-line__item:not(:has(.cv-line__when)) {
+    grid-template-areas: ". head" ". detail";
+  }
+
+  .cv-canvas[data-template="cove"] .cv-line__when {
+    padding-top: 4px;
+  }
+
+  .cv-canvas[data-template="cove"] .cv-skills:has(.cv-skills__group + .cv-skills__group) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cv-canvas[data-template="cove"] .cv-recog[data-groups="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container cv (min-width: 1100px) {
+  .cv-canvas[data-template="cove"] .cv-skills:has(.cv-skills__group + .cv-skills__group + .cv-skills__group) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* =====================================================================
+   CHROME — masthead and footer (SiteChrome markup)
+   ===================================================================== */
+.cv-canvas[data-template="cove"] .sc-bar.cv-bar {
+  background: var(--cv-bg);
+  border-bottom: 1px solid var(--cv-rule);
+}
+
+.cv-canvas[data-template="cove"] .sc-burger__icon > span {
+  height: 1.75px;
+  border-radius: 2px;
+}
+
+.cv-canvas[data-template="cove"] .sc-bar:not([data-open]) .sc-burger__icon > span:last-child {
+  width: 65%;
+}
+
+.cv-canvas[data-template="cove"] .sc-brand__mark {
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid var(--cv-accent);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2.5px var(--cv-bg), inset 0 0 0 3.5px color-mix(in srgb, var(--cv-accent) 35%, transparent);
+  font-family: var(--cv-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="cove"] .sc-brand:hover .sc-brand__mark {
+  transform: rotate(-8deg);
+}
+
+.cv-canvas[data-template="cove"] .sc-brand__name {
+  font-family: var(--cv-display);
+  font-size: 16px;
+  font-weight: 560;
+  letter-spacing: -0.005em;
+}
+
+.cv-canvas[data-template="cove"] .sc-brand__now {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="cove"] .sc-nav__link {
+  font-weight: 520;
+}
+
+.cv-canvas[data-template="cove"] .sc-nav__num {
+  font-family: var(--cv-sans);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.cv-canvas[data-template="cove"] .sc-theme__track {
+  width: 48px;
+  border-color: var(--cv-rule);
+  background: var(--cv-surface);
+}
+
+.cv-canvas[data-template="cove"] .sc-theme__thumb {
+  background: var(--cv-accent);
+  color: var(--cv-on-ink);
+}
+
+.cv-canvas[data-template="cove"] .sc-theme[aria-pressed="true"] .sc-theme__thumb {
+  transform: translateX(22px);
+}
+
+@container cv (width > 820px) {
+  .cv-canvas[data-template="cove"] .sc-nav__link::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 1px;
+    height: 5px;
+    background: var(--cv-mark);
+    -webkit-mask: var(--co-tide) repeat-x left center / 10px 5px;
+    mask: var(--co-tide) repeat-x left center / 10px 5px;
+    opacity: 0;
+    transform: scaleX(0.4);
+    transition: opacity 0.25s ease, transform 0.4s var(--cv-ease);
+  }
+
+  .cv-canvas[data-template="cove"] .sc-nav__link:hover::after,
+  .cv-canvas[data-template="cove"] .sc-nav__link[aria-current]::after {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@container cv (width > 820px) {
+  .cv-canvas[data-template="cove"] .sc-nav__num {
+    display: none;
+  }
+}
+
+@container cv (820px < width < 1180px) {
+  .cv-canvas[data-template="cove"] .sc-nav__link {
+    padding-inline: 9px;
+  }
+
+  .cv-canvas[data-template="cove"] .sc-nav__link::after {
+    left: 9px;
+    right: 9px;
+  }
+}
+
+@container cv (width <= 820px) {
+  .cv-canvas[data-template="cove"] .sc-bar.cv-bar[data-open] {
+    background: var(--cv-bg);
+  }
+
+  .cv-canvas[data-template="cove"] .sc-bar[data-menu] .sc-nav {
+    padding-top: 2px;
+    box-shadow: 0 30px 40px -30px color-mix(in srgb, var(--cv-ink) 45%, transparent);
+  }
+
+  .cv-canvas[data-template="cove"] .sc-bar[data-menu] .sc-nav__link {
+    align-items: center;
+    padding-block: 13px;
+    border-bottom: 1px solid var(--cv-rule);
+    font-family: var(--cv-display);
+    font-size: clamp(20px, 2cqi + 15px, 24px);
+    font-weight: 480;
+    letter-spacing: -0.01em;
+    color: var(--cv-ink);
+  }
+
+  .cv-canvas[data-template="cove"] .sc-bar[data-menu] .sc-nav__num {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border: 1px solid color-mix(in srgb, var(--cv-accent) 55%, transparent);
+    border-radius: 50%;
+    font-size: 10.5px;
+    color: var(--cv-accent);
+  }
+
+  .cv-canvas[data-template="cove"] .sc-bar[data-menu] .sc-nav__label {
+    transition: transform 0.35s var(--cv-ease), color 0.2s ease;
+  }
+
+  .cv-canvas[data-template="cove"] .sc-bar[data-menu] .sc-nav__link:hover .sc-nav__label {
+    transform: translateX(5px);
+  }
+
+  .cv-canvas[data-template="cove"] .sc-bar[data-menu] .sc-nav__link[aria-current] {
+    color: var(--cv-accent);
+  }
+
+  .cv-canvas[data-template="cove"] .sc-bar[data-menu] .sc-nav__link[aria-current] .sc-nav__num {
+    border-color: var(--cv-accent);
+    background: var(--cv-accent);
+    color: var(--cv-on-ink);
+  }
+
+  .cv-canvas[data-template="cove"] .sc-bar[data-menu] .sc-nav__link[aria-current]::after {
+    content: "";
+    flex: none;
+    width: 24px;
+    height: 6px;
+    margin-left: auto;
+    background: var(--cv-mark);
+    -webkit-mask: var(--co-tide) repeat-x left center / 12px 6px;
+    mask: var(--co-tide) repeat-x left center / 12px 6px;
+  }
+
+  .cv-canvas[data-template="cove"] .sc-bar[data-short] .sc-nav__link {
+    padding-block: 8px;
+    font-size: 17px;
+  }
+
+  .cv-canvas[data-template="cove"] .sc-bar[data-short] .sc-nav__num {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* Footer */
+.cv-canvas[data-template="cove"] footer.sc-foot.cv-foot {
+  position: relative;
+  gap: calc(clamp(28px, 4cqi, 48px) * var(--cv-s));
+  padding: calc(clamp(44px, 6cqi, 80px) * var(--cv-s)) 0 calc(28px * var(--cv-s));
+  border-top: 0;
+}
+
+.cv-canvas[data-template="cove"] footer.sc-foot.cv-foot:not([data-links]) {
+  padding-top: calc(28px * var(--cv-s));
+}
+
+.cv-canvas[data-template="cove"] footer.sc-foot.cv-foot::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background: var(--cv-rule);
+  -webkit-mask: var(--co-tide) repeat-x left center / 32px 8px;
+  mask: var(--co-tide) repeat-x left center / 32px 8px;
+}
+
+.cv-canvas[data-template="cove"] .sc-foot__contact {
+  gap: calc(clamp(16px, 2.4cqi, 26px) * var(--cv-s));
+}
+
+.cv-canvas[data-template="cove"] .sc-foot__title {
+  font-family: var(--cv-display);
+  font-size: clamp(26px, 1.4cqi + 20px, 36px);
+  font-weight: 480;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.cv-canvas[data-template="cove"][data-font="sans"] .sc-foot__title {
+  font-weight: 640;
+  letter-spacing: -0.03em;
+}
+
+.cv-canvas[data-template="cove"] .sc-foot__links {
+  gap: 10px;
+}
+
+.cv-canvas[data-template="cove"] .sc-foot__link {
+  min-height: 64px;
+  padding: 12px 16px;
+  border: 1px solid var(--cv-rule);
+  border-radius: 12px;
+  transition: border-color 0.2s ease, background-color 0.25s ease;
+}
+
+.cv-canvas[data-template="cove"] .sc-foot__link:is(:hover, :focus-visible) {
+  border-color: var(--cv-accent);
+  background: var(--cv-surface);
+}
+
+.cv-canvas[data-template="cove"] .sc-foot__icon {
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="cove"] .sc-foot__label {
+  font-family: var(--cv-display);
+  font-size: 17px;
+  font-weight: 560;
+  line-height: 1.3;
+}
+
+.cv-canvas[data-template="cove"] .sc-foot__href {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.cv-canvas[data-template="cove"] .sc-foot__arrow {
+  width: 18px;
+  height: 18px;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="cove"] .sc-foot__mark {
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--cv-accent);
+  border-radius: 50%;
+  font-family: var(--cv-display);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="cove"] .sc-foot__name {
+  font-family: var(--cv-display);
+  font-size: 15px;
+  font-weight: 540;
+}
+
+.cv-canvas[data-template="cove"] .sc-foot__top {
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+@container cv (width > 640px) {
+  .cv-canvas[data-template="cove"] .sc-foot__links {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+}

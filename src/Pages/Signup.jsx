@@ -111,8 +111,8 @@ const Signup = () => {
 
   return (
     <AuthLayout
-      title={<>Start your <Accent>résumé.</Accent></>}
-      subtitle="Create an account to build, tailor and check it in one place."
+      title={<>Your résumé and <Accent>portfolio.</Accent></>}
+      subtitle="Create an account to build both from one set of details."
       aside={<Showcase />}
       footer={
         <AuthSwitch prompt="Already have an account?" to="/login" state={carryState(next)}>

@@ -1,0 +1,220 @@
+/* Design controls shared by every template: palette, typography and spacing.
+   Canvas.jsx resolves "default" palette/font to concrete values, so these never compete with template defaults.
+   Text tokens (ink, muted, faint, accent) stay ≥4.5:1 on --cv-bg and --cv-surface in light and dark.
+   --cv-mark is decorative only and may be brighter than text contrast allows. */
+
+/* ——— Palettes (oxblood is the base in Canvas.css, mono lives in templates/relay.css) ——— */
+.cv-canvas[data-palette="forest"] {
+  --cv-bg: #f6f3ea;
+  --cv-surface: #ece8da;
+  --cv-ink: #15211b;
+  --cv-muted: #414f47;
+  --cv-faint: #55635a;
+  --cv-rule: #d8d2c0;
+  --cv-accent: #1b5539;
+  --cv-mark: #2f7a52;
+  --cv-on-ink: #f6f3ea;
+}
+
+.cv-canvas[data-palette="forest"][data-theme="dark"] {
+  --cv-bg: #0f1612;
+  --cv-surface: #16201a;
+  --cv-ink: #ebe6d6;
+  --cv-muted: #b8bfae;
+  --cv-faint: #9ba491;
+  --cv-rule: #27342c;
+  --cv-accent: #9ccfac;
+  --cv-mark: #6fbf8b;
+  --cv-on-ink: #0f1612;
+}
+
+.cv-canvas[data-palette="graphite"] {
+  --cv-bg: #f3f3f1;
+  --cv-surface: #e8e8e5;
+  --cv-ink: #16171a;
+  --cv-muted: #44464b;
+  --cv-faint: #595c62;
+  --cv-rule: #d5d5d1;
+  --cv-accent: #8a4f00;
+  --cv-mark: #e89a24;
+  --cv-on-ink: #f3f3f1;
+}
+
+.cv-canvas[data-palette="graphite"][data-theme="dark"] {
+  --cv-bg: #101113;
+  --cv-surface: #181a1d;
+  --cv-ink: #ecece8;
+  --cv-muted: #b2b4b8;
+  --cv-faint: #96999e;
+  --cv-rule: #2a2d31;
+  --cv-accent: #f2ae4a;
+  --cv-mark: #f2a43a;
+  --cv-on-ink: #101113;
+}
+
+.cv-canvas[data-palette="midnight"] {
+  --cv-bg: #eff1f7;
+  --cv-surface: #e3e6f0;
+  --cv-ink: #121833;
+  --cv-muted: #3d4462;
+  --cv-faint: #525a78;
+  --cv-rule: #d3d7e6;
+  --cv-accent: #3442a0;
+  --cv-mark: #6575e0;
+  --cv-on-ink: #eff1f7;
+}
+
+.cv-canvas[data-palette="midnight"][data-theme="dark"] {
+  --cv-bg: #0c1124;
+  --cv-surface: #141a32;
+  --cv-ink: #e6e9f5;
+  --cv-muted: #b4bad2;
+  --cv-faint: #979eba;
+  --cv-rule: #242b48;
+  --cv-accent: #aab6ff;
+  --cv-mark: #8193f5;
+  --cv-on-ink: #0c1124;
+}
+
+.cv-canvas[data-palette="clay"] {
+  --cv-bg: #f3e9db;
+  --cv-surface: #e9dcc8;
+  --cv-ink: #241912;
+  --cv-muted: #523f31;
+  --cv-faint: #645040;
+  --cv-rule: #dbc9b0;
+  --cv-accent: #983818;
+  --cv-mark: #d0643a;
+  --cv-on-ink: #f3e9db;
+}
+
+.cv-canvas[data-palette="clay"][data-theme="dark"] {
+  --cv-bg: #19120d;
+  --cv-surface: #231912;
+  --cv-ink: #f1e6d8;
+  --cv-muted: #cab9a6;
+  --cv-faint: #ac9987;
+  --cv-rule: #3a2b20;
+  --cv-accent: #f0a17c;
+  --cv-mark: #e07a50;
+  --cv-on-ink: #19120d;
+}
+
+.cv-canvas[data-palette="plum"] {
+  --cv-bg: #f5f3f6;
+  --cv-surface: #ebe7ee;
+  --cv-ink: #221a24;
+  --cv-muted: #4f4552;
+  --cv-faint: #645a67;
+  --cv-rule: #dbd5de;
+  --cv-accent: #682a5c;
+  --cv-mark: #a0578f;
+  --cv-on-ink: #f5f3f6;
+}
+
+.cv-canvas[data-palette="plum"][data-theme="dark"] {
+  --cv-bg: #141016;
+  --cv-surface: #1d1720;
+  --cv-ink: #ede6ef;
+  --cv-muted: #c0b4c4;
+  --cv-faint: #a194a6;
+  --cv-rule: #30273a;
+  --cv-accent: #dcaad2;
+  --cv-mark: #c27cb6;
+  --cv-on-ink: #141016;
+}
+
+.cv-canvas[data-palette="ocean"] {
+  --cv-bg: #f5f8fa;
+  --cv-surface: #e7eef3;
+  --cv-ink: #0f1d26;
+  --cv-muted: #3a4b56;
+  --cv-faint: #4f606c;
+  --cv-rule: #d3dee6;
+  --cv-accent: #0c4f8a;
+  --cv-mark: #2f86c8;
+  --cv-on-ink: #f5f8fa;
+}
+
+.cv-canvas[data-palette="ocean"][data-theme="dark"] {
+  --cv-bg: #0a131b;
+  --cv-surface: #111c26;
+  --cv-ink: #e3edf4;
+  --cv-muted: #a9bccb;
+  --cv-faint: #8ba1b2;
+  --cv-rule: #1d2d3a;
+  --cv-accent: #74c2f2;
+  --cv-mark: #3ba2e2;
+  --cv-on-ink: #0a131b;
+}
+
+.cv-canvas[data-palette="rose"] {
+  --cv-bg: #fbf3f3;
+  --cv-surface: #f3e5e7;
+  --cv-ink: #2a1a1e;
+  --cv-muted: #574349;
+  --cv-faint: #6b575e;
+  --cv-rule: #ead7da;
+  --cv-accent: #a1164e;
+  --cv-mark: #e0507f;
+  --cv-on-ink: #fbf3f3;
+}
+
+.cv-canvas[data-palette="rose"][data-theme="dark"] {
+  --cv-bg: #1a1013;
+  --cv-surface: #24161a;
+  --cv-ink: #f4e6e9;
+  --cv-muted: #cfb5bc;
+  --cv-faint: #b1969d;
+  --cv-rule: #3a242a;
+  --cv-accent: #ff9dbf;
+  --cv-mark: #f06a96;
+  --cv-on-ink: #1a1013;
+}
+
+.cv-canvas[data-palette="honey"] {
+  --cv-bg: #faf6e8;
+  --cv-surface: #f1ead3;
+  --cv-ink: #221f12;
+  --cv-muted: #4b4633;
+  --cv-faint: #5f5943;
+  --cv-rule: #e1d8ba;
+  --cv-accent: #5a520e;
+  --cv-mark: #c9a227;
+  --cv-on-ink: #faf6e8;
+}
+
+.cv-canvas[data-palette="honey"][data-theme="dark"] {
+  --cv-bg: #14130b;
+  --cv-surface: #1d1b10;
+  --cv-ink: #f0ead2;
+  --cv-muted: #c5bd9f;
+  --cv-faint: #a69f81;
+  --cv-rule: #302d1c;
+  --cv-accent: #e3c75c;
+  --cv-mark: #d4b03a;
+  --cv-on-ink: #14130b;
+}
+
+/* ——— Typography ——— */
+.cv-canvas[data-font="serif"] {
+  --cv-text: var(--cv-serif);
+  --cv-display: var(--cv-serif);
+  font-feature-settings: "kern", "liga";
+}
+
+.cv-canvas[data-font="sans"] {
+  --cv-text: var(--cv-sans);
+  --cv-display: var(--cv-sans);
+  font-feature-settings: "ss01";
+}
+
+/* ——— Rhythm ——— */
+.cv-canvas[data-spacing="compact"] {
+  --cv-s: 0.7;
+  line-height: 1.55;
+}
+
+.cv-canvas[data-spacing="airy"] {
+  --cv-s: 1.35;
+}

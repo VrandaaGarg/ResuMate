@@ -1,0 +1,556 @@
+/* =====================================================================
+   AXIS — drafting table. Graph-paper ground, a pinned identity column with a
+   pixel mark drawn from the name, and a ruled work stream in Geist Mono detail.
+   ===================================================================== */
+
+.cv-canvas[data-template="axis"] {
+  --cv-gutter: clamp(16px, 4cqi, 48px);
+  --ax-dash: color-mix(in srgb, var(--cv-ink) 16%, transparent);
+  /* One image tile: tiled gradients re-rasterize on every scroll. Mid-gray reads the same on light and dark. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M31 0h1v32H0v-1h31z' fill='%23808080' fill-opacity='.11'/%3E%3C/svg%3E");
+  background-size: 32px 32px;
+}
+
+/* Mono labels */
+.cv-canvas[data-template="axis"] :is(.cv-intro__role, .cv-sec__title, .cv-sec__meta, .cv-skills__domain, .cv-recog__title, .cv-line__when, .cv-ledger__when) {
+  font-family: var(--cv-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Registration ticks in amber at two corners */
+.cv-canvas[data-template="axis"] :is(.cv-intro, .cv-cover)::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  background:
+    linear-gradient(var(--cv-mark), var(--cv-mark)) left top / 16px 2px no-repeat,
+    linear-gradient(var(--cv-mark), var(--cv-mark)) left top / 2px 16px no-repeat,
+    linear-gradient(var(--cv-mark), var(--cv-mark)) right bottom / 16px 2px no-repeat,
+    linear-gradient(var(--cv-mark), var(--cv-mark)) right bottom / 2px 16px no-repeat;
+  pointer-events: none;
+}
+
+.cv-canvas[data-template="axis"] .cv-body {
+  display: grid;
+  gap: calc(8px * var(--cv-s));
+  padding-top: calc(clamp(20px, 3cqi, 36px) * var(--cv-s));
+}
+
+/* ——— Identity column ——— */
+.cv-canvas[data-template="axis"] .cv-intro {
+  position: relative;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "art name" "role role" "lede lede" "links links";
+  align-items: end;
+  column-gap: 18px;
+  padding: clamp(20px, 3cqi, 28px);
+  border: 1px solid var(--cv-rule);
+  background: var(--cv-surface);
+  animation: cv-fade 0.6s ease both;
+}
+
+.cv-canvas[data-template="axis"] .cv-intro:not([data-art]) {
+  grid-template-areas: "name name" "role role" "lede lede" "links links";
+}
+
+.cv-canvas[data-template="axis"] .cv-intro__art {
+  position: relative;
+  grid-area: art;
+  align-self: start;
+}
+
+.cv-canvas .cv-pixel {
+  width: clamp(60px, 6cqi + 36px, 76px);
+  height: auto;
+}
+
+.cv-canvas .cv-pixel rect {
+  fill: var(--cv-ink);
+  animation: cv-fade 0.5s ease both;
+}
+
+.cv-canvas .cv-pixel rect:nth-of-type(3n) {
+  animation-delay: 0.12s;
+}
+
+.cv-canvas .cv-pixel rect:nth-of-type(3n + 1) {
+  animation-delay: 0.24s;
+}
+
+.cv-canvas .cv-pixel .is-hot {
+  fill: var(--cv-mark);
+}
+
+.cv-canvas .cv-pixel__frame {
+  fill: none;
+  stroke: var(--cv-faint);
+  stroke-width: 1.5;
+}
+
+/* Portrait: chamfered plate over an amber hatch */
+.cv-canvas[data-template="axis"] .cv-intro[data-photo] .cv-intro__art::before {
+  content: "";
+  position: absolute;
+  inset: 7px -7px -7px 7px;
+  background: repeating-linear-gradient(-45deg, var(--cv-mark) 0 1.5px, transparent 1.5px 6px);
+}
+
+.cv-canvas[data-template="axis"] .cv-portrait {
+  width: clamp(84px, 8cqi + 48px, 112px);
+  aspect-ratio: 1;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+.cv-canvas[data-template="axis"] .cv-intro__name {
+  grid-area: name;
+  font-family: var(--cv-display);
+  font-size: clamp(30px, 3cqi + 18px, 44px);
+  font-weight: 660;
+  line-height: 1;
+  letter-spacing: -0.042em;
+}
+
+.cv-canvas[data-template="axis"][data-font="serif"] .cv-intro__name {
+  font-weight: 450;
+  letter-spacing: -0.02em;
+}
+
+.cv-canvas[data-template="axis"] .cv-intro__role {
+  grid-area: role;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 18px;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="axis"] .cv-intro__role::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--cv-mark);
+}
+
+.cv-canvas[data-template="axis"] .cv-intro__lede {
+  grid-area: lede;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--ax-dash);
+  font-size: 15.5px;
+  line-height: 1.62;
+  color: var(--cv-muted);
+}
+
+.cv-canvas[data-template="axis"] .cv-intro__links {
+  grid-area: links;
+  flex-direction: column;
+  margin-top: 18px;
+}
+
+.cv-canvas[data-template="axis"] .cv-profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  border-top: 1px dashed var(--ax-dash);
+  font-family: var(--cv-mono);
+  font-size: 13px;
+  transition: color 0.2s ease;
+}
+
+.cv-canvas[data-template="axis"] .cv-profile .cv-link__text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.cv-canvas[data-template="axis"] .cv-profile__label {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="axis"] .cv-profile__handle {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cv-canvas[data-template="axis"] .cv-profile:hover {
+  color: var(--cv-accent);
+}
+
+/* ——— Stream sections ——— */
+.cv-canvas[data-template="axis"] .cv-sec {
+  display: grid;
+  gap: calc(24px * var(--cv-s));
+  padding-top: calc(clamp(40px, 5cqi, 64px) * var(--cv-s));
+}
+
+.cv-canvas[data-template="axis"] .cv-stream {
+  padding-bottom: calc(clamp(56px, 7cqi, 96px) * var(--cv-s));
+}
+
+.cv-canvas[data-template="axis"] .cv-sec__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cv-canvas[data-template="axis"] .cv-sec__head::after {
+  content: "";
+  order: 1;
+  flex: 1;
+  height: 1px;
+  background: var(--cv-ink);
+}
+
+.cv-canvas[data-template="axis"] .cv-sec__title {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.cv-canvas[data-template="axis"] .cv-sec__num {
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="axis"] .cv-sec__num::after {
+  content: " /";
+  content: " /" / "";
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="axis"] .cv-sec__meta {
+  order: 2;
+  flex: none;
+  color: var(--cv-faint);
+}
+
+/* ——— Work: ruled spec rows ——— */
+.cv-canvas[data-template="axis"] .cv-work__item {
+  display: grid;
+  /* Explicit track: WebKit can keep a stale implicit "auto" width after the container narrows. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: calc(26px * var(--cv-s)) 0;
+  border-top: 1px dashed var(--ax-dash);
+}
+
+.cv-canvas[data-template="axis"] .cv-work__item:first-child {
+  padding-top: 4px;
+  border-top: 0;
+}
+
+.cv-canvas[data-template="axis"] .cv-work__item:last-child {
+  padding-bottom: 0;
+}
+
+.cv-canvas[data-template="axis"] .cv-work__text {
+  gap: 10px;
+}
+
+.cv-canvas[data-template="axis"] .cv-work__idx {
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="axis"] .cv-work__idx::before {
+  content: "#";
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="axis"] .cv-work__name {
+  font-family: var(--cv-display);
+  font-size: clamp(20px, 0.8cqi + 16px, 24px);
+  font-weight: 640;
+  line-height: 1.2;
+  letter-spacing: -0.028em;
+}
+
+.cv-canvas[data-template="axis"] .cv-work__desc {
+  font-size: 16px;
+}
+
+.cv-canvas[data-template="axis"] .cv-points__list li::before {
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  background: var(--cv-mark);
+  opacity: 1;
+}
+
+.cv-canvas[data-template="axis"] .cv-work__links {
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.cv-canvas[data-template="axis"] .cv-work__links .cv-link {
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--cv-rule);
+  background: var(--cv-bg);
+  font-family: var(--cv-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: border-color 0.2s ease;
+}
+
+.cv-canvas[data-template="axis"] .cv-work__links .cv-link:hover {
+  border-color: var(--cv-mark);
+}
+
+.cv-canvas[data-template="axis"] .cv-work__links .cv-link:hover .cv-link__text {
+  text-decoration: none;
+}
+
+.cv-canvas[data-template="axis"] .cv-cover {
+  align-self: start;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+  aspect-ratio: 16 / 9;
+}
+
+.cv-canvas[data-template="axis"] .cv-cover img {
+  position: relative;
+}
+
+.cv-canvas[data-template="axis"] .cv-more summary {
+  font-family: var(--cv-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.cv-canvas[data-template="axis"] .cv-more__plus {
+  border-radius: 0;
+}
+
+/* ——— Timeline: an axis with square nodes ——— */
+.cv-canvas[data-template="axis"] .cv-line {
+  position: relative;
+  padding-left: 26px;
+}
+
+.cv-canvas[data-template="axis"] .cv-line::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 4px;
+  width: 1px;
+  background: var(--cv-rule);
+}
+
+.cv-canvas[data-template="axis"] .cv-line__item {
+  position: relative;
+  grid-template-areas: "when" "head" "detail";
+  gap: 8px;
+  padding-bottom: calc(32px * var(--cv-s));
+}
+
+.cv-canvas[data-template="axis"] .cv-line__item:last-child {
+  padding-bottom: 0;
+}
+
+.cv-canvas[data-template="axis"] .cv-line__item::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: -26px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--cv-mark);
+  background: var(--cv-bg);
+}
+
+.cv-canvas[data-template="axis"] .cv-line__item:first-child::before {
+  background: var(--cv-mark);
+}
+
+.cv-canvas[data-template="axis"] .cv-line__when {
+  grid-area: when;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="axis"] .cv-line__head {
+  grid-area: head;
+}
+
+.cv-canvas[data-template="axis"] .cv-line__detail {
+  grid-area: detail;
+}
+
+.cv-canvas[data-template="axis"] .cv-line__title {
+  font-family: var(--cv-display);
+  font-size: 19px;
+  font-weight: 640;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.cv-canvas[data-template="axis"] .cv-tags li,
+.cv-canvas[data-template="axis"] .cv-skills__list li {
+  padding: 3px 9px;
+  border: 1px solid var(--cv-rule);
+  background: var(--cv-bg);
+  font-family: var(--cv-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--cv-ink);
+}
+
+/* ——— Skills: labelled rows of mono chips ——— */
+.cv-canvas[data-template="axis"] .cv-skills__group {
+  display: grid;
+  gap: 10px 24px;
+  padding: calc(16px * var(--cv-s)) 0;
+  border-top: 1px dashed var(--ax-dash);
+}
+
+.cv-canvas[data-template="axis"] .cv-skills__group:first-child {
+  padding-top: 4px;
+  border-top: 0;
+}
+
+.cv-canvas[data-template="axis"] .cv-skills__domain {
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="axis"] .cv-skills__list {
+  gap: 6px;
+}
+
+/* ——— Recognition ——— */
+.cv-canvas[data-template="axis"] .cv-recog__title {
+  padding-bottom: 10px;
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="axis"] .cv-ledger__item {
+  padding: calc(14px * var(--cv-s)) 0;
+  border-top: 1px dashed var(--ax-dash);
+}
+
+.cv-canvas[data-template="axis"] .cv-ledger__when {
+  color: var(--cv-accent);
+}
+
+/* ——— Breakpoints (template width) ——— */
+@container cv (min-width: 640px) {
+  .cv-canvas[data-template="axis"] .cv-work__item {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    column-gap: 20px;
+  }
+
+  .cv-canvas[data-template="axis"] .cv-work__text {
+    display: contents;
+  }
+
+  .cv-canvas[data-template="axis"] .cv-work__item > *,
+  .cv-canvas[data-template="axis"] .cv-work__text > * {
+    grid-column: 2;
+  }
+
+  .cv-canvas[data-template="axis"] .cv-work__text > .cv-work__meta {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    min-width: 0;
+    padding-top: 4px;
+  }
+
+  .cv-canvas[data-template="axis"] .cv-work__host {
+    font-size: 11px;
+  }
+
+  .cv-canvas[data-template="axis"] .cv-work__item:has(.cv-cover) .cv-work__name {
+    margin-top: 4px;
+  }
+
+  .cv-canvas[data-template="axis"] .cv-work__idx {
+    font-size: 15px;
+  }
+
+  .cv-canvas[data-template="axis"] .cv-line__item {
+    grid-template-columns: 8rem minmax(0, 1fr);
+    grid-template-areas: "when head" "when detail";
+    column-gap: 20px;
+  }
+
+  .cv-canvas[data-template="axis"] .cv-line__item:not(:has(.cv-line__when)) {
+    grid-template-areas: ". head" ". detail";
+  }
+
+  .cv-canvas[data-template="axis"] .cv-line__when {
+    padding-top: 3px;
+  }
+
+  .cv-canvas[data-template="axis"] .cv-skills__group {
+    grid-template-columns: 9rem minmax(0, 1fr);
+  }
+
+  .cv-canvas[data-template="axis"] .cv-skills__domain {
+    padding-top: 4px;
+  }
+}
+
+@container cv (min-width: 960px) {
+  /* Identity column + work stream */
+  .cv-canvas[data-template="axis"] .cv-body {
+    grid-template-columns: minmax(290px, 4fr) minmax(0, 8fr);
+    align-items: start;
+    column-gap: clamp(36px, 4.5cqi, 80px);
+    padding-bottom: calc(24px * var(--cv-s));
+  }
+
+  .cv-canvas[data-template="axis"] .cv-body:not([data-sections]) {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .cv-canvas[data-template="axis"] .cv-intro {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "art" "name" "role" "lede" "links";
+    align-items: start;
+  }
+
+  .cv-canvas[data-template="axis"] .cv-intro:not([data-art]) {
+    grid-template-areas: "name" "role" "lede" "links";
+  }
+
+  .cv-canvas[data-template="axis"] .cv-intro__art {
+    margin-bottom: 22px;
+  }
+
+  /* Pinned only when Canvas.jsx measured that the whole column fits under the bar. */
+  .cv-canvas[data-template="axis"] .cv-intro[data-fits] {
+    position: sticky;
+    top: calc(var(--cv-bar-h, 64px) + 24px);
+  }
+
+  .cv-canvas[data-template="axis"] .cv-intro__name {
+    font-size: clamp(32px, 1.8cqi + 16px, 46px);
+  }
+
+  .cv-canvas[data-template="axis"] .cv-stream > .cv-sec:first-child {
+    padding-top: 0;
+  }
+}
+
+@container cv (min-width: 1180px) {
+  .cv-canvas[data-template="axis"] .cv-recog[data-groups="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

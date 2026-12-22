@@ -415,6 +415,120 @@
   font-weight: 500;
 }
 
+/* ---------- Visibility (show / hide on résumé) ---------- */
+.wf-scope .ws-icon-btn.wf-eye[aria-pressed="true"] {
+  color: var(--wf-teal);
+}
+.wf-scope .ws-icon-btn.wf-eye:hover:not(:disabled) {
+  background: var(--wf-teal-soft);
+  color: var(--wf-teal);
+}
+.wf-scope .ws-icon-btn.wf-eye-sm {
+  width: 28px;
+  height: 28px;
+  margin-block: -6px;
+}
+.wf-scope .ws-icon-btn.wf-eye-sm svg {
+  width: 15px;
+  height: 15px;
+}
+@media (pointer: coarse) {
+  .wf-scope .ws-icon-btn.wf-eye-sm {
+    width: 34px;
+    height: 34px;
+    margin-block: -8px;
+  }
+}
+.wf-label-spacer {
+  flex: 1;
+}
+.wf-hidden-badge {
+  flex: none;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #f1eee8;
+  box-shadow: inset 0 0 0 1px var(--wf-line);
+  color: var(--wf-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.wf-entry-head[data-hidden] .wf-entry-title,
+.wf-entry-head[data-hidden] .wf-entry-index {
+  color: var(--wf-muted);
+}
+.wf-entry:has(> .wf-entry-head[data-hidden]) .ws-input,
+.wf-field[data-hidden] .ws-input,
+.wf-grid[data-hidden] .ws-input {
+  background: #f7f5f0;
+  color: var(--wf-muted);
+}
+.wf-vis-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.wf-vis-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--wf-line);
+  color: var(--wf-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms var(--wf-ease), box-shadow 160ms var(--wf-ease);
+}
+.wf-vis-toggle svg {
+  width: 16px;
+  height: 16px;
+  color: var(--wf-muted);
+}
+.wf-vis-toggle[aria-pressed="true"] {
+  background: var(--wf-teal-soft);
+  box-shadow: inset 0 0 0 1px var(--wf-teal);
+}
+.wf-vis-toggle[aria-pressed="true"] svg {
+  color: var(--wf-teal);
+}
+.wf-vis-toggle:focus-visible {
+  outline: 2px solid var(--wf-teal);
+  outline-offset: 2px;
+}
+.wf-vis-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--wf-muted);
+}
+.wf-vis-note svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+@media (forced-colors: active) {
+  .wf-vis-toggle,
+  .wf-scope .ws-icon-btn.wf-eye {
+    border: 1px solid ButtonBorder;
+  }
+  .wf-vis-toggle[aria-pressed="true"],
+  .wf-scope .ws-icon-btn.wf-eye[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
 .wf-scope .ws-icon-btn.wf-remove:hover:not(:disabled) {
   color: var(--wf-danger);
   background: #fdf1f0;

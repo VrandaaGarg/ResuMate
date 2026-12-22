@@ -69,7 +69,7 @@
   font-size: clamp(18px, 1.5vw, 21px);
   text-wrap: balance;
 }
-.lp-actions { justify-content: center; gap: 14px; margin-top: 32px; }
+.lp-actions { justify-content: center; flex-wrap: wrap; gap: 14px; margin-top: 32px; }
 #templates { scroll-margin-top: 24px; }
 .lp-fan {
   position: relative;
@@ -295,6 +295,12 @@ body:has(.lp-dialog[open]) { overflow: hidden; }
   .lp-intro h1 { font-size: clamp(42px, 8.6vw, 66px); max-width: 620px; margin: auto; }
   .lp-intro em { display: block; width: fit-content; margin: auto; }
 }
+/* Three actions: below ~700px the primary gets its own row, the two outlines share the next. */
+@media (max-width: 700px) {
+  .lp-actions { max-width: 440px; margin-inline: auto; }
+  .lp-actions .lp-btn { flex: 1 1 0; min-width: 0; }
+  .lp-actions .lp-btn:first-child { flex-basis: 100%; }
+}
 @media (max-width: 580px) {
   .lp-bar .rm-brand { --rm-brand-mark: 30px; --rm-brand-text: 19px; }
   .lp-small { display: none; }
@@ -316,7 +322,7 @@ body:has(.lp-dialog[open]) { overflow: hidden; }
 }
 @media (max-width: 365px) {
   .lp-actions { flex-direction: column; }
-  .lp-actions .lp-btn { width: 100%; }
+  .lp-actions .lp-btn { width: 100%; flex: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .landing *, .landing *::after { animation: none !important; transition: none !important; }

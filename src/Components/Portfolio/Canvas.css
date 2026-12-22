@@ -1,0 +1,570 @@
+/* Portfolio base: tokens, reset and neutral primitives shared by every template.
+   Fully scoped under .cv-canvas; layout uses container queries (template width), never the viewport.
+   Palettes, type and spacing controls: templates.css. Art direction: templates/<id>.css.
+   Header/footer (.cv-bar, .cv-foot) belong to SiteChrome.css. */
+
+.cv-canvas {
+  /* Oxblood on warm ivory (overridden per data-palette). Text tokens stay ≥4.5:1 on --cv-bg and --cv-surface. */
+  --cv-bg: #f6f0e4;
+  --cv-surface: #ede5d5;
+  --cv-ink: #1d1716;
+  --cv-muted: #524642;
+  --cv-faint: #675a54;
+  --cv-rule: #dcd2c0;
+  --cv-accent: #8a1c2c;
+  /* Decorative only (shapes, markers), never text. */
+  --cv-mark: #d1382a;
+  --cv-on-ink: #f6f0e4;
+
+  --cv-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cv-serif: "Fraunces Variable", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --cv-mono: "Geist Mono Variable", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  /* Body and display faces; data-font swaps them (templates.css). */
+  --cv-text: var(--cv-sans);
+  --cv-display: var(--cv-sans);
+
+  /* Vertical rhythm multiplier; data-spacing scales it (templates.css). */
+  --cv-s: 1;
+  --cv-gutter: clamp(18px, 5cqi, 56px);
+  --cv-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  container: cv / inline-size;
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  color: var(--cv-ink);
+  background: var(--cv-bg);
+  color-scheme: light;
+  font-family: var(--cv-text);
+  font-size: 17px;
+  line-height: 1.6;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-synthesis: none;
+  font-kerning: normal;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.cv-canvas[data-theme="dark"] {
+  --cv-bg: #161211;
+  --cv-surface: #201a18;
+  --cv-ink: #f2e9dc;
+  --cv-muted: #c6b9ad;
+  --cv-faint: #a7988c;
+  --cv-rule: #352c29;
+  --cv-accent: #f29b91;
+  --cv-mark: #e5513c;
+  --cv-on-ink: #161211;
+  color-scheme: dark;
+}
+
+/* ——— Reset ——— */
+.cv-canvas *,
+.cv-canvas *::before,
+.cv-canvas *::after {
+  box-sizing: border-box;
+}
+
+.cv-canvas :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure) {
+  margin: 0;
+  padding: 0;
+}
+
+.cv-canvas :where(h1, h2, h3, h4) {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.cv-canvas :where(ul, ol) {
+  list-style: none;
+}
+
+.cv-canvas :where(img, svg) {
+  display: block;
+  max-width: 100%;
+}
+
+.cv-canvas ::selection {
+  background: var(--cv-accent);
+  color: var(--cv-on-ink);
+}
+
+.cv-canvas a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cv-canvas :focus-visible {
+  outline: 2px solid var(--cv-accent);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.cv-canvas [tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* ——— Page frame ——— */
+.cv-canvas .cv-page {
+  /* Usable line length inside the gutters; templates size display type against it. */
+  --cv-measure: calc(min(100cqi, 1240px) - 2 * var(--cv-gutter));
+  position: relative;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-inline: var(--cv-gutter);
+  overflow-wrap: anywhere;
+}
+
+.cv-canvas .cv-body,
+.cv-canvas .cv-stream,
+.cv-canvas .cv-sec__body,
+.cv-canvas .cv-intro > * {
+  min-width: 0;
+}
+
+/* ——— Introduction (structure only; each template composes it) ——— */
+.cv-canvas .cv-intro {
+  display: grid;
+}
+
+.cv-canvas .cv-intro__name {
+  text-wrap: balance;
+}
+
+.cv-canvas .cv-intro__stop {
+  display: none;
+}
+
+.cv-canvas .cv-intro__lede {
+  max-width: 60ch;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+.cv-canvas .cv-intro__links {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.cv-canvas .cv-portrait {
+  position: relative;
+}
+
+.cv-canvas .cv-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--cv-surface);
+}
+
+/* ——— Links ——— */
+.cv-canvas .cv-link,
+.cv-canvas .cv-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-height: 32px;
+}
+
+.cv-canvas .cv-link {
+  font-size: 15px;
+  font-weight: 550;
+}
+
+.cv-canvas .cv-link__icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.cv-canvas .cv-link__text {
+  min-width: 0;
+}
+
+.cv-canvas .cv-link__arrow {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--cv-accent);
+  transition: transform 0.3s var(--cv-ease);
+}
+
+.cv-canvas :is(.cv-link, .cv-profile):hover .cv-link__arrow {
+  transform: translate(2px, -2px);
+}
+
+.cv-canvas .cv-link:hover .cv-link__text {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--cv-accent);
+}
+
+/* ——— Text blocks ——— */
+.cv-canvas .cv-points {
+  max-width: 66ch;
+  color: var(--cv-muted);
+}
+
+.cv-canvas .cv-points__text {
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+.cv-canvas .cv-points__list {
+  display: grid;
+  gap: 7px;
+}
+
+.cv-canvas .cv-points__list li {
+  position: relative;
+  padding-left: 20px;
+  text-wrap: pretty;
+}
+
+.cv-canvas .cv-points__list li::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 0.78em;
+  width: 9px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+/* Native disclosure for long descriptions */
+.cv-canvas .cv-more {
+  margin-top: 8px;
+}
+
+.cv-canvas .cv-more > :not(summary) {
+  margin-top: 7px;
+}
+
+.cv-canvas .cv-more summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding-right: 4px;
+  font-family: var(--cv-sans);
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--cv-accent);
+  cursor: pointer;
+  list-style: none;
+  border-radius: 3px;
+}
+
+.cv-canvas .cv-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.cv-canvas .cv-more__plus {
+  position: relative;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.cv-canvas .cv-more__plus::before,
+.cv-canvas .cv-more__plus::after {
+  content: "";
+  position: absolute;
+  inset: 50% 3.5px auto;
+  height: 1px;
+  margin-top: -0.5px;
+  background: currentColor;
+  transition: transform 0.3s var(--cv-ease);
+}
+
+.cv-canvas .cv-more__plus::after {
+  transform: rotate(90deg);
+}
+
+.cv-canvas .cv-more[open] .cv-more__plus::after {
+  transform: rotate(0deg);
+}
+
+.cv-canvas .cv-more__hide,
+.cv-canvas .cv-more[open] .cv-more__show {
+  display: none;
+}
+
+.cv-canvas .cv-more[open] .cv-more__hide {
+  display: inline;
+}
+
+.cv-canvas .cv-more summary:hover .cv-more__show,
+.cv-canvas .cv-more summary:hover .cv-more__hide {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cv-canvas .cv-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cv-canvas .cv-tags li {
+  padding: 2px 9px;
+  border: 1px solid var(--cv-rule);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--cv-muted);
+}
+
+/* ——— Work ——— */
+.cv-canvas .cv-work {
+  display: grid;
+}
+
+.cv-canvas .cv-work__item {
+  min-width: 0;
+}
+
+.cv-canvas .cv-work__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cv-canvas .cv-work__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  font-family: var(--cv-mono);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--cv-faint);
+}
+
+/* Long domains end in an ellipsis (full host in the title) instead of breaking mid-word. */
+.cv-canvas .cv-work__host {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: normal;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cv-canvas .cv-work__name {
+  text-wrap: balance;
+}
+
+.cv-canvas .cv-work__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+
+/* Cover images: cropped to fill; the hairline keeps light images from bleeding into the page. */
+.cv-canvas .cv-cover {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: var(--cv-surface);
+}
+
+.cv-canvas .cv-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid color-mix(in srgb, var(--cv-ink) 10%, transparent);
+  pointer-events: none;
+}
+
+/* Failed image: same slot, the template's mark on a quiet ground. */
+.cv-canvas .cv-cover--fallback {
+  display: grid;
+  place-items: center;
+  background:
+    repeating-linear-gradient(135deg, transparent 0 9px, color-mix(in srgb, var(--cv-rule) 70%, transparent) 9px 10px),
+    var(--cv-surface);
+}
+
+.cv-canvas .cv-cover--fallback .cv-pixel {
+  width: clamp(56px, 18%, 96px);
+}
+
+.cv-canvas .cv-cover--fallback .cv-rule {
+  width: min(40%, 160px);
+}
+
+.cv-canvas .cv-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.8s var(--cv-ease);
+}
+
+/* ——— Timeline (experience, education) ——— */
+.cv-canvas .cv-line__item {
+  display: grid;
+  min-width: 0;
+}
+
+.cv-canvas .cv-line__head,
+.cv-canvas .cv-line__detail {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cv-canvas .cv-line__detail {
+  gap: 12px;
+}
+
+.cv-canvas .cv-line__title {
+  text-wrap: balance;
+}
+
+.cv-canvas .cv-line__when {
+  font-family: var(--cv-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--cv-faint);
+}
+
+.cv-canvas .cv-line__org {
+  font-weight: 550;
+  color: var(--cv-accent);
+}
+
+.cv-canvas .cv-line__extra {
+  color: var(--cv-muted);
+}
+
+/* ——— Skills ——— */
+.cv-canvas .cv-skills {
+  display: grid;
+}
+
+.cv-canvas .cv-skills__group {
+  min-width: 0;
+}
+
+.cv-canvas .cv-skills__list {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+/* ——— Recognition ——— */
+.cv-canvas .cv-recog {
+  display: grid;
+  gap: calc(40px * var(--cv-s)) 48px;
+}
+
+.cv-canvas .cv-recog__group {
+  min-width: 0;
+}
+
+.cv-canvas .cv-ledger__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.cv-canvas .cv-ledger__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.cv-canvas .cv-ledger__row {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.cv-canvas .cv-ledger__name {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.cv-canvas .cv-ledger__leader {
+  flex: 1 1 16px;
+}
+
+.cv-canvas .cv-ledger__when {
+  flex: none;
+  font-family: var(--cv-mono);
+  font-size: 12.5px;
+  color: var(--cv-faint);
+  white-space: nowrap;
+}
+
+.cv-canvas .cv-ledger__desc {
+  margin-top: 3px;
+  font-size: 15.5px;
+}
+
+/* Certificates are documents: contained, never cropped. */
+.cv-canvas .cv-thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 72px;
+  height: 54px;
+  padding: 3px;
+  border: 1px solid var(--cv-rule);
+  background: var(--cv-surface);
+  transition: border-color 0.2s ease;
+}
+
+.cv-canvas .cv-thumb:hover {
+  border-color: var(--cv-faint);
+}
+
+.cv-canvas .cv-thumb--fallback span {
+  width: 20px;
+  height: 26px;
+  border: 1px solid var(--cv-faint);
+  background: linear-gradient(var(--cv-rule), var(--cv-rule)) 50% 40% / 10px 1px no-repeat,
+    linear-gradient(var(--cv-rule), var(--cv-rule)) 50% 60% / 10px 1px no-repeat;
+  opacity: 0.7;
+}
+
+.cv-canvas .cv-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ——— Motion ——— */
+@keyframes cv-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes cv-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes cv-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-canvas,
+  .cv-canvas *,
+  .cv-canvas *::before,
+  .cv-canvas *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

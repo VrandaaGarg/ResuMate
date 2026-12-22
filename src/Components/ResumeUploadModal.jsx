@@ -13,7 +13,7 @@ import ResumeCreationLoader from "./Loaders/ResumeCreationLoader";
 import ATSCheckingLoader from "./Loaders/ATSCheckingLoader";
 import JobMatchingLoader from "./Loaders/JobMatchingLoader";
 
-const ResumeUploadModal = ({ isOpen, onClose }) => {
+const ResumeUploadModal = ({ isOpen, onClose, onCreated }) => {
   const inputId = useId();
   const uploadingRef = useRef(false);
   const [uploadedFile, setUploadedFile] = useState(null);
@@ -34,6 +34,7 @@ const ResumeUploadModal = ({ isOpen, onClose }) => {
       resetState();
       onClose();
     },
+    onCreated,
   });
 
   const busy = isUploading || Boolean(running);
@@ -64,7 +65,8 @@ const ResumeUploadModal = ({ isOpen, onClose }) => {
       }
 
       setUploadedFile(uploadResult);
-      setSelectedOption("");
+      // Without a saved résumé there is nothing to replace, and creating one is the likely goal.
+      setSelectedOption(hasSavedResume ? "" : "createResume");
       setJobDescription("");
       toast.success("Resume uploaded successfully!");
     } catch (error) {
@@ -161,8 +163,8 @@ const ResumeUploadModal = ({ isOpen, onClose }) => {
         open={isOpen}
         onClose={handleClose}
         busy={busy}
-        title="Upload a resume"
-        description={uploadedFile ? "Each file stays in your uploads. Choose an action for the latest file." : "Add your file, then choose what ResuMate should do with it."}
+        title="Upload a résumé"
+        description={uploadedFile ? "Choose what to do with this file." : "Add a file, then choose what to do with it."}
         icon={<HiCloudArrowUp size={18} />}
         onSubmit={handleDone}
         footer={
@@ -223,7 +225,7 @@ const ResumeUploadModal = ({ isOpen, onClose }) => {
                 <HiCloudArrowUp size={20} />
               </span>
               <span className="rm-drop__title">
-                {dragActive ? "Release to upload" : "Drop your resume here"}
+                {dragActive ? "Release to upload" : "Drop your résumé here"}
               </span>
               <span className="rm-drop__sub">
                 or <span className="rm-drop__link">browse files</span>
