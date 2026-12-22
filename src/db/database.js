@@ -50,63 +50,6 @@ export const getResumeData = async () => {
   return snapshot.exists() ? snapshot.data() : null;
 };
 
-export const editClassicSettings = async (settings) => {
-  const user = auth.currentUser;
-  if (!user) return;
-  const { db, doc, setDoc, serverTimestamp } = await firestoreFor(user);
-
-  const ref = doc(db, "users", user.uid, "classicSettings", "data");
-  await setDoc(ref, { ...settings, updatedOn: serverTimestamp() });
-};
-
-export const getClassicSettings = async () => {
-  const user = auth.currentUser;
-  if (!user) return null;
-  const { db, doc, getDoc } = await firestoreFor(user);
-
-  const ref = doc(db, "users", user.uid, "classicSettings", "data");
-  const snapshot = await getDoc(ref);
-  return snapshot.exists() ? snapshot.data() : null;
-};
-
-export const editSidebarSettings = async (settings) => {
-  const user = auth.currentUser;
-  if (!user) return;
-  const { db, doc, setDoc, serverTimestamp } = await firestoreFor(user);
-
-  const ref = doc(db, "users", user.uid, "sidebarSettings", "data");
-  await setDoc(ref, { ...settings, updatedOn: serverTimestamp() });
-};
-
-export const getSidebarSettings = async () => {
-  const user = auth.currentUser;
-  if (!user) return null;
-  const { db, doc, getDoc } = await firestoreFor(user);
-
-  const ref = doc(db, "users", user.uid, "sidebarSettings", "data");
-  const snapshot = await getDoc(ref);
-  return snapshot.exists() ? snapshot.data() : null;
-};
-
-export const editStandardSettings = async (settings) => {
-  const user = auth.currentUser;
-  if (!user) return;
-  const { db, doc, setDoc, serverTimestamp } = await firestoreFor(user);
-
-  const ref = doc(db, "users", user.uid, "standardSettings", "data");
-  await setDoc(ref, { ...settings, updatedOn: serverTimestamp() });
-};
-
-export const getStandardSettings = async () => {
-  const user = auth.currentUser;
-  if (!user) return null;
-  const { db, doc, getDoc } = await firestoreFor(user);
-
-  const ref = doc(db, "users", user.uid, "standardSettings", "data");
-  const snapshot = await getDoc(ref);
-  return snapshot.exists() ? snapshot.data() : null;
-};
-
 // File upload management functions
 // `id` is the Cloudinary file ID; links are created on demand because résumés are private.
 export const saveUploadedFile = async (fileData) => {
@@ -221,14 +164,20 @@ export async function savePortraitSettings(templateId, settings, revision, expec
 
 export const getSavedPhotoUrls = async (expectedUid) => {
   const user = photoOwner(expectedUid);
-  const { db, doc, getDocFromServer } = await firestoreFor(user);
-  const [profile, resume] = await Promise.all([
-    getDocFromServer(doc(db, "users", user.uid)),
-    getDocFromServer(doc(db, "users", user.uid, "resume", "data")),
-  ]);
+  const { db, doc, runTransaction } = await firestoreFor(user);
+  // A photo can move from the résumé to a draft between reads in different tabs.
+  const urls = await runTransaction(db, async (transaction) => {
+    photoOwner(expectedUid);
+    const profile = (await transaction.get(doc(db, "users", user.uid))).data();
+    const resume = (await transaction.get(doc(db, "users", user.uid, "resume", "data"))).data();
+    photoOwner(expectedUid);
+    return [
+      profile?.imgUrl, resume?.imgUrl, profile?.portfolioDraft?.content?.imgUrl,
+      ...Object.values(profile?.photoTemplateSettings ?? {}).map((s) => s?.customImageUrl),
+    ];
+  });
   photoOwner(expectedUid);
-  const data = profile.data();
-  return [data?.imgUrl, resume.data()?.imgUrl, ...Object.values(data?.photoTemplateSettings ?? {}).map((s) => s?.customImageUrl)];
+  return urls;
 };
 
 // Profile photos and uploaded files share one document, including changes from other tabs.

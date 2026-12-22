@@ -1,0 +1,263 @@
+/* Public portfolio shell: a dedicated full-height scroller. State screens share the Canvas Oxblood tokens. */
+
+.pp-scroll {
+  --pp-bg: #fcf8ef;
+  --pp-surface: #f4ede0;
+  --pp-ink: #271e1c;
+  --pp-muted: #5a4d48;
+  --pp-faint: #6f615a;
+  --pp-rule: #e8dfcf;
+  --pp-accent: #791f35;
+  --pp-on-accent: #fcf8ef;
+
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  background: var(--pp-bg);
+  color: var(--pp-ink);
+  color-scheme: light;
+  font-family: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.pp-scroll[data-theme="dark"] {
+  --pp-bg: #1b1616;
+  --pp-surface: #251e1d;
+  --pp-ink: #f3eadb;
+  --pp-muted: #c7b9ad;
+  --pp-faint: #a8978c;
+  --pp-rule: #362c2a;
+  --pp-accent: #efa4ae;
+  --pp-on-accent: #1b1616;
+  color-scheme: dark;
+}
+
+/* Programmatic focus target for keyboard scrolling only. */
+.pp-scroll:focus {
+  outline: none;
+}
+
+.pp-scroll > .cv-canvas {
+  flex: 1 0 auto;
+}
+
+.pp-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ——— States ——— */
+.pp-state {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: max(48px, env(safe-area-inset-top)) 24px max(56px, env(safe-area-inset-bottom));
+  text-align: center;
+  animation: pp-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.pp-plate {
+  width: 112px;
+  height: auto;
+  margin-bottom: 10px;
+  fill: none;
+  overflow: visible;
+}
+
+.pp-plate path,
+.pp-plate circle {
+  vector-effect: non-scaling-stroke;
+}
+
+.pp-plate__crop {
+  stroke: var(--pp-faint);
+}
+
+.pp-plate__frame {
+  stroke: var(--pp-rule);
+  stroke-width: 1.5;
+}
+
+.pp-plate__line {
+  stroke: var(--pp-accent);
+  stroke-dasharray: 2 5;
+}
+
+.pp-plate__pin {
+  fill: var(--pp-bg);
+  stroke: var(--pp-accent);
+  stroke-width: 1.5;
+}
+
+.pp-state__path {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  color: var(--pp-faint);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pp-state__title {
+  margin: 0;
+  font-size: clamp(24px, 4vw + 12px, 32px);
+  font-weight: 640;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.pp-state__title:focus {
+  outline: none;
+}
+
+.pp-state__text {
+  max-width: 40ch;
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.6;
+  color: var(--pp-muted);
+  text-wrap: pretty;
+}
+
+.pp-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--pp-ink);
+  color: var(--pp-bg);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 560;
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.pp-retry:hover {
+  background: var(--pp-accent);
+  color: var(--pp-on-accent);
+}
+
+.pp-retry:active {
+  transform: translateY(1px);
+}
+
+.pp-retry:focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: 3px;
+}
+
+.pp-retry svg {
+  width: 17px;
+  height: 17px;
+  transition: transform 0.4s ease;
+}
+
+.pp-retry:hover svg {
+  transform: rotate(90deg);
+}
+
+/* ——— Loading: a quiet sketch of the intro, revealed only if loading takes a moment ——— */
+.pp-state--loading {
+  align-items: stretch;
+  animation-delay: 0.25s;
+}
+
+.pp-skel {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  width: min(100%, 26rem);
+  margin: 0 auto;
+}
+
+.pp-skel > span {
+  display: block;
+  height: 12px;
+  width: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--pp-surface) 0%, var(--pp-rule) 40%, var(--pp-surface) 80%) 0 0 / 300% 100%;
+  animation: pp-sheen 1.6s ease-in-out infinite;
+}
+
+.pp-skel .pp-skel__mark {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 8px;
+  border-radius: 9px;
+}
+
+.pp-skel .pp-skel__line--name {
+  width: 78%;
+  height: 34px;
+  border-radius: 6px;
+}
+
+.pp-skel .pp-skel__line--role {
+  width: 46%;
+  height: 16px;
+  margin-bottom: 10px;
+}
+
+.pp-skel .pp-skel__line--short {
+  width: 62%;
+}
+
+@keyframes pp-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes pp-sheen {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-state,
+  .pp-skel > span,
+  .pp-retry,
+  .pp-retry svg {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .pp-skel > span {
+    background: CanvasText;
+    opacity: 0.25;
+  }
+
+  .pp-retry {
+    border: 1px solid ButtonText;
+  }
+}

@@ -1099,6 +1099,83 @@
     border: 1px dashed var(--ws-line-strong);
     color: var(--ws-subtle);
   }
+
+  /* Portfolio entry: a slim band between the hero and the panels. */
+  .dash-portfolio {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 14px 18px;
+    padding: 16px;
+  }
+  .dash-portfolio-action {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  @media (min-width: 640px) {
+    .dash-portfolio {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      padding: 16px 20px 16px 16px;
+    }
+    .dash-portfolio-action {
+      grid-column: auto;
+    }
+  }
+  .dash-portfolio-text {
+    min-width: 0;
+  }
+  .dash-portfolio-text .dash-eyebrow {
+    margin-bottom: 2px;
+  }
+  .dash-portfolio-desc {
+    margin: 2px 0 0;
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--ws-muted);
+    text-wrap: pretty;
+  }
+  .dash-portfolio-art {
+    position: relative;
+    display: block;
+    flex: none;
+    width: 76px;
+    height: 58px;
+    border-radius: 10px;
+    background:
+      radial-gradient(ellipse 100% 70% at 50% 110%, rgba(200, 233, 223, 0.95), transparent 78%),
+      linear-gradient(180deg, #f8f6f1, #f1eee8);
+    border: 1px solid var(--ws-line);
+    overflow: hidden;
+  }
+  .dash-portfolio-screen {
+    position: absolute;
+    left: 10px;
+    top: 12px;
+    display: flex;
+    gap: 3px;
+    width: 52px;
+    height: 46px;
+    padding: 5px 6px;
+    border-radius: 5px 5px 0 0;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgba(21, 60, 53, 0.08), var(--ws-elev-1);
+  }
+  .dash-portfolio-screen i {
+    width: 4px;
+    height: 4px;
+    border-radius: 999px;
+    background: #ddd8ce;
+  }
+  .dash-portfolio-phone {
+    position: absolute;
+    right: 8px;
+    bottom: -6px;
+    width: 20px;
+    height: 34px;
+    border-radius: 6px;
+    background: #fff;
+    border: 2.5px solid var(--ws-ink);
+  }
 }
 
 /* Workspace scrollbars: unlayered so they beat the global blue WebKit styles in index.css. Screen only. */

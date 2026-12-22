@@ -1,0 +1,944 @@
+/* Portfolio templates layered on Canvas.css. Canvas (Oxblood) is the base; Folio and Axis re-compose the same markup.
+   Canvas.jsx resolves "default" palette/font to concrete values, so these selectors never compete with template defaults.
+   Text tokens stay ≥5:1 on both --cv-bg and --cv-surface in light and dark. */
+
+/* ——— Palettes ——— */
+.cv-canvas {
+  /* Decorative marks only (never text); palettes may brighten it beyond text contrast. */
+  --cv-mark: var(--cv-accent);
+}
+
+.cv-canvas[data-palette="forest"] {
+  --cv-bg: #f7f4ea;
+  --cv-surface: #eee9da;
+  --cv-ink: #16241d;
+  --cv-muted: #43524a;
+  --cv-faint: #56655c;
+  --cv-rule: #ddd7c5;
+  --cv-accent: #1d5a3c;
+  --cv-mark: #2c6e4b;
+  --cv-on-ink: #f7f4ea;
+}
+
+.cv-canvas[data-palette="forest"][data-theme="dark"] {
+  --cv-bg: #0f1713;
+  --cv-surface: #16211b;
+  --cv-ink: #ece6d5;
+  --cv-muted: #b8bfae;
+  --cv-faint: #9ba491;
+  --cv-rule: #26342c;
+  --cv-accent: #9fd0ae;
+  --cv-mark: #9fd0ae;
+  --cv-on-ink: #0f1713;
+}
+
+.cv-canvas[data-palette="graphite"] {
+  --cv-bg: #f5f5f3;
+  --cv-surface: #eaeae7;
+  --cv-ink: #17181a;
+  --cv-muted: #46484d;
+  --cv-faint: #5b5e64;
+  --cv-rule: #d9d9d5;
+  --cv-accent: #8f5200;
+  --cv-mark: #e09a2c;
+  --cv-on-ink: #f5f5f3;
+}
+
+.cv-canvas[data-palette="graphite"][data-theme="dark"] {
+  --cv-bg: #111214;
+  --cv-surface: #191b1e;
+  --cv-ink: #ededea;
+  --cv-muted: #b3b5b9;
+  --cv-faint: #979a9f;
+  --cv-rule: #2b2e32;
+  --cv-accent: #f0ad48;
+  --cv-mark: #f0ad48;
+  --cv-on-ink: #111214;
+}
+
+/* ——— Type & rhythm ——— */
+.cv-canvas[data-font="serif"] {
+  --cv-text: var(--cv-serif);
+  --cv-display: var(--cv-serif);
+  font-feature-settings: "kern", "liga";
+}
+
+.cv-canvas[data-font="serif"] .cv-hero__name {
+  font-weight: 500;
+  letter-spacing: -0.018em;
+}
+
+.cv-canvas[data-spacing="compact"] {
+  --cv-s: 0.7;
+  line-height: 1.55;
+}
+
+.cv-canvas[data-spacing="airy"] {
+  --cv-s: 1.35;
+}
+
+/* =====================================================================
+   FOLIO — a curated, centred page: serif intro, seal monogram, stacked work.
+   ===================================================================== */
+.cv-canvas[data-template="folio"] {
+  --cv-gutter: clamp(22px, 6cqi, 64px);
+  --fo-col: 760px;
+  background: radial-gradient(90% 440px at 50% 0, color-mix(in srgb, var(--cv-mark) 8%, transparent), transparent 72%), var(--cv-bg);
+}
+
+/* Masthead: ringed seal + small-caps index */
+.cv-canvas[data-template="folio"] .cv-brand__mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cv-accent);
+  box-shadow: inset 0 0 0 1px var(--cv-accent);
+  font-family: var(--cv-display);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.cv-canvas[data-template="folio"] .cv-brand__mark::after {
+  inset: -4px;
+  width: auto;
+  height: auto;
+  border-radius: 50%;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--cv-rule);
+}
+
+.cv-canvas[data-template="folio"] .cv-brand__name {
+  font-family: var(--cv-display);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.cv-canvas[data-template="folio"] .cv-nav a {
+  padding: 8px 12px;
+  font-family: var(--cv-sans);
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cv-canvas[data-template="folio"] .cv-nav a::after {
+  left: 12px;
+  right: 12px;
+  height: 1px;
+}
+
+.cv-canvas[data-template="folio"] .cv-theme {
+  border-radius: 50%;
+}
+
+/* Intro */
+.cv-canvas[data-template="folio"] .cv-hero {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "art" "text";
+  justify-items: center;
+  gap: clamp(26px, 3.4cqi, 40px);
+  padding: calc(clamp(48px, 9cqi, 116px) * var(--cv-s)) 0 calc(clamp(52px, 7cqi, 100px) * var(--cv-s));
+  text-align: center;
+}
+
+.cv-canvas[data-template="folio"] .cv-hero__art {
+  display: block;
+}
+
+.cv-canvas[data-template="folio"] .cv-ribbon {
+  display: none;
+}
+
+.cv-canvas[data-template="folio"] .cv-seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(80px, 6cqi + 50px, 108px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--cv-accent);
+  color: var(--cv-accent);
+  font-family: var(--cv-display);
+  font-size: clamp(26px, 1.6cqi + 18px, 36px);
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.cv-canvas[data-template="folio"] .cv-seal::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 1px solid var(--cv-rule);
+}
+
+/* Arched portrait, framed like a plate */
+.cv-canvas[data-template="folio"] .cv-hero__photo {
+  width: clamp(136px, 8cqi + 104px, 204px);
+  height: auto;
+  aspect-ratio: 4 / 5;
+  margin: 0 auto;
+  border-radius: 999px 999px 6px 6px;
+  outline: 1px solid var(--cv-rule);
+  outline-offset: 8px;
+}
+
+.cv-canvas[data-template="folio"] .cv-hero__text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 54rem;
+}
+
+.cv-canvas[data-template="folio"] .cv-hero__name {
+  font-family: var(--cv-display);
+  font-size: clamp(42px, 5.6cqi + 16px, 92px);
+  line-height: 1.02;
+}
+
+.cv-canvas[data-template="folio"][data-font="sans"] .cv-hero__name {
+  font-weight: 620;
+  letter-spacing: -0.042em;
+}
+
+.cv-canvas[data-template="folio"] .cv-hero__role {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 18px;
+  font-family: var(--cv-display);
+  font-size: clamp(19px, 0.9cqi + 15px, 24px);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.cv-canvas[data-template="folio"][data-font="serif"] .cv-hero__role {
+  font-style: italic;
+}
+
+.cv-canvas[data-template="folio"] .cv-hero__role::before,
+.cv-canvas[data-template="folio"] .cv-hero__role::after {
+  content: "";
+  flex: none;
+  width: clamp(18px, 3cqi, 36px);
+  height: 1px;
+  background: currentColor;
+  opacity: 0.45;
+}
+
+.cv-canvas[data-template="folio"] .cv-hero__lede {
+  max-width: 54ch;
+  margin: clamp(20px, 2.4cqi, 28px) auto 0;
+  font-size: clamp(17px, 0.4cqi + 15.5px, 19.5px);
+  line-height: 1.65;
+}
+
+.cv-canvas[data-template="folio"] .cv-hero__links {
+  justify-content: center;
+}
+
+.cv-canvas[data-template="folio"] .cv-social {
+  padding: 8px 14px;
+  border-radius: 999px;
+}
+
+/* Sections: one centred reading column */
+.cv-canvas[data-template="folio"] .cv-rail,
+.cv-canvas[data-template="folio"] .cv-foot {
+  max-width: var(--fo-col);
+  margin-inline: auto;
+}
+
+.cv-canvas[data-template="folio"] .cv-section {
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(clamp(28px, 3.6cqi, 44px) * var(--cv-s));
+  padding: calc(clamp(52px, 7cqi, 88px) * var(--cv-s)) 0;
+}
+
+.cv-canvas[data-template="folio"] .cv-section__title {
+  position: static;
+  flex-direction: column;
+  justify-self: center;
+  gap: 12px;
+  padding: 0;
+  font-family: var(--cv-display);
+  font-size: clamp(27px, 1.4cqi + 20px, 38px);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.012em;
+  text-align: center;
+}
+
+.cv-canvas[data-template="folio"][data-font="sans"] .cv-section__title {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.cv-canvas[data-template="folio"] .cv-section__title::before {
+  display: none;
+}
+
+.cv-canvas[data-template="folio"] .cv-section__num {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--cv-sans);
+  font-size: 11.5px;
+  font-weight: 550;
+  letter-spacing: 0.24em;
+  line-height: 1;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="folio"] .cv-section__num::before,
+.cv-canvas[data-template="folio"] .cv-section__num::after {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: var(--cv-rule);
+}
+
+/* Work: stacked plates with an italic folio number */
+.cv-canvas[data-template="folio"] .cv-work {
+  grid-template-columns: minmax(0, 1fr);
+  border: 0;
+}
+
+.cv-canvas[data-template="folio"] .cv-project {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 8px clamp(16px, 3cqi, 36px);
+  padding: calc(clamp(26px, 3cqi, 36px) * var(--cv-s)) 0;
+  border: 0;
+  border-bottom: 1px solid var(--cv-rule);
+}
+
+.cv-canvas[data-template="folio"] .cv-project:first-child {
+  padding-top: 0;
+}
+
+.cv-canvas[data-template="folio"] .cv-project:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.cv-canvas[data-template="folio"] .cv-project:hover {
+  background: none;
+}
+
+.cv-canvas[data-template="folio"] .cv-project > * {
+  grid-column: 2;
+}
+
+.cv-canvas[data-template="folio"] .cv-project__index {
+  display: block;
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 2ch;
+  padding-top: 3px;
+  font-family: var(--cv-display);
+  font-size: clamp(22px, 0.8cqi + 18px, 28px);
+  line-height: 1;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="folio"][data-font="serif"] .cv-project__index {
+  font-style: italic;
+}
+
+.cv-canvas[data-template="folio"] .cv-project__host {
+  font-family: var(--cv-sans);
+  font-size: 11.5px;
+  font-weight: 550;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="folio"] .cv-project__name {
+  font-family: var(--cv-display);
+  font-size: clamp(23px, 1cqi + 18px, 30px);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.cv-canvas[data-template="folio"][data-font="sans"] .cv-project__name {
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.cv-canvas[data-template="folio"] .cv-project__desc {
+  font-size: 17px;
+}
+
+.cv-canvas[data-template="folio"] .cv-project__links {
+  margin-top: 0;
+  padding-top: 8px;
+}
+
+/* Timeline entries */
+.cv-canvas[data-template="folio"] .cv-entry__when {
+  font-family: var(--cv-display);
+  font-size: 15.5px;
+}
+
+.cv-canvas[data-template="folio"][data-font="serif"] :is(.cv-entry__when, .cv-entry__org, .cv-ledger__when, .cv-foot__name) {
+  font-style: italic;
+}
+
+.cv-canvas[data-template="folio"] .cv-entry__title {
+  font-family: var(--cv-display);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+
+.cv-canvas[data-template="folio"][data-font="sans"] .cv-entry__title {
+  font-weight: 600;
+}
+
+.cv-canvas[data-template="folio"] .cv-tags li {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-family: var(--cv-sans);
+  font-size: 12.5px;
+}
+
+/* Skills & recognition */
+.cv-canvas[data-template="folio"] :is(.cv-skills dt, .cv-recog__heading) {
+  font-family: var(--cv-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="folio"] .cv-skills dd {
+  margin-top: 6px;
+  color: var(--cv-ink);
+}
+
+.cv-canvas[data-template="folio"] .cv-ledger__when {
+  font-family: var(--cv-display);
+  font-size: 15px;
+}
+
+/* Colophon */
+.cv-canvas[data-template="folio"] .cv-foot {
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: calc(44px * var(--cv-s)) 0 56px;
+  text-align: center;
+}
+
+.cv-canvas[data-template="folio"] .cv-foot__name {
+  font-family: var(--cv-display);
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.cv-canvas[data-template="folio"] .cv-foot__top {
+  margin-left: 0;
+  font-family: var(--cv-sans);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* =====================================================================
+   AXIS — architectural: profile column on the left, a numbered content rail with a timeline on the right.
+   ===================================================================== */
+.cv-canvas[data-template="axis"] {
+  --cv-gutter: clamp(18px, 4.5cqi, 56px);
+  --ax-grid: color-mix(in srgb, var(--cv-rule) 75%, transparent);
+}
+
+/* Masthead: square monogram with an amber sill, indexed nav */
+.cv-canvas[data-template="axis"] .cv-brand {
+  border-radius: 2px;
+}
+
+.cv-canvas[data-template="axis"] .cv-brand__mark {
+  border-radius: 0;
+  overflow: hidden;
+  font-weight: 700;
+}
+
+.cv-canvas[data-template="axis"] .cv-brand__mark::after {
+  inset: auto 0 0;
+  width: auto;
+  height: 3px;
+  border-radius: 0;
+  background: var(--cv-mark);
+  box-shadow: none;
+}
+
+.cv-canvas[data-template="axis"] .cv-brand:hover .cv-brand__mark {
+  transform: none;
+}
+
+.cv-canvas[data-template="axis"] .cv-brand__name {
+  font-family: var(--cv-sans);
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.cv-canvas[data-template="axis"] .cv-nav a {
+  font-size: 13.5px;
+}
+
+.cv-canvas[data-template="axis"] .cv-nav__num {
+  display: inline;
+  margin-right: 6px;
+  font-family: var(--cv-mono);
+  font-size: 11px;
+  color: var(--cv-faint);
+  transition: color 0.2s ease;
+}
+
+.cv-canvas[data-template="axis"] .cv-nav a[aria-current] .cv-nav__num {
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="axis"] .cv-nav a::after {
+  bottom: 0;
+  height: 2px;
+  background: var(--cv-mark);
+}
+
+.cv-canvas[data-template="axis"] :is(.cv-theme, .cv-social, .cv-tags li) {
+  border-radius: 2px;
+}
+
+/* Profile panel on drafting paper */
+.cv-canvas[data-template="axis"] .cv-hero {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "art" "text";
+  align-items: start;
+  gap: 22px;
+  margin-top: calc(clamp(20px, 3cqi, 32px) * var(--cv-s));
+  padding: calc(clamp(22px, 3cqi, 32px) * var(--cv-s)) clamp(20px, 3cqi, 30px);
+  border: 1px solid var(--cv-rule);
+  background: var(--cv-surface);
+}
+
+.cv-canvas[data-template="axis"] .cv-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(var(--ax-grid) 1px, transparent 1px), linear-gradient(90deg, var(--ax-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image: linear-gradient(160deg, #000, transparent 62%);
+  mask-image: linear-gradient(160deg, #000, transparent 62%);
+  pointer-events: none;
+}
+
+/* Corner register mark */
+.cv-canvas[data-template="axis"] .cv-hero::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 20px;
+  height: 20px;
+  border-top: 3px solid var(--cv-mark);
+  border-left: 3px solid var(--cv-mark);
+  pointer-events: none;
+}
+
+.cv-canvas[data-template="axis"] .cv-hero > * {
+  position: relative;
+}
+
+.cv-canvas[data-template="axis"] .cv-hero__art {
+  display: block;
+}
+
+.cv-canvas[data-template="axis"] .cv-ribbon {
+  display: none;
+}
+
+.cv-canvas[data-template="axis"] .cv-seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  overflow: hidden;
+  background: var(--cv-ink);
+  color: var(--cv-on-ink);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.cv-canvas[data-template="axis"] .cv-seal::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--cv-mark);
+}
+
+.cv-canvas[data-template="axis"] .cv-hero__photo {
+  width: clamp(96px, 6cqi + 64px, 132px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  border-radius: 0;
+  outline: 0;
+  box-shadow: 0 0 0 1px var(--cv-rule), 6px 6px 0 -1px var(--cv-mark);
+}
+
+.cv-canvas[data-template="axis"] .cv-hero__name {
+  font-family: var(--cv-display);
+  font-size: clamp(38px, 6cqi + 14px, 60px);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.cv-canvas[data-template="axis"][data-font="serif"] .cv-hero__name {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.cv-canvas[data-template="axis"] .cv-hero__role {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 14px;
+  font-family: var(--cv-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.cv-canvas[data-template="axis"] .cv-hero__role::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 2px;
+  background: var(--cv-mark);
+  transform: translateY(-3px);
+}
+
+.cv-canvas[data-template="axis"] .cv-hero__lede {
+  margin-top: 16px;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* Profile links as ruled rows: generous targets on touch */
+.cv-canvas[data-template="axis"] .cv-hero__links {
+  flex-direction: column;
+  gap: 0;
+  margin-top: 22px;
+  border-top: 1px solid var(--cv-rule);
+}
+
+.cv-canvas[data-template="axis"] .cv-social {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--cv-rule);
+  font-size: 14.5px;
+}
+
+.cv-canvas[data-template="axis"] .cv-social:hover {
+  border-color: var(--cv-rule);
+  background: none;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="axis"] .cv-social .cv-link__arrow {
+  margin-left: auto;
+}
+
+/* Rail sections: "01 / TITLE" over a hard rule */
+.cv-canvas[data-template="axis"] .cv-section {
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(24px * var(--cv-s));
+  padding: calc(clamp(40px, 5cqi, 60px) * var(--cv-s)) 0;
+  border-top: 0;
+}
+
+.cv-canvas[data-template="axis"] .cv-section__title {
+  position: static;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--cv-ink);
+  background: linear-gradient(var(--cv-mark), var(--cv-mark)) left bottom / 44px 3px no-repeat;
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cv-canvas[data-template="axis"] .cv-section__title::before {
+  display: none;
+}
+
+.cv-canvas[data-template="axis"] .cv-section__num {
+  display: inline;
+  font-family: var(--cv-mono);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="axis"] .cv-section__num::after {
+  content: " /";
+  color: var(--cv-faint);
+}
+
+/* Work: indexed spec cards */
+.cv-canvas[data-template="axis"] .cv-work {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  border: 0;
+}
+
+.cv-canvas[data-template="axis"] .cv-project {
+  position: relative;
+  gap: 8px;
+  padding: calc(clamp(18px, 2cqi, 24px) * var(--cv-s));
+  border: 1px solid var(--cv-rule);
+  background: var(--cv-bg);
+  transition: border-color 0.2s ease;
+}
+
+.cv-canvas[data-template="axis"] .cv-project::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 32px;
+  height: 3px;
+  background: var(--cv-mark);
+  transition: width 0.35s var(--cv-ease);
+}
+
+.cv-canvas[data-template="axis"] .cv-project:hover {
+  border-color: var(--cv-faint);
+  background: var(--cv-bg);
+}
+
+.cv-canvas[data-template="axis"] .cv-project:hover::before {
+  width: 72px;
+}
+
+.cv-canvas[data-template="axis"] .cv-project__index {
+  display: block;
+  font-family: var(--cv-mono);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="axis"] .cv-project__host {
+  font-size: 12px;
+}
+
+.cv-canvas[data-template="axis"] .cv-project__name {
+  font-family: var(--cv-display);
+  font-weight: 650;
+  letter-spacing: -0.022em;
+}
+
+.cv-canvas[data-template="axis"] .cv-project__links {
+  padding-top: 10px;
+}
+
+/* Timeline: a vertical axis with square nodes; the newest node is filled */
+.cv-canvas[data-template="axis"] .cv-timeline {
+  position: relative;
+  padding-left: 28px;
+}
+
+.cv-canvas[data-template="axis"] .cv-timeline::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 4px;
+  width: 1px;
+  background: var(--cv-rule);
+}
+
+.cv-canvas[data-template="axis"] .cv-entry {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 0 0 calc(28px * var(--cv-s));
+  border-top: 0;
+}
+
+.cv-canvas[data-template="axis"] .cv-entry:last-child {
+  padding-bottom: 0;
+}
+
+.cv-canvas[data-template="axis"] .cv-entry::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: -28px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--cv-mark);
+  background: var(--cv-bg);
+}
+
+.cv-canvas[data-template="axis"] .cv-entry:first-child::before {
+  background: var(--cv-mark);
+}
+
+.cv-canvas[data-template="axis"] .cv-entry__when {
+  padding-top: 0;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cv-accent);
+}
+
+.cv-canvas[data-template="axis"] .cv-entry__main {
+  grid-column: 1;
+}
+
+.cv-canvas[data-template="axis"] .cv-entry__title {
+  font-family: var(--cv-display);
+}
+
+.cv-canvas[data-template="axis"] .cv-tags li {
+  font-family: var(--cv-mono);
+  font-size: 12px;
+}
+
+/* Skills: a ruled matrix */
+.cv-canvas[data-template="axis"] .cv-skills {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cv-canvas[data-template="axis"] .cv-skills__group {
+  display: grid;
+  gap: 4px 24px;
+}
+
+.cv-canvas[data-template="axis"] .cv-skills__group:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.cv-canvas[data-template="axis"] :is(.cv-skills dt, .cv-recog__heading) {
+  font-family: var(--cv-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cv-faint);
+}
+
+.cv-canvas[data-template="axis"] .cv-skills dt {
+  padding-top: 3px;
+}
+
+.cv-canvas[data-template="axis"] .cv-skills dd {
+  margin-top: 0;
+  color: var(--cv-ink);
+}
+
+.cv-canvas[data-template="axis"] .cv-foot {
+  border-top-color: var(--cv-ink);
+}
+
+.cv-canvas[data-template="axis"] .cv-foot__name {
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ——— Axis breakpoints (template width) ——— */
+@container cv (min-width: 520px) {
+  .cv-canvas[data-template="axis"] .cv-skills__group {
+    grid-template-columns: minmax(120px, 180px) minmax(0, 1fr);
+  }
+
+  /* Phone-to-tablet: art beside the name keeps the panel compact. */
+  .cv-canvas[data-template="axis"] .cv-hero--photo,
+  .cv-canvas[data-template="axis"] .cv-hero:has(.cv-seal) {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "art text";
+    column-gap: clamp(20px, 3cqi, 32px);
+  }
+}
+
+@container cv (min-width: 640px) and (max-width: 959.98px) {
+  .cv-canvas[data-template="axis"] .cv-work {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container cv (min-width: 960px) {
+  .cv-canvas[data-template="axis"] .cv-body {
+    display: grid;
+    grid-template-columns: minmax(280px, 4fr) minmax(0, 8fr);
+    align-items: start;
+    column-gap: clamp(40px, 5cqi, 88px);
+    padding: calc(32px * var(--cv-s)) 0 calc(24px * var(--cv-s));
+  }
+
+  /* The left column is narrow again, so stack art over text. */
+  .cv-canvas[data-template="axis"] .cv-hero,
+  .cv-canvas[data-template="axis"] .cv-hero--photo,
+  .cv-canvas[data-template="axis"] .cv-hero:has(.cv-seal) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "art" "text";
+    margin-top: 0;
+  }
+
+  /* Pinned only when Canvas.jsx measured that the whole panel fits under the bar. */
+  .cv-canvas[data-template="axis"] .cv-hero[data-fits] {
+    position: sticky;
+    top: calc(var(--cv-bar-h) + 24px);
+  }
+
+  .cv-canvas[data-template="axis"] .cv-hero__name {
+    font-size: clamp(36px, 2cqi + 14px, 52px);
+  }
+
+  .cv-canvas[data-template="axis"] .cv-section:first-child {
+    padding-top: 0;
+  }
+
+  .cv-canvas[data-template="axis"] .cv-recog:has(.cv-recog__group + .cv-recog__group) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container cv (min-width: 1180px) {
+  .cv-canvas[data-template="axis"] .cv-work {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cv-canvas[data-template="axis"] .cv-recog:has(.cv-recog__group + .cv-recog__group) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

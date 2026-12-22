@@ -4,7 +4,7 @@ import { FaFloppyDisk, FaSpinner } from "react-icons/fa6";
 import "./editor-ui.css";
 
 /** Native <dialog> modal: focus trap, Escape and backdrop come from the browser. */
-export default function UnsavedChangesDialog({ open, saving, onSave, onDiscard, onCancel }) {
+export default function UnsavedChangesDialog({ open, saving, onSave, onDiscard, onCancel, portfolio = false }) {
   const ref = useRef(null);
   const titleId = useId();
   const descId = useId();
@@ -36,10 +36,12 @@ export default function UnsavedChangesDialog({ open, saving, onSave, onDiscard, 
         </span>
         <div className="min-w-0">
           <h2 id={titleId} className="text-base font-bold leading-6">
-            Save your design changes?
+            {portfolio ? "Save your portfolio changes?" : "Save your design changes?"}
           </h2>
           <p id={descId} className="mt-1 text-sm leading-[1.55] text-[#57666a]">
-            This template has unsaved changes. Save them before you continue, or discard them.
+            {portfolio
+              ? "Save changes to your private draft before leaving, or discard them. Your live site won’t change."
+              : "This template has unsaved changes. Save them before you continue, or discard them."}
           </p>
         </div>
       </div>

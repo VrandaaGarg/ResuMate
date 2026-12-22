@@ -10,8 +10,17 @@ import { ResumeDataProvider } from "./Contexts/ResumeDataContext";
 import AppToaster from "./Components/AppToaster";
 import PageLoader from "./Components/Loaders/PageLoader";
 
-// A data router lets the editor block history navigation before its draft unmounts.
+const PublicPortfolio = React.lazy(() => import("./Pages/PublicPortfolio"));
+
+// Public links never mount the signed-in account, profile or résumé providers.
 const router = createBrowserRouter([{
+  path: "/u/:username",
+  element: (
+    <React.Suspense fallback={<PageLoader />}>
+      <PublicPortfolio />
+    </React.Suspense>
+  ),
+}, {
   path: "*",
   element: (
     <>

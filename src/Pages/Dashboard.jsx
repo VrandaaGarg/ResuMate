@@ -1,7 +1,7 @@
 // src/Pages/Dashboard.jsx
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { HiArrowDownTray, HiArrowTopRightOnSquare, HiChartBar, HiCheck, HiChevronRight, HiClipboardDocumentCheck, HiCloudArrowUp, HiDocumentArrowDown, HiDocumentText, HiPencilSquare, HiPlus, HiSquares2X2, HiTrash } from "react-icons/hi2";
+import { HiArrowDownTray, HiArrowTopRightOnSquare, HiChartBar, HiCheck, HiChevronRight, HiClipboardDocumentCheck, HiCloudArrowUp, HiDocumentArrowDown, HiDocumentText, HiGlobeAlt, HiPencilSquare, HiPlus, HiSquares2X2, HiTrash } from "react-icons/hi2";
 import toast from "react-hot-toast";
 import { useResumeData } from "../Contexts/ResumeDataContext";
 import { useAuth } from "../Contexts/AuthContext";
@@ -286,6 +286,32 @@ export default function Dashboard() {
             </ol>
           </div>
         )}
+      </section>
+
+      <section className="ws-panel dash-portfolio" aria-labelledby="dash-portfolio">
+        <span className="dash-portfolio-art" aria-hidden="true">
+          <span className="dash-portfolio-screen">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="dash-portfolio-phone" />
+        </span>
+        <div className="dash-portfolio-text">
+          <p className="dash-eyebrow">Portfolio</p>
+          <h2 className="ws-section-title" id="dash-portfolio">
+            Your résumé as a web page
+          </h2>
+          <p className="dash-portfolio-desc">
+            {hasResume
+              ? "Turn it into a one-page site, customize its content and look, then publish it when you’re ready."
+              : "Once your résumé is ready, turn it into a one-page site you can customize and publish."}
+          </p>
+        </div>
+        <Link to="/portfolio" className="ws-btn dash-portfolio-action">
+          <HiGlobeAlt aria-hidden="true" />
+          Open portfolio
+        </Link>
       </section>
 
       <div className="dash-grid">
